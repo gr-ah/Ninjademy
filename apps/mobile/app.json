@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Kids Online Learning",
+    "slug": "kids-online-learning",
+    "version": "1.0.0",
+    "scheme": "kol",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0f0f0f"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kol.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0f0f0f"
+      },
+      "package": "com.kol.app"
+    },
+    "plugins": ["expo-router"]
+  }
+}

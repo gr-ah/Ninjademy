@@ -1,36 +1,59 @@
 "use client";
 
+import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 
 export function OAuthButtons() {
+  const [loading, setLoading] = useState<"google" | "apple" | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const supabase = createClient();
 
-  const signIn = (provider: "google" | "apple") => {
-    supabase.auth.signInWithOAuth({
+  const signIn = async (provider: "google" | "apple") => {
+    setError(null);
+    setLoading(provider);
+    const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
         redirectTo: `${location.origin}/auth/callback`,
       },
     });
+    if (error) {
+      setError(error.message);
+      setLoading(null);
+    }
   };
 
   return (
     <div className="flex flex-col gap-2 w-full">
       <button
         onClick={() => signIn("google")}
-        className="flex items-center justify-center gap-3 w-full px-4 py-2.5 rounded-md bg-white text-neutral-900 text-sm font-medium hover:bg-neutral-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+        disabled={!!loading}
+        className="flex items-center justify-center gap-3 w-full px-4 py-2.5 rounded-md bg-white text-neutral-900 text-sm font-medium hover:bg-neutral-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <GoogleIcon />
+        {loading === "google" ? <Spinner /> : <GoogleIcon />}
         Continue with Google
       </button>
       <button
         onClick={() => signIn("apple")}
-        className="flex items-center justify-center gap-3 w-full px-4 py-2.5 rounded-md bg-neutral-900 text-white text-sm font-medium border border-neutral-700 hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+        disabled={!!loading}
+        className="flex items-center justify-center gap-3 w-full px-4 py-2.5 rounded-md bg-neutral-900 text-white text-sm font-medium border border-neutral-700 hover:bg-neutral-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        <AppleIcon />
+        {loading === "apple" ? <Spinner /> : <AppleIcon />}
         Continue with Apple
       </button>
+      {error && (
+        <p className="text-xs text-red-400 text-center">{error}</p>
+      )}
     </div>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+    </svg>
   );
 }
 

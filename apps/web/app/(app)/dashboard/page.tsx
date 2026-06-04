@@ -1,16 +1,19 @@
+import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
+import { redirect } from "next/navigation";
 import type { Subject } from "@kol/types";
 
 const SUBJECTS: Subject[] = ["math", "reading", "science", "writing"];
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
+  if (!user) redirect("/sign-in");
 
+  const supabase = await createClient();
   const { data: levels } = await supabase
     .from("subject_levels")
     .select("*")
-    .eq("user_id", user!.id);
+    .eq("user_id", user.id);
 
   const levelMap = Object.fromEntries(
     (levels ?? []).map((l) => [l.subject, l])

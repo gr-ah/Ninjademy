@@ -26,8 +26,13 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   const isAuth = !!user;
-  const isAuthRoute = request.nextUrl.pathname.startsWith("/sign-in");
-  const isPublic = isAuthRoute || request.nextUrl.pathname.startsWith("/auth");
+  const { pathname } = request.nextUrl;
+
+  // Extend this list when adding new unauthenticated routes (e.g. webhooks).
+  // All other routes require auth — middleware will redirect to /sign-in.
+  const PUBLIC_PREFIXES = ["/sign-in", "/auth"];
+  const isPublic = PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isAuthRoute = pathname.startsWith("/sign-in");
 
   if (!isAuth && !isPublic) {
     // Copy any refreshed session cookies onto the redirect so the browser

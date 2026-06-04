@@ -30,14 +30,28 @@ export async function middleware(request: NextRequest) {
   const isPublic = isAuthRoute || request.nextUrl.pathname.startsWith("/auth");
 
   if (!isAuth && !isPublic) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
+    // Copy any refreshed session cookies onto the redirect so the browser
+    // receives them — without this, a token refresh triggered by getUser()
+    // would be silently dropped and cause a redirect loop on the next request.
+    return copyCookies(
+      response,
+      NextResponse.redirect(new URL("/sign-in", request.url))
+    );
   }
 
   if (isAuth && isAuthRoute) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return copyCookies(
+      response,
+      NextResponse.redirect(new URL("/dashboard", request.url))
+    );
   }
 
   return response;
+}
+
+function copyCookies(source: NextResponse, target: NextResponse): NextResponse {
+  source.cookies.getAll().forEach((cookie) => target.cookies.set(cookie));
+  return target;
 }
 
 export const config = {

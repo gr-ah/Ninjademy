@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
-import { useEffect, useState } from "react";
+import { useMemo, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -18,25 +18,33 @@ export default function DashboardScreen() {
   const [levels, setLevels] = useState<SubjectLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  async function fetchLevels() {
-    if (!user) return;
-    setLoading(true);
-    setError("");
-    const { data, error: err } = await supabase
-      .from("subject_levels")
-      .select("*")
-      .eq("user_id", user.id);
-    if (err) setError(err.message);
-    else setLevels(data ?? []);
-    setLoading(false);
-  }
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    fetchLevels();
-  }, [user]);
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError("");
+    supabase
+      .from("subject_levels")
+      .select("*")
+      .eq("user_id", user.id)
+      .then(({ data, error: err }) => {
+        if (cancelled) return;
+        if (err) setError(err.message);
+        else setLevels(data ?? []);
+        setLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [user, retryCount]);
 
-  const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
+  const levelMap = useMemo(
+    () => Object.fromEntries(levels.map((l) => [l.subject, l])),
+    [levels]
+  );
 
   return (
     <ScrollView
@@ -49,7 +57,7 @@ export default function DashboardScreen() {
       ) : error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
-          <Pressable onPress={fetchLevels} style={styles.retryBtn}>
+          <Pressable onPress={() => setRetryCount((c) => c + 1)} style={styles.retryBtn}>
             <Text style={styles.retryText}>Retry</Text>
           </Pressable>
         </View>

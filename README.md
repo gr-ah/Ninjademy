@@ -70,6 +70,40 @@ https://<your-project-ref>.supabase.co/auth/v1/callback
 - Wrong answers trigger review; correct answers award XP and level up
 - All content is served adaptively based on current level
 
+## Testing
+
+### Unit tests (Vitest)
+
+```bash
+npm run test          # run once
+npm run test:watch    # watch mode
+```
+
+Covers: `OAuthButtons` component, Supabase browser client, shared types.
+
+### E2E tests (Playwright)
+
+```bash
+# Install browsers once
+npx playwright install chromium
+
+# Run E2E (starts dev server automatically)
+npm run test:e2e
+```
+
+Covers: unauthenticated redirects, sign-in page content, auth callback error handling, dashboard route protection.
+
+#### Authenticated E2E tests
+
+Two dashboard tests are skipped by default. To enable them, add a test user to `.env.local`:
+
+```
+TEST_USER_EMAIL=your-test-user@example.com
+TEST_USER_PASSWORD=your-test-password
+```
+
+The test user must exist in your Supabase project (Authentication → Users).
+
 ## Scripts
 
 | Command | Description |
@@ -80,3 +114,5 @@ https://<your-project-ref>.supabase.co/auth/v1/callback
 | `npm run build` | Build all apps |
 | `npm run typecheck` | TypeScript check across all packages |
 | `npm run lint` | Lint all packages |
+| `npm run test` | Run Vitest unit tests |
+| `npm run test:e2e` | Run Playwright E2E tests |

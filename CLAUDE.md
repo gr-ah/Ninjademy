@@ -63,6 +63,10 @@ Copy `apps/web/.env.local.example` to `apps/web/.env.local` and fill in:
 - Prefer server components
 - Always type API responses (use `ApiResponse<T>` from `@kol/types`)
 
+**IMPORTANT**
+
+Run the test suite EVERY TIME
+
 ## Preferences
 
 - Prefer concise naming

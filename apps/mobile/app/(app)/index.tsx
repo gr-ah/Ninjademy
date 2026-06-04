@@ -1,0 +1,110 @@
+import { supabase } from "@/lib/supabase";
+import { useAuthStore } from "@/lib/store";
+import { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import type { Subject, SubjectLevel } from "@kol/types";
+
+const SUBJECTS: Subject[] = ["math", "reading", "science", "writing"];
+
+export default function DashboardScreen() {
+  const user = useAuthStore((s) => s.user);
+  const [levels, setLevels] = useState<SubjectLevel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function fetchLevels() {
+    if (!user) return;
+    setLoading(true);
+    setError("");
+    const { data, error: err } = await supabase
+      .from("subject_levels")
+      .select("*")
+      .eq("user_id", user.id);
+    if (err) setError(err.message);
+    else setLevels(data ?? []);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    fetchLevels();
+  }, [user]);
+
+  const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
+
+  return (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.container}
+    >
+      <Text style={styles.heading}>Your Subjects</Text>
+      {loading ? (
+        <ActivityIndicator color="#4ade80" style={{ marginTop: 32 }} />
+      ) : error ? (
+        <View style={styles.errorWrap}>
+          <Text style={styles.errorText}>{error}</Text>
+          <Pressable onPress={fetchLevels} style={styles.retryBtn}>
+            <Text style={styles.retryText}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <View style={styles.grid}>
+          {SUBJECTS.map((subject) => {
+            const lvl = levelMap[subject];
+            return (
+              <View key={subject} style={styles.card}>
+                <Text style={styles.subjectLabel}>{subject}</Text>
+                <Text style={styles.level}>{lvl ? `Lv ${lvl.level}` : "Lv 1"}</Text>
+                <Text style={styles.xp}>{lvl?.xp ?? 0} XP</Text>
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: "#0f0f0f" },
+  container: { padding: 16, gap: 12 },
+  heading: { fontSize: 16, fontWeight: "600", color: "#f5f5f5", marginBottom: 4 },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  card: {
+    width: "47%",
+    backgroundColor: "#0a0a0a",
+    borderWidth: 1,
+    borderColor: "#262626",
+    borderRadius: 8,
+    padding: 16,
+    gap: 4,
+  },
+  subjectLabel: {
+    fontSize: 10,
+    letterSpacing: 1.5,
+    textTransform: "uppercase",
+    color: "#737373",
+  },
+  level: { fontSize: 24, fontWeight: "700", color: "#4ade80" },
+  xp: { fontSize: 12, color: "#737373" },
+  errorWrap: { alignItems: "center", gap: 12, marginTop: 32 },
+  errorText: { fontSize: 13, color: "#f87171", textAlign: "center" },
+  retryBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#404040",
+  },
+  retryText: { fontSize: 13, color: "#f5f5f5" },
+});

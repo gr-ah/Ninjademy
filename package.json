@@ -1,9 +1,12 @@
 {
   "name": "kids-online-learning",
   "private": true,
+  "packageManager": "npm@11.13.0",
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
-    "dev": "turbo dev",
+    "dev": "turbo dev --continue",
+    "dev:web": "turbo dev --filter=@kol/web",
+    "dev:mobile": "turbo dev --filter=@kol/mobile",
     "build": "turbo build",
     "lint": "turbo lint",
     "typecheck": "turbo typecheck"
@@ -11,5 +14,8 @@
   "devDependencies": {
     "turbo": "^2",
     "typescript": "^5"
+  },
+  "overrides": {
+    "ajv": "^8"
   }
 }

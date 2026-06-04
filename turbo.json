@@ -10,6 +10,8 @@
       "persistent": true
     },
     "lint": {},
-    "typecheck": {}
+    "typecheck": {},
+    "test": { "cache": false },
+    "test:e2e": { "cache": false, "persistent": false }
   }
 }

@@ -1,0 +1,82 @@
+# Kids Online Learning
+
+An adaptive learning game platform for kids. Educational content is served based on each player's current knowledge level, with independent level tracking per subject.
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| Monorepo | Turborepo + npm workspaces |
+| Web | Next.js 15, TypeScript, Tailwind CSS, shadcn/ui |
+| Mobile | Expo SDK 52, Expo Router |
+| Auth | Supabase Auth (Google + Apple OAuth) |
+| Database | Supabase (Postgres) |
+| State | Zustand |
+| Shared types | `packages/types` |
+
+## Structure
+
+```
+apps/
+  web/        Next.js app (port 3000)
+  mobile/     Expo app (port 8081)
+packages/
+  types/      Shared TypeScript types
+supabase/
+  migrations/ SQL migrations
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20+ (via [Volta](https://volta.sh): `volta install node`)
+- A [Supabase](https://supabase.com) project
+
+### Setup
+
+```bash
+# Install dependencies
+npm install
+
+# Configure environment
+cp apps/web/.env.local.example apps/web/.env.local
+# Fill in NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+
+# Run the database migration
+# Paste supabase/migrations/001_initial_schema.sql into Supabase SQL Editor and run
+
+# Start dev servers
+npm run dev          # both apps
+npm run dev:web      # web only  → http://localhost:3000
+npm run dev:mobile   # mobile only → http://localhost:8081
+```
+
+### Supabase OAuth setup
+
+In your Supabase project → **Authentication → Providers**:
+- Enable **Google** — add Client ID + Secret from [Google Cloud Console](https://console.cloud.google.com)
+- Enable **Apple** — add credentials from [Apple Developer](https://developer.apple.com)
+
+Add this as an authorized redirect URI in your Google OAuth app:
+```
+https://<your-project-ref>.supabase.co/auth/v1/callback
+```
+
+## Core Concepts
+
+- Players start at Level 1 per subject and progress through correct answers
+- Subjects: `math`, `reading`, `science`, `writing`
+- Wrong answers trigger review; correct answers award XP and level up
+- All content is served adaptively based on current level
+
+## Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start all apps |
+| `npm run dev:web` | Start web app only |
+| `npm run dev:mobile` | Start mobile app only |
+| `npm run build` | Build all apps |
+| `npm run typecheck` | TypeScript check across all packages |
+| `npm run lint` | Lint all packages |

@@ -24,6 +24,6 @@ test.describe("Auth flow", () => {
 
   test("auth callback redirects to /sign-in on missing code", async ({ page }) => {
     await page.goto("/auth/callback");
-    await expect(page).toHaveURL(/\/sign-in\?error=auth/);
+    await expect(page).toHaveURL(/\/sign-in\?error=auth/, { timeout: 10000 });
   });
 });

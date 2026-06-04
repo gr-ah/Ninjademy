@@ -35,11 +35,16 @@ export function OAuthButton({ provider, onError }: OAuthButtonProps) {
 
       const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
       if (result.type === "success") {
-        const url = new URL(result.url);
-        const code = url.searchParams.get("code");
-        if (code) {
+        const parsed = Linking.parse(result.url);
+        const code = parsed.queryParams?.["code"];
+        if (typeof code === "string") {
           const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
           if (exchangeError) throw exchangeError;
+        } else {
+          const providerError =
+            parsed.queryParams?.["error_description"] ??
+            parsed.queryParams?.["error"];
+          if (providerError) throw new Error(String(providerError));
         }
       }
     } catch (err) {

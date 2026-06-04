@@ -7,7 +7,7 @@ interface AuthState {
   user: User | null;
   isLoading: boolean;
   setSession: (session: Session | null) => void;
-  setLoading: (v: boolean) => void;
+  updateUserRole: (role: User["role"]) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -17,6 +17,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   setSession: (session) =>
     set({
       session,
+      isLoading: false,
       user: session
         ? {
             id: session.user.id,
@@ -27,5 +28,8 @@ export const useAuthStore = create<AuthState>((set) => ({
           }
         : null,
     }),
-  setLoading: (v) => set({ isLoading: v }),
+  updateUserRole: (role) =>
+    set((state) => ({
+      user: state.user ? { ...state.user, role } : null,
+    })),
 }));

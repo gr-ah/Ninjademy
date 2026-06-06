@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import type { Subject } from "@kol/types";
 
-const SUBJECTS: Subject[] = ["math", "reading", "science", "writing"];
+const SUBJECTS: Subject[] = ["math", "reading", "science", "writing", "coding"];
 
 export default async function DashboardPage() {
   const user = await getUser();

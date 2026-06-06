@@ -45,6 +45,9 @@ export function OAuthButton({ provider, onError }: OAuthButtonProps) {
             parsed.queryParams?.["error_description"] ??
             parsed.queryParams?.["error"];
           if (providerError) throw new Error(String(providerError));
+          // No code and no error — code may have arrived in the URL fragment
+          // (implicit flow) or the redirect shape was unexpected.
+          throw new Error("Sign in incomplete — please try again");
         }
       }
     } catch (err) {

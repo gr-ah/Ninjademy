@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import type { Subject, SubjectLevel } from "@kol/types";
 
-const SUBJECTS: Subject[] = ["math", "reading", "science", "writing"];
+const SUBJECTS: Subject[] = ["math", "reading", "science", "writing", "coding"];
 
 export default function DashboardScreen() {
   const user = useAuthStore((s) => s.user);
@@ -39,7 +39,7 @@ export default function DashboardScreen() {
         setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [user, retryCount]);
+  }, [user?.id, retryCount]);
 
   const levelMap = useMemo(
     () => Object.fromEntries(levels.map((l) => [l.subject, l])),

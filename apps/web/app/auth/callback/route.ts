@@ -5,8 +5,9 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
   const rawNext = searchParams.get("next") ?? "/dashboard";
-  // Reject absolute URLs and protocol-relative paths to prevent open redirect
-  const next = /^\/(?!\/)/.test(rawNext) ? rawNext : "/dashboard";
+  // Reject absolute URLs, protocol-relative (//), and backslash paths (/\) —
+  // Chrome/Edge normalize /\ to // which enables open redirect to external hosts.
+  const next = /^\/(?![/\\])/.test(rawNext) ? rawNext : "/dashboard";
 
   if (code) {
     const supabase = await createClient();

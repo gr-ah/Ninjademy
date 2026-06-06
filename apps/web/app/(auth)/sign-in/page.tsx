@@ -2,11 +2,7 @@ import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
 export const metadata = { title: "Sign in — Kids Online Learning" };
 
-export default function SignInPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ error?: string }>;
-}) {
+export default function SignInPage() {
   return (
     <div className="flex flex-col gap-6 w-full max-w-sm">
       <div>

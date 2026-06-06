@@ -14,12 +14,18 @@
     "test:e2e": "turbo test:e2e"
   },
   "devDependencies": {
+    "ajv": "^6",
     "turbo": "^2",
     "typescript": "^5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "overrides": {
-    "ajv": "^8"
+    "ajv-formats": {
+      "ajv": "^8"
+    },
+    "schema-utils": {
+      "ajv": "^8"
+    }
   }
 }

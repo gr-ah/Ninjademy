@@ -1,6 +1,7 @@
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import type { Subject } from "@kol/types";
 
 const XP_PER_LEVEL = 100;
@@ -46,9 +47,10 @@ export default async function DashboardPage() {
           const config = SUBJECT_CONFIG[subject];
           const { Icon } = config;
           return (
-            <div
+            <Link
               key={subject}
-              className="rounded-md border border-neutral-800 p-4 flex flex-col gap-2 hover:border-brand-600 transition-colors cursor-pointer"
+              href={`/play/${subject}`}
+              className="rounded-md border border-neutral-800 p-4 flex flex-col gap-2 hover:border-brand-600 transition-colors"
             >
               <div className="flex items-start justify-between">
                 <span className="text-xs uppercase tracking-widest text-neutral-500">
@@ -68,7 +70,7 @@ export default async function DashboardPage() {
                 </div>
                 <span className="text-xs text-neutral-500">{xp} XP</span>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>

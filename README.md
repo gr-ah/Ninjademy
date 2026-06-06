@@ -66,9 +66,22 @@ https://<your-project-ref>.supabase.co/auth/v1/callback
 ## Core Concepts
 
 - Players start at Level 1 per subject and progress through correct answers
-- Subjects: `math`, `reading`, `science`, `writing`
+- Subjects: `math`, `reading`, `science`, `writing`, `coding`
 - Wrong answers trigger review; correct answers award XP and level up
 - All content is served adaptively based on current level
+
+## Coding Subject
+
+The `coding` subject teaches programming fundamentals progressively:
+
+| Level | Focus |
+|---|---|
+| 1–3 | Sequencing, patterns, and basic logic (drag-and-drop style) |
+| 4–6 | Variables, loops, and conditionals (block-based) |
+| 7–9 | Functions, scope, and simple algorithms (hybrid block/text) |
+| 10+ | Text-based code: Python or JavaScript fundamentals |
+
+Coding levels are tracked independently per user, same as other subjects. XP and level progression follow the same rules: correct answers advance level, incorrect answers queue review.
 
 ## Testing
 

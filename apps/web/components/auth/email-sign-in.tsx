@@ -1,0 +1,83 @@
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase-browser";
+
+type Status = "idle" | "loading" | "success" | "error";
+
+export function EmailSignIn() {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<Status>("idle");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const supabase = createClient();
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setStatus("loading");
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+      if (error) {
+        setErrorMessage(error.message);
+        setStatus("error");
+      } else {
+        setStatus("success");
+      }
+    } catch {
+      setErrorMessage("Something went wrong. Please try again.");
+      setStatus("error");
+    }
+  };
+
+  if (status === "success") {
+    return (
+      <div className="flex flex-col gap-1 w-full">
+        <p className="text-sm text-neutral-400">
+          Check your inbox — we sent a link to{" "}
+          <span className="text-brand-400">{email}</span>.
+        </p>
+        <p className="text-xs text-neutral-500">The link expires in 1 hour.</p>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-2 w-full">
+      <input
+        type="email"
+        required
+        autoComplete="email"
+        placeholder="you@example.com"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        disabled={status === "loading"}
+        className="w-full px-3 py-2.5 rounded-md bg-neutral-900 border border-neutral-700 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+      />
+      <button
+        type="submit"
+        disabled={status === "loading"}
+        className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        {status === "loading" && <Spinner />}
+        {status === "loading" ? "Sending…" : "Send link"}
+      </button>
+      {status === "error" && errorMessage && (
+        <p className="text-xs text-red-400">{errorMessage}</p>
+      )}
+    </form>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+    </svg>
+  );
+}

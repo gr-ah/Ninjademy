@@ -444,7 +444,7 @@ INSERT INTO public.questions (subject, level, type, prompt, options, answer, exp
 ('reading', 6, 'true-false',
   'A biography is typically written in chronological order.',
   NULL, 'true',
-  'Biographies usually follow the events of a person\'s life from birth onward in time order.'
+  'Biographies usually follow the events of a person''s life from birth onward in time order.'
 ),
 
 -- Level 7: Literary devices

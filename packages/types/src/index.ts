@@ -1,5 +1,5 @@
 // Subjects
-export type Subject = "math" | "reading" | "science" | "writing";
+export type Subject = "math" | "reading" | "science" | "writing" | "coding";
 
 // User & auth
 export interface User {

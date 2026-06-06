@@ -1,3 +1,4 @@
+import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
 export const metadata = { title: "Sign in — Kids Online Learning" };
@@ -8,6 +9,12 @@ export default function SignInPage() {
       <div>
         <h1 className="text-xl font-semibold text-brand-400">Kids Online Learning</h1>
         <p className="mt-1 text-sm text-neutral-400">Sign in to continue learning</p>
+      </div>
+      <EmailSignIn />
+      <div className="flex items-center gap-3">
+        <div className="flex-1 border-t border-neutral-800" />
+        <span className="text-xs text-neutral-500">or</span>
+        <div className="flex-1 border-t border-neutral-800" />
       </div>
       <OAuthButtons />
     </div>

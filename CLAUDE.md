@@ -72,6 +72,7 @@ Run the test suite EVERY TIME
 - Prefer concise naming
 - Prefer dense layouts
 - Prefer composition over inheritance
+- Use comments sparingly — only on complex code where the logic is non-obvious
 
 ## Anti-Patterns
 

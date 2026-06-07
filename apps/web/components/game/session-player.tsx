@@ -42,7 +42,7 @@ export function SessionPlayer({
   // Fix 6: side effect belongs in useEffect, not the render body
   useEffect(() => {
     useSessionStore.getState().initSession(sessionId, questions, initialXp);
-  }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sessionId]); // intentionally omit questions/initialXp — init runs once per session
 
   const {
     queue,

@@ -52,7 +52,8 @@ export default async function PlayPage({
       .from("session_questions")
       .select("questions!inner(id, type, prompt, options)")
       .eq("session_id", openSession.id)
-      .is("answered_at", null);
+      .is("answered_at", null)
+      .order("position", { ascending: true, nullsFirst: false });
 
     questions = (rows ?? []).map(
       (r) => (r as unknown as { questions: ClientQuestion }).questions
@@ -98,9 +99,10 @@ export default async function PlayPage({
 
     sessionId = session.id;
     await supabase.from("session_questions").insert(
-      questions.map((q) => ({
+      questions.map((q, i) => ({
         session_id: sessionId,
         question_id: q.id,
+        position: i,
       }))
     );
   }

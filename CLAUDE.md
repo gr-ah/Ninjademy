@@ -2,6 +2,12 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Project Plan
+
+Full roadmap: `KidsOnlineLearning_ProjectPlan.pdf` (repo root). Read it with `pdftotext KidsOnlineLearning_ProjectPlan.pdf -` when planning features or checking phase scope.
+
+Three phases: Phase 1 — Core Platform (web + mobile), Phase 2 — Roblox Integration, Phase 3 — Virtual Merchandise.
+
 ## Project Overview
 
 A kids' online learning game platform that gamifies education based on knowledge level. Users progress through levels as they demonstrate mastery of educational content across five subjects: `math`, `reading`, `science`, `writing`, `coding`.

@@ -1,5 +1,6 @@
 import { getUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { KolLink } from "@/components/nav/kol-link";
 import { signOut } from "./actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -10,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100">
       <header className="border-b border-neutral-800 px-6 py-3 flex items-center justify-between">
-        <span className="text-sm font-semibold text-brand-400">KOL</span>
+        <KolLink />
         <div className="flex items-center gap-4">
           <span className="text-xs text-neutral-500">{user.email}</span>
           <form action={signOut}>

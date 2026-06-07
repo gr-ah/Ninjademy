@@ -129,3 +129,12 @@ The actual env var names used in code (`lib/supabase.ts`, `middleware.ts`):
 - Never introduce new dependencies without approval
 - Never refactor unrelated files
 - Never use centered hero layouts unless requested
+
+## Success Criteria
+
+Good implementations:
+- require minimal explanation
+- are easy to scan
+- feel predictable
+- minimize cognitive load
+- are easy to modify later

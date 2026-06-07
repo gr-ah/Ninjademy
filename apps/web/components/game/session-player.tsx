@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { Subject } from "@kol/types";
 import type { ApiResponse } from "@kol/types";
-import { QuestionCard, type ClientQuestion } from "./question-card";
-export type { ClientQuestion };
+import { QuestionCard } from "./question-card";
+import type { ClientQuestion } from "@/lib/questions";
+import { useSessionStore } from "@/lib/store/session-store";
+export type { ClientQuestion } from "@/lib/questions";
 
 interface AnswerResult {
   correct: boolean;
@@ -14,6 +16,7 @@ interface AnswerResult {
   newXp: number;
   newLevel: number;
   leveledUp: boolean;
+  consecutiveCorrect: number;
 }
 
 type Phase = "question" | "feedback" | "summary";
@@ -24,6 +27,7 @@ interface SessionPlayerProps {
   questions: ClientQuestion[];
   initialXp: number;
   initialLevel: number;
+  initialConsecutiveCorrect: number;
 }
 
 export function SessionPlayer({
@@ -32,23 +36,37 @@ export function SessionPlayer({
   questions,
   initialXp,
   initialLevel,
+  initialConsecutiveCorrect,
 }: SessionPlayerProps) {
+  // Fix 6: side effect belongs in useEffect, not the render body
+  useEffect(() => {
+    useSessionStore.getState().initSession(sessionId, questions, initialXp);
+  }, [sessionId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const {
+    queue,
+    currentIndex,
+    sessionXP,
+    markAnswered,
+    requeueCurrent,
+    advance,
+  } = useSessionStore();
+
   const [phase, setPhase] = useState<Phase>("question");
-  const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
   const [results, setResults] = useState<AnswerResult[]>([]);
-  const [currentXp, setCurrentXp] = useState(initialXp);
   const [currentLevel, setCurrentLevel] = useState(initialLevel);
 
-  const total = questions.length;
-  const question = questions[currentIndex];
+  const question = queue[currentIndex];
 
   if (!question) return null;
 
-  const progressPct = Math.round((currentIndex / total) * 100);
+  const progressPct = Math.round((currentIndex / queue.length) * 100);
+  // Fix 3: use server-fetched initial value before first answer is submitted
+  const consecutiveCorrect = lastResult?.consecutiveCorrect ?? initialConsecutiveCorrect;
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;
@@ -66,9 +84,10 @@ export function SessionPlayer({
         return;
       }
       const result = json.data;
+      markAnswered(result.correct, result.xpEarned);
+      if (!result.correct) requeueCurrent();
       setLastResult(result);
       setResults((prev) => [...prev, result]);
-      setCurrentXp(result.newXp);
       setCurrentLevel(result.newLevel);
       setPhase("feedback");
     } catch {
@@ -79,10 +98,10 @@ export function SessionPlayer({
   };
 
   const handleNext = () => {
-    if (currentIndex + 1 >= total) {
+    if (currentIndex + 1 >= queue.length) {
       setPhase("summary");
     } else {
-      setCurrentIndex((i) => i + 1);
+      advance();
       setSelectedAnswer(null);
       setLastResult(null);
       setPhase("question");
@@ -97,7 +116,7 @@ export function SessionPlayer({
       <Summary
         subject={subject}
         correctCount={correctCount}
-        total={total}
+        total={questions.length}
         xpEarned={totalXpEarned}
         currentLevel={currentLevel}
         leveledUp={didLevelUp}
@@ -110,14 +129,19 @@ export function SessionPlayer({
       {/* Progress */}
       <div className="flex flex-col gap-1.5">
         <div className="flex justify-between text-xs text-neutral-500">
-          <span>Question {currentIndex + 1} of {total}</span>
-          <span>{currentXp} XP</span>
+          <span>Question {currentIndex + 1} of {queue.length}</span>
+          <span>{sessionXP} XP</span>
         </div>
         <div className="h-1.5 w-full rounded-full bg-neutral-800">
           <div
             className="h-1.5 rounded-full bg-brand-400 transition-all"
             style={{ width: `${progressPct}%` }}
           />
+        </div>
+        <div className="text-xs text-neutral-600">
+          {consecutiveCorrect > 0 && (
+            <span>{consecutiveCorrect}/3 streak</span>
+          )}
         </div>
       </div>
 
@@ -181,7 +205,7 @@ export function SessionPlayer({
             onClick={handleNext}
             className="px-5 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
-            {currentIndex + 1 >= total ? "See results" : "Next"}
+            {currentIndex + 1 >= queue.length ? "See results" : "Next"}
           </button>
         )}
         <Link

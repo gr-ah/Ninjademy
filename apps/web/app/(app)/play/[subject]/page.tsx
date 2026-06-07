@@ -2,11 +2,11 @@ import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import type { Subject, QuestionType } from "@kol/types";
-import { SessionPlayer, type ClientQuestion } from "@/components/game/session-player";
+import type { Subject } from "@kol/types";
+import { SessionPlayer } from "@/components/game/session-player";
+import { selectAdaptiveQuestions } from "@/lib/questions";
 
 const VALID_SUBJECTS: Subject[] = ["math", "reading", "science", "writing", "coding"];
-const SUPPORTED_TYPES: QuestionType[] = ["multiple-choice", "true-false", "fill-in"];
 
 export default async function PlayPage({
   params,
@@ -24,34 +24,23 @@ export default async function PlayPage({
 
   const { data: subjectLevel } = await supabase
     .from("subject_levels")
-    .select("level, xp")
+    .select("level, xp, consecutive_correct")
     .eq("user_id", user.id)
     .eq("subject", subject)
     .single();
 
   const currentLevel = subjectLevel?.level ?? 1;
   const currentXp = subjectLevel?.xp ?? 0;
+  const initialConsecutiveCorrect = subjectLevel?.consecutive_correct ?? 0;
 
-  // Fetch questions at user's level; fall back to level 1 if none found
-  let { data: questions } = await supabase
-    .from("questions")
-    .select("id, type, prompt, options")
-    .eq("subject", subject)
-    .eq("level", currentLevel)
-    .in("type", SUPPORTED_TYPES)
-    .limit(10);
+  const questions = await selectAdaptiveQuestions(
+    supabase,
+    subject as Subject,
+    currentLevel,
+    20
+  );
 
-  if (!questions?.length && currentLevel > 1) {
-    ({ data: questions } = await supabase
-      .from("questions")
-      .select("id, type, prompt, options")
-      .eq("subject", subject)
-      .eq("level", 1)
-      .in("type", SUPPORTED_TYPES)
-      .limit(10));
-  }
-
-  if (!questions?.length) {
+  if (!questions.length) {
     return (
       <div className="max-w-xl">
         <h1 className="text-lg font-semibold mb-2 capitalize">{subject}</h1>
@@ -82,16 +71,14 @@ export default async function PlayPage({
     }))
   );
 
-  // Strip answer/explanation — these fields aren't selected, so this cast is safe
-  const clientQuestions = questions as ClientQuestion[];
-
   return (
     <SessionPlayer
       sessionId={session.id}
       subject={subject as Subject}
-      questions={clientQuestions}
+      questions={questions}
       initialXp={currentXp}
       initialLevel={currentLevel}
+      initialConsecutiveCorrect={initialConsecutiveCorrect}
     />
   );
 }

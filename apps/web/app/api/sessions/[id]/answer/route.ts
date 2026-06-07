@@ -4,6 +4,8 @@ import { NextResponse } from "next/server";
 import type { ApiResponse } from "@kol/types";
 
 const XP_PER_CORRECT = 10;
+const XP_LEVELUP_BONUS = 25;
+const CONSECUTIVE_TO_LEVEL = 3;
 
 interface AnswerResult {
   correct: boolean;
@@ -12,6 +14,7 @@ interface AnswerResult {
   newXp: number;
   newLevel: number;
   leveledUp: boolean;
+  consecutiveCorrect: number;
 }
 
 export async function POST(
@@ -47,7 +50,6 @@ export async function POST(
     );
   }
 
-  // Verify session ownership and get subject
   const { data: session } = await supabase
     .from("game_sessions")
     .select("subject, user_id, ended_at")
@@ -61,12 +63,30 @@ export async function POST(
     );
   }
 
-  // Fetch correct answer and explanation
-  const { data: question } = await supabase
-    .from("questions")
-    .select("answer, explanation")
-    .eq("id", questionId)
-    .single();
+  // Fetch question, subject level, and replay guard in parallel
+  const [
+    { data: question },
+    { data: subjectLevel },
+    { data: existing },
+  ] = await Promise.all([
+    supabase
+      .from("questions")
+      .select("answer, explanation, level")
+      .eq("id", questionId)
+      .single(),
+    supabase
+      .from("subject_levels")
+      .select("xp, level, consecutive_correct")
+      .eq("user_id", user.id)
+      .eq("subject", session.subject)
+      .single(),
+    supabase
+      .from("session_questions")
+      .select("answered_at, correct")
+      .eq("session_id", sessionId)
+      .eq("question_id", questionId)
+      .single(),
+  ]);
 
   if (!question) {
     return NextResponse.json<ApiResponse<null>>(
@@ -75,61 +95,74 @@ export async function POST(
     );
   }
 
-  // Replay guard
-  const { data: existing } = await supabase
-    .from("session_questions")
-    .select("answered_at")
-    .eq("session_id", sessionId)
-    .eq("question_id", questionId)
-    .single();
-
+  // Replay guard — re-queued questions return the stored result with no XP
   if (existing?.answered_at) {
-    return NextResponse.json<ApiResponse<null>>(
-      { data: null, error: "Question already answered" },
-      { status: 409 }
-    );
+    return NextResponse.json<ApiResponse<AnswerResult>>({
+      data: {
+        correct: existing.correct ?? false,
+        explanation: question.explanation ?? null,
+        xpEarned: 0,
+        newXp: subjectLevel?.xp ?? 0,
+        newLevel: subjectLevel?.level ?? 1,
+        leveledUp: false,
+        consecutiveCorrect: subjectLevel?.consecutive_correct ?? 0,
+      },
+      error: null,
+    });
   }
 
   const correct =
     String(answer).trim().toLowerCase() ===
     String(question.answer).trim().toLowerCase();
 
-  // Record the answer
-  await supabase
+  // Fix 1: check update error — do not award XP if the answer failed to record
+  const { error: recordError } = await supabase
     .from("session_questions")
     .update({ answer, correct, answered_at: new Date().toISOString() })
     .eq("session_id", sessionId)
     .eq("question_id", questionId);
 
-  // Award XP
+  if (recordError) {
+    return NextResponse.json<ApiResponse<null>>(
+      { data: null, error: "Failed to record answer" },
+      { status: 500 }
+    );
+  }
+
   let xpEarned = 0;
-  let newXp = 0;
-  let newLevel = 1;
+  let newXp = subjectLevel?.xp ?? 0;
+  let newLevel = subjectLevel?.level ?? 1;
+  let newConsecutiveCorrect = subjectLevel?.consecutive_correct ?? 0;
   let leveledUp = false;
 
-  const { data: subjectLevel } = await supabase
-    .from("subject_levels")
-    .select("xp, level")
-    .eq("user_id", user.id)
-    .eq("subject", session.subject)
-    .single();
-
   if (subjectLevel) {
+    const isAtCurrentLevel = question.level === subjectLevel.level;
+
     if (correct) {
       xpEarned = XP_PER_CORRECT;
       newXp = subjectLevel.xp + xpEarned;
-      newLevel = Math.floor(newXp / 100) + 1;
-      leveledUp = newLevel > subjectLevel.level;
 
-      await supabase
-        .from("subject_levels")
-        .update({ xp: newXp, level: newLevel })
-        .eq("user_id", user.id)
-        .eq("subject", session.subject);
+      if (isAtCurrentLevel) {
+        newConsecutiveCorrect = subjectLevel.consecutive_correct + 1;
+
+        if (newConsecutiveCorrect >= CONSECUTIVE_TO_LEVEL) {
+          newLevel = subjectLevel.level + 1;
+          newConsecutiveCorrect = 0;
+          xpEarned += XP_LEVELUP_BONUS;
+          newXp += XP_LEVELUP_BONUS;
+          leveledUp = true;
+        }
+      }
     } else {
-      newXp = subjectLevel.xp;
-      newLevel = subjectLevel.level;
+      // Fix 2: reset streak on any wrong answer, not just current-level ones
+      newConsecutiveCorrect = 0;
     }
+
+    await supabase
+      .from("subject_levels")
+      .update({ xp: newXp, level: newLevel, consecutive_correct: newConsecutiveCorrect })
+      .eq("user_id", user.id)
+      .eq("subject", session.subject);
   }
 
   return NextResponse.json<ApiResponse<AnswerResult>>({
@@ -140,6 +173,7 @@ export async function POST(
       newXp,
       newLevel,
       leveledUp,
+      consecutiveCorrect: newConsecutiveCorrect,
     },
     error: null,
   });

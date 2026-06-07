@@ -105,6 +105,17 @@ The actual env var names used in code (`lib/supabase.ts`, `middleware.ts`):
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (not ANON_KEY)
 - `SUPABASE_SERVICE_ROLE_KEY`
 
+## Git Workflow
+
+All changes must go through a PR — never push directly to `main`.
+
+1. Create a branch: `git checkout -b <type>/<short-description>` (e.g. `feat/rate-limiting`, `fix/answer-timing`, `chore/update-deps`)
+2. Commit changes on the branch
+3. Open a PR with `gh pr create`
+4. Merge via `gh pr merge --squash` only after confirming with the user
+
+Branch naming: `feat/`, `fix/`, `chore/`, `docs/`
+
 ## Hard Rules
 
 - Never use default Tailwind blue
@@ -112,6 +123,7 @@ The actual env var names used in code (`lib/supabase.ts`, `middleware.ts`):
 - Prefer server components
 - Always type API responses (use `ApiResponse<T>` from `@kol/types`)
 - Never expose `answer` or `explanation` fields to the client — use `ClientQuestion` from `lib/questions.ts`
+- Never push directly to `main` — always use a PR branch
 
 **Run the test suite EVERY TIME**
 

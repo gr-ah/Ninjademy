@@ -1,13 +1,7 @@
 "use client";
 
-import type { QuestionType } from "@kol/types";
-
-export type ClientQuestion = {
-  id: string;
-  type: QuestionType;
-  prompt: string;
-  options: string[] | null;
-};
+import type { ClientQuestion } from "@/lib/questions";
+export type { ClientQuestion } from "@/lib/questions";
 
 interface QuestionCardProps {
   question: ClientQuestion;

@@ -125,7 +125,8 @@ Branch naming: `feat/`, `fix/`, `chore/`, `docs/`
 - Never expose `answer` or `explanation` fields to the client — use `ClientQuestion` from `lib/questions.ts`
 - Never push directly to `main` — always use a PR branch
 
-**Run the test suite EVERY TIME**
+**Before every commit: run `npm run test` and invoke `/code-review` — both must pass before committing.**
+- Before starting any task estimated to exceed 25k tokens, ask the user for explicit permission to proceed.
 
 ## Preferences
 

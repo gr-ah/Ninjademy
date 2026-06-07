@@ -57,6 +57,7 @@ export function SessionPlayer({
   const [phase, setPhase] = useState<Phase>("question");
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [finishing, setFinishing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
   const [results, setResults] = useState<AnswerResult[]>([]);
@@ -99,9 +100,10 @@ export function SessionPlayer({
     }
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (currentIndex + 1 >= queue.length) {
-      fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
+      setFinishing(true);
+      await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
       setPhase("summary");
     } else {
       advance();
@@ -211,9 +213,10 @@ export function SessionPlayer({
         {phase === "feedback" && (
           <button
             onClick={handleNext}
-            className="px-5 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            disabled={finishing}
+            className="px-5 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {currentIndex + 1 >= queue.length ? "See results" : "Next"}
+            {finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : "Next"}
           </button>
         )}
         <button

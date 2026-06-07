@@ -6,8 +6,7 @@ import type { Subject } from "@kol/types";
 import { SessionPlayer } from "@/components/game/session-player";
 import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { ClientQuestion } from "@/lib/questions";
-
-const VALID_SUBJECTS: Subject[] = ["math", "reading", "science", "writing", "coding"];
+import { SUBJECTS } from "@/lib/subject-config";
 
 export default async function PlayPage({
   params,
@@ -16,7 +15,7 @@ export default async function PlayPage({
 }) {
   const { subject } = await params;
 
-  if (!VALID_SUBJECTS.includes(subject as Subject)) notFound();
+  if (!SUBJECTS.includes(subject as Subject)) notFound();
 
   const user = await getUser();
   if (!user) redirect("/sign-in");

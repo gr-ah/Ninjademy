@@ -61,3 +61,29 @@ export interface PaginatedResponse<T> extends ApiResponse<T[]> {
   page: number;
   pageSize: number;
 }
+
+// Parent dashboard
+export interface ChildProfile {
+  id: string;
+  email: string;
+  name: string;
+  paused: boolean;
+  createdAt: string;
+}
+
+export interface SessionSummary {
+  id: string;
+  subject: Subject;
+  startedAt: string;
+  endedAt: string;
+  durationSeconds: number;
+  questionCount: number;
+  correctCount: number;
+  accuracy: number;
+}
+
+export interface WeeklyAccuracyPoint {
+  weekStart: string;
+  subject: Subject;
+  accuracy: number;
+}

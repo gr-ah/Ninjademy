@@ -104,6 +104,7 @@ The actual env var names used in code (`lib/supabase.ts`, `middleware.ts`):
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (not ANON_KEY)
 - `SUPABASE_SERVICE_ROLE_KEY`
+- `RESEND_API_KEY` — weekly report Edge Function; set via Supabase Dashboard → Settings → Edge Functions
 
 ## Git Workflow
 

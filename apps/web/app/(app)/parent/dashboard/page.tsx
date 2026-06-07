@@ -1,0 +1,149 @@
+import { getUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase";
+import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ChildSelector } from "@/components/parent/child-selector";
+import { SubjectLevelGrid } from "@/components/parent/subject-level-grid";
+import { SessionHistoryTable } from "@/components/parent/session-history-table";
+import { AccuracyChart } from "@/components/parent/accuracy-chart";
+import { PrivacyControls } from "@/components/parent/privacy-controls";
+import type { ChildProfile, SessionSummary, WeeklyAccuracyPoint, Subject } from "@kol/types";
+
+const PAGE_SIZE = 20;
+
+export default async function ParentDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ childId?: string; page?: string }>;
+}) {
+  const user = await getUser();
+  if (!user) redirect("/sign-in");
+
+  const { childId: selectedChildId, page: pageParam } = await searchParams;
+  const page = Math.max(1, parseInt(pageParam ?? "1", 10));
+
+  const supabase = await createClient();
+
+  const { data: childRows } = await supabase
+    .from("users")
+    .select("id, email, name, paused, created_at")
+    .eq("parent_id", user.id)
+    .order("created_at", { ascending: true });
+
+  const children: ChildProfile[] = (childRows ?? []).map((c) => ({
+    id: c.id,
+    email: c.email,
+    name: c.name,
+    paused: c.paused,
+    createdAt: c.created_at,
+  }));
+
+  if (!children.length) {
+    return (
+      <div className="flex flex-col gap-3">
+        <h1 className="text-lg font-semibold">No children yet</h1>
+        <p className="text-sm text-neutral-400">Add a child account to start monitoring their progress.</p>
+        <Link
+          href="/parent/children/new"
+          className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit"
+        >
+          Add first child
+        </Link>
+      </div>
+    );
+  }
+
+  const childId = (selectedChildId && children.find((c) => c.id === selectedChildId))
+    ? selectedChildId
+    : children[0]!.id;
+
+  const selectedChild = children.find((c) => c.id === childId)!;
+
+  const [{ data: levelRows }, historyResult, accuracyResult] = await Promise.all([
+    supabase
+      .from("subject_levels")
+      .select("subject, level, xp")
+      .eq("user_id", childId),
+    supabase.rpc("get_child_session_history", {
+      p_child_id: childId,
+      p_limit: PAGE_SIZE + 1,
+      p_offset: (page - 1) * PAGE_SIZE,
+    }),
+    supabase.rpc("get_child_weekly_accuracy", { p_child_id: childId }),
+  ]);
+
+  type SessionRow = { id: string; subject: string; started_at: string; ended_at: string; duration_seconds: number; question_count: number; correct_count: number };
+  type AccuracyRow = { week_start: string; subject: string; accuracy: number };
+
+  const rawSessions: SessionRow[] = (historyResult.data ?? []) as SessionRow[];
+  const hasMore = rawSessions.length > PAGE_SIZE;
+  const sessions: SessionSummary[] = rawSessions.slice(0, PAGE_SIZE).map((s) => ({
+    id: s.id,
+    subject: s.subject as Subject,
+    startedAt: s.started_at,
+    endedAt: s.ended_at,
+    durationSeconds: s.duration_seconds ?? 0,
+    questionCount: s.question_count ?? 0,
+    correctCount: s.correct_count ?? 0,
+    accuracy: s.question_count > 0 ? (s.correct_count ?? 0) / s.question_count : 0,
+  }));
+
+  const chartData: WeeklyAccuracyPoint[] = ((accuracyResult.data ?? []) as AccuracyRow[]).map((r) => ({
+    weekStart: r.week_start,
+    subject: r.subject as Subject,
+    accuracy: Number(r.accuracy),
+  }));
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center justify-between">
+        <ChildSelector children={children} selectedChildId={childId} />
+        <Link
+          href="/parent/children/new"
+          className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors"
+        >
+          + Add child
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Left column */}
+        <div className="flex flex-col gap-4">
+          <section>
+            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-2">
+              {selectedChild.name}&apos;s Progress
+            </h2>
+            <SubjectLevelGrid levels={levelRows ?? []} />
+          </section>
+
+          <section>
+            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">Controls</h2>
+            <PrivacyControls childId={childId} paused={selectedChild.paused} />
+          </section>
+        </div>
+
+        {/* Right column */}
+        <div className="flex flex-col gap-4">
+          <section>
+            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-2">
+              Weekly Accuracy
+            </h2>
+            <AccuracyChart data={chartData} />
+          </section>
+
+          <section>
+            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-2">
+              Session History (last 30 days)
+            </h2>
+            <SessionHistoryTable
+              sessions={sessions}
+              page={page}
+              hasMore={hasMore}
+              childId={childId}
+            />
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useState } from "react";
 import { abandonSession } from "@/app/(app)/actions";
 import type { Subject } from "@kol/types";
 
@@ -14,9 +14,20 @@ interface OpenSession {
 
 export function ResumeBanner({ sessions }: { sessions: OpenSession[] }) {
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState<Set<string>>(new Set());
 
   if (!sessions.length) return null;
+
+  const abandon = async (id: string) => {
+    setPending((prev) => new Set(prev).add(id));
+    await abandonSession(id);
+    router.refresh();
+    setPending((prev) => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  };
 
   return (
     <div className="flex flex-col gap-1.5 mb-4">
@@ -36,13 +47,8 @@ export function ResumeBanner({ sessions }: { sessions: OpenSession[] }) {
               Continue
             </Link>
             <button
-              disabled={pending}
-              onClick={() =>
-                startTransition(async () => {
-                  await abandonSession(s.id);
-                  router.refresh();
-                })
-              }
+              disabled={pending.has(s.id)}
+              onClick={() => abandon(s.id)}
               className="text-neutral-500 hover:text-neutral-300 transition-colors text-xs disabled:opacity-50"
             >
               Start Fresh

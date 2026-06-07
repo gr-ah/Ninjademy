@@ -10,7 +10,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/sign-in");
 
   const supabase = await createClient();
-  const [{ data: levels }, { data: openSessions }] = await Promise.all([
+  const [{ data: levels }, { data: openSessions }, { data: answeredRows }] = await Promise.all([
     supabase.from("subject_levels").select("*").eq("user_id", user.id),
     supabase
       .from("game_sessions")
@@ -18,7 +18,15 @@ export default async function DashboardPage() {
       .eq("user_id", user.id)
       .is("ended_at", null)
       .order("started_at", { ascending: false }),
+    // Only sessions with at least one answered question are resumable
+    supabase
+      .from("session_questions")
+      .select("session_id")
+      .not("answered_at", "is", null),
   ]);
+
+  const answeredSessionIds = new Set(answeredRows?.map((r) => r.session_id) ?? []);
+  const resumableSessions = (openSessions ?? []).filter((s) => answeredSessionIds.has(s.id));
 
   const levelMap = Object.fromEntries(
     (levels ?? []).map((l) => [l.subject, l])
@@ -26,7 +34,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="max-w-2xl">
-      <ResumeBanner sessions={openSessions ?? []} />
+      <ResumeBanner sessions={resumableSessions} />
       <h1 className="text-lg font-semibold mb-4">Your Subjects</h1>
       <div className="grid grid-cols-2 gap-3">
         {SUBJECTS.map((subject) => {

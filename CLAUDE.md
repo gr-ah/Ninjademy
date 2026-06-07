@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a kids' online learning game platform that gamifies education based on knowledge level. Users progress through levels as they demonstrate mastery of educational content.
+A kids' online learning game platform that gamifies education based on knowledge level. Users progress through levels as they demonstrate mastery of educational content across five subjects: `math`, `reading`, `science`, `writing`, `coding`.
 
 Primary goals:
 - speed
@@ -17,6 +17,31 @@ Avoid:
 - oversized spacing
 - decorative UI patterns
 
+## Commands
+
+All commands run from the repo root via Turborepo unless noted.
+
+```bash
+# Development
+npm run dev:web          # web only (port 3000)
+npm run dev              # web + mobile
+
+# Testing
+npm run test             # all workspaces
+cd apps/web && npx vitest run __tests__/lib/questions.test.ts  # single file
+cd apps/web && npm run test:watch   # watch mode
+
+# Type checking & lint
+npm run typecheck
+npm run lint
+
+# E2E (requires dev server running)
+cd apps/web && npx playwright test
+
+# Build
+npm run build
+```
+
 ## Tech Stack
 
 ### Monorepo
@@ -26,35 +51,59 @@ Avoid:
 ### Web (`apps/web`)
 - **Next.js 15** with App Router — prefer server components
 - **TypeScript** — strict mode, always type API responses
-- **Tailwind CSS v4** — never use default Tailwind blue; use `brand.*` or `accent.*`
-- **shadcn/ui** — composable UI primitives
-- **NextAuth.js v5** — Google + Apple SSO; parent/child account model
-- **Supabase** — Postgres database + auth session storage
-- **Zustand** — lightweight client state for active game sessions
+- **Tailwind CSS v4** — `brand.*` is green, `accent.*` is amber; never use default Tailwind blue
+- **Supabase** — Postgres + RLS + auth via `@supabase/ssr`
+- **Zustand v5** — ephemeral client state for active game sessions only
 
 ### Mobile (`apps/mobile`)
-- **Expo (SDK 52)** with **Expo Router** — file-based routing
-- **React Native** — shared logic/types with web
-- **Zustand** — same store patterns as web
-- **Supabase** — same backend as web
+- **Expo SDK 52** with **Expo Router** — file-based routing
+- **React Native / Zustand / Supabase** — same patterns as web
 
 ### Shared (`packages/types`)
 - Core domain types: `User`, `Subject`, `SubjectLevel`, `Question`, `GameSession`
-- `ApiResponse<T>` and `PaginatedResponse<T>` wrappers — always use for API responses
+- `ApiResponse<T>` and `PaginatedResponse<T>` — always use for API responses
 
-## Core Concept
+## Architecture
 
-- Players start at a baseline knowledge level and are assessed continuously
-- Educational content is served adaptively based on current level
-- Correct answers and completed challenges increase level; incorrect answers may trigger review
-- Content spans multiple subjects (`math`, `reading`, `science`, `writing`) with independent level tracking per subject
+### Auth flow
+Supabase handles auth (magic link + OAuth). The callback at `app/auth/callback/route.ts` exchanges the code for a session stored in cookies. `middleware.ts` reads that session on every request: unauthenticated users are sent to `/sign-in`; authenticated users hitting `/sign-in` are sent to `/dashboard`.
+
+Two Supabase clients exist:
+- `lib/supabase.ts` — server-only; reads cookies via `next/headers`
+- `lib/supabase-browser.ts` — client-only; used in client components
+
+`lib/auth.ts` exports `getUser()` wrapped in `React.cache()` so layout + page both calling it in the same render results in one round-trip.
+
+### Route groups
+- `app/(auth)/` — unauthenticated routes (`/sign-in`)
+- `app/(app)/` — authenticated shell with header; layout enforces auth via `getUser()`
+- `app/api/` — API routes (auth required; return `ApiResponse<T>`)
+- `app/auth/callback/` — Supabase OAuth callback
+
+### Adaptive question engine
+- **Selection** (`lib/questions.ts`): `selectAdaptiveQuestions` fetches questions from a 20/60/20 band across `[level-1, level, level+1]`. Never selects `answer` or `explanation` — only `id, type, prompt, options` reach the client as `ClientQuestion`.
+- **Mastery** (`app/api/sessions/[id]/answer/route.ts`): 3 consecutive correct answers at the user's current level → `level += 1`, `consecutive_correct` resets to 0, +25 XP bonus. Any wrong answer resets the streak. `consecutive_correct` is stored in `subject_levels`.
+- **Re-queue** (`lib/store/session-store.ts`): incorrect answers are spliced back into the client-side queue at `currentIndex + 3`. The server detects re-submissions via `answered_at` and returns the stored result with `xpEarned: 0`.
+
+### Zustand session store
+`lib/store/session-store.ts` — no `persist`; session state is intentionally ephemeral. Exported keys: `activeSession`, `currentQuestion`, `sessionXP`, `sessionAccuracy`, `queue`, `currentIndex`.
+
+### Database schema (Supabase / Postgres)
+Key tables: `users`, `subject_levels` (one row per user per subject), `questions`, `game_sessions`, `session_questions`. All tables have RLS enabled — every query runs as the authenticated user. Migrations are in `supabase/migrations/` numbered sequentially.
+
+`subject_levels` has a `consecutive_correct` column (migration 006) used by the mastery system.
+
+### Test layout (`apps/web`)
+- Unit tests: `__tests__/lib/` and `__tests__/components/` — Vitest + jsdom + Testing Library
+- E2E: `e2e/` — Playwright (Chromium + iPhone 14)
+- Vitest alias `@` → repo root; `@kol/types` → `packages/types/src/index.ts`
 
 ## Environment Variables
 
-Copy `apps/web/.env.local.example` to `apps/web/.env.local` and fill in:
-- `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+The actual env var names used in code (`lib/supabase.ts`, `middleware.ts`):
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (not ANON_KEY)
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `AUTH_SECRET`, `AUTH_GOOGLE_ID/SECRET`, `AUTH_APPLE_ID/SECRET`
 
 ## Hard Rules
 
@@ -62,10 +111,9 @@ Copy `apps/web/.env.local.example` to `apps/web/.env.local` and fill in:
 - Never create files without approval
 - Prefer server components
 - Always type API responses (use `ApiResponse<T>` from `@kol/types`)
+- Never expose `answer` or `explanation` fields to the client — use `ClientQuestion` from `lib/questions.ts`
 
-**IMPORTANT**
-
-Run the test suite EVERY TIME
+**Run the test suite EVERY TIME**
 
 ## Preferences
 
@@ -81,16 +129,3 @@ Run the test suite EVERY TIME
 - Never introduce new dependencies without approval
 - Never refactor unrelated files
 - Never use centered hero layouts unless requested
-
-## Success Criteria
-
-Good implementations:
-- require minimal explanation
-- are easy to scan
-- feel predictable
-- minimize cognitive load
-- are easy to modify later
-
-For design system information check @docs/design-system.md
-
-When crafting new components make sure they aligned with UX design principles @docs/ux-principles.md

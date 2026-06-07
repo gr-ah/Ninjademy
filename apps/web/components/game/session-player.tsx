@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Subject } from "@kol/types";
 import type { ApiResponse } from "@kol/types";
 import { QuestionCard } from "./question-card";
@@ -52,6 +53,7 @@ export function SessionPlayer({
     advance,
   } = useSessionStore();
 
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("question");
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -99,6 +101,7 @@ export function SessionPlayer({
 
   const handleNext = () => {
     if (currentIndex + 1 >= queue.length) {
+      fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
       setPhase("summary");
     } else {
       advance();
@@ -106,6 +109,11 @@ export function SessionPlayer({
       setLastResult(null);
       setPhase("question");
     }
+  };
+
+  const handleQuit = () => {
+    fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
+    router.push("/dashboard");
   };
 
   if (phase === "summary") {
@@ -208,12 +216,12 @@ export function SessionPlayer({
             {currentIndex + 1 >= queue.length ? "See results" : "Next"}
           </button>
         )}
-        <Link
-          href="/dashboard"
+        <button
+          onClick={handleQuit}
           className="px-5 py-2.5 rounded-md border border-neutral-700 text-neutral-400 text-sm hover:border-neutral-600 hover:text-neutral-300 transition-colors"
         >
           Quit
-        </Link>
+        </button>
       </div>
     </div>
   );

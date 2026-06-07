@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { Subject } from "@kol/types";
+import { ResumeBanner } from "@/components/game/resume-banner";
 
 const XP_PER_LEVEL = 100;
 
@@ -26,10 +27,15 @@ export default async function DashboardPage() {
   if (!user) redirect("/sign-in");
 
   const supabase = await createClient();
-  const { data: levels } = await supabase
-    .from("subject_levels")
-    .select("*")
-    .eq("user_id", user.id);
+  const [{ data: levels }, { data: openSessions }] = await Promise.all([
+    supabase.from("subject_levels").select("*").eq("user_id", user.id),
+    supabase
+      .from("game_sessions")
+      .select("id, subject, started_at")
+      .eq("user_id", user.id)
+      .is("ended_at", null)
+      .order("started_at", { ascending: false }),
+  ]);
 
   const levelMap = Object.fromEntries(
     (levels ?? []).map((l) => [l.subject, l])
@@ -37,6 +43,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="max-w-2xl">
+      <ResumeBanner sessions={openSessions ?? []} />
       <h1 className="text-lg font-semibold mb-4">Your Subjects</h1>
       <div className="grid grid-cols-2 gap-3">
         {SUBJECTS.map((subject) => {

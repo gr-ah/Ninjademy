@@ -34,7 +34,8 @@ test.describe("Sign-in page", () => {
 
   test("wrong password shows error message", async ({ page }) => {
     await page.getByText("Use password instead").click();
-    await page.getByPlaceholder("you@example.com").first().fill("test@example.com");
+    // Two email inputs exist (EmailSignIn + PasswordSignIn) — target the second
+    await page.getByPlaceholder("you@example.com").nth(1).fill("test@example.com");
     await page.getByPlaceholder("Password").fill("wrongpassword");
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.locator("p.text-red-400").first()).toBeVisible({ timeout: 10000 });

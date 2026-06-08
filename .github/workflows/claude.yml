@@ -43,3 +43,4 @@ jobs:
             The project is already setup with all dependencies installed.
             The server is running at localhost:3000, and you can make API calls to it.
             You can also read and write files in the repository as needed.
+            Use mcp__playwright set of tools to launch browsers and interact with the app if needed.

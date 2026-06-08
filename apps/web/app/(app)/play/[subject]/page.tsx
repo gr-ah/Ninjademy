@@ -1,4 +1,4 @@
-import { getUser } from "@/lib/auth";
+import { getUser, getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
@@ -19,6 +19,10 @@ export default async function PlayPage({
 
   const user = await getUser();
   if (!user) redirect("/sign-in");
+
+  // Re-check pause on every page render to catch client-side nav within /play/*
+  const profile = await getProfile();
+  if (profile?.paused) redirect("/dashboard");
 
   const supabase = await createClient();
 

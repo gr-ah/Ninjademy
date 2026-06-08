@@ -25,9 +25,9 @@ test.describe("Play page (unauthenticated)", () => {
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
-  test("returns 404 for an unknown subject", async ({ page }) => {
-    const res = await page.goto("/play/invalid");
-    expect(res?.status()).toBe(404);
+  test("redirects unknown subject to /sign-in for unauthenticated users", async ({ page }) => {
+    await page.goto("/play/invalid");
+    await expect(page).toHaveURL(/\/sign-in/);
   });
 });
 

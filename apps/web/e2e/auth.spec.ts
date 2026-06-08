@@ -26,4 +26,9 @@ test.describe("Auth flow", () => {
     await page.goto("/auth/callback");
     await expect(page).toHaveURL(/\/sign-in\?error=auth/, { timeout: 10000 });
   });
+
+  test("redirects unauthenticated users to /sign-in from /play/math", async ({ page }) => {
+    await page.goto("/play/math");
+    await expect(page).toHaveURL(/\/sign-in/);
+  });
 });

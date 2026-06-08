@@ -2,6 +2,7 @@ import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import * as React from "react";
 import { ChildSelector } from "@/components/parent/child-selector";
 import { SubjectLevelGrid } from "@/components/parent/subject-level-grid";
 import { SessionHistoryTable } from "@/components/parent/session-history-table";
@@ -97,7 +98,9 @@ export default async function ParentDashboardPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
-        <ChildSelector children={children} selectedChildId={childId} />
+        <React.Suspense fallback={<div className="h-8" />}>
+          <ChildSelector children={children} selectedChildId={childId} />
+        </React.Suspense>
         <Link
           href="/parent/children/new"
           className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors"

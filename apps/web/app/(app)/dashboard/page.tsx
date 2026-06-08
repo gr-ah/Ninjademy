@@ -10,7 +10,7 @@ export default async function DashboardPage() {
   if (!user) redirect("/sign-in");
 
   const supabase = await createClient();
-  const [{ data: levels }, { data: openSessions }, { data: answeredRows }] = await Promise.all([
+  const [{ data: levels }, { data: openSessions }] = await Promise.all([
     supabase.from("subject_levels").select("*").eq("user_id", user.id),
     supabase
       .from("game_sessions")
@@ -18,15 +18,24 @@ export default async function DashboardPage() {
       .eq("user_id", user.id)
       .is("ended_at", null)
       .order("started_at", { ascending: false }),
-    // Only sessions with at least one answered question are resumable
-    supabase
-      .from("session_questions")
-      .select("session_id")
-      .not("answered_at", "is", null),
   ]);
 
-  const answeredSessionIds = new Set(answeredRows?.map((r) => r.session_id) ?? []);
-  const resumableSessions = (openSessions ?? []).filter((s) => answeredSessionIds.has(s.id));
+  // Only sessions with at least one answered question are resumable.
+  // Query is scoped to open session IDs to avoid a full history scan.
+  // Falls back to showing all open sessions if the query errors.
+  const openIds = (openSessions ?? []).map((s) => s.id);
+  let resumableSessions = openSessions ?? [];
+  if (openIds.length) {
+    const { data: answeredRows } = await supabase
+      .from("session_questions")
+      .select("session_id")
+      .in("session_id", openIds)
+      .not("answered_at", "is", null);
+    if (answeredRows !== null) {
+      const answeredSessionIds = new Set(answeredRows.map((r) => r.session_id));
+      resumableSessions = resumableSessions.filter((s) => answeredSessionIds.has(s.id));
+    }
+  }
 
   const levelMap = Object.fromEntries(
     (levels ?? []).map((l) => [l.subject, l])

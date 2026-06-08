@@ -88,11 +88,23 @@ export async function resetSubjectProgress(childId: string, subject: Subject) {
 
   if (!child) return;
 
-  await supabase
+  // Close any open sessions for this subject — prevents the child from
+  // resuming a stale session and undoing the reset via level-up
+  const admin = createAdminClient();
+  await admin
+    .from("game_sessions")
+    .update({ ended_at: new Date().toISOString() })
+    .eq("user_id", childId)
+    .eq("subject", subject)
+    .is("ended_at", null);
+
+  const { error } = await supabase
     .from("subject_levels")
     .update({ level: 1, xp: 0, consecutive_correct: 0 })
     .eq("user_id", childId)
     .eq("subject", subject);
+
+  if (error) throw new Error(error.message);
 
   revalidatePath("/parent/dashboard");
 }

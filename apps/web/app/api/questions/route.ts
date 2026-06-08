@@ -5,14 +5,7 @@ import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { ApiResponse } from "@kol/types";
 import type { Subject } from "@kol/types";
 import type { ClientQuestion } from "@/lib/questions";
-
-const VALID_SUBJECTS: Subject[] = [
-  "math",
-  "reading",
-  "science",
-  "writing",
-  "coding",
-];
+import { SUBJECTS } from "@/lib/subject-config";
 
 export async function GET(request: Request) {
   const user = await getUser();
@@ -27,7 +20,7 @@ export async function GET(request: Request) {
   const subject = searchParams.get("subject");
   const levelParam = searchParams.get("level");
 
-  if (!subject || !VALID_SUBJECTS.includes(subject as Subject)) {
+  if (!subject || !SUBJECTS.includes(subject as Subject)) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Invalid subject" },
       { status: 400 }

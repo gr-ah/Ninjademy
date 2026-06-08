@@ -8,5 +8,7 @@ node_modules
 .expo
 playwright-report
 test-results
+playwright/.auth
+.playwright-mcp
 *.tsbuildinfo
 supabase/.temp

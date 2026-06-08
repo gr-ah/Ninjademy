@@ -11,27 +11,25 @@ test.describe("Dashboard (unauthenticated)", () => {
 // These run against a real Supabase instance with test credentials.
 test.describe("Dashboard (authenticated)", () => {
   test.skip(
-    !process.env.TEST_USER_EMAIL,
-    "Set TEST_USER_EMAIL and TEST_USER_PASSWORD to run authenticated tests"
+    !process.env.TEST_USER_EMAIL || !process.env.SUPABASE_SERVICE_ROLE_KEY,
+    "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
   );
 
   test.beforeEach(async ({ page }) => {
-    // Sign in via Supabase password auth (test user only)
-    await page.goto("/sign-in");
-    await page.evaluate(
-      async ({ url, key, email, password }) => {
-        const { createClient } = await import("@supabase/supabase-js");
-        const client = createClient(url, key);
-        await client.auth.signInWithPassword({ email, password });
-      },
-      {
-        url: process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-        email: process.env.TEST_USER_EMAIL!,
-        password: process.env.TEST_USER_PASSWORD!,
-      }
+    // Generate a magic link server-side (no email sent) and navigate to it.
+    const { createClient } = await import("@supabase/supabase-js");
+    const admin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
     );
-    await page.goto("/dashboard");
+    const { data } = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: process.env.TEST_USER_EMAIL!,
+    });
+    const link = data?.properties?.action_link;
+    if (!link) throw new Error("generateLink returned no action_link");
+    await page.goto(link);
+    await page.waitForURL(/\/dashboard/, { timeout: 10000 });
   });
 
   test("shows all four subjects", async ({ page }) => {

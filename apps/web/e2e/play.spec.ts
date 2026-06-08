@@ -1,20 +1,21 @@
 import { test, expect } from "@playwright/test";
 
-// Helper: sign in via Supabase JS (bypasses the UI, same pattern as dashboard.spec.ts)
+// Helper: generate a magic link server-side (no email sent) and navigate to it.
+// Requires SUPABASE_SERVICE_ROLE_KEY — the admin client mints the link directly.
 async function signIn(page: import("@playwright/test").Page) {
-  await page.goto("/sign-in");
-  await page.evaluate(
-    async ({ url, key, email, password }) => {
-      const { createClient } = await import("@supabase/supabase-js");
-      await createClient(url, key).auth.signInWithPassword({ email, password });
-    },
-    {
-      url: process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-      email: process.env.TEST_USER_EMAIL!,
-      password: process.env.TEST_USER_PASSWORD!,
-    }
+  const { createClient } = await import("@supabase/supabase-js");
+  const admin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
+  const { data } = await admin.auth.admin.generateLink({
+    type: "magiclink",
+    email: process.env.TEST_USER_EMAIL!,
+  });
+  const link = data?.properties?.action_link;
+  if (!link) throw new Error("generateLink returned no action_link");
+  await page.goto(link);
+  await page.waitForURL(/\/dashboard/, { timeout: 10000 });
 }
 
 // ── unauthenticated ────────────────────────────────────────────────────────
@@ -35,8 +36,8 @@ test.describe("Play page (unauthenticated)", () => {
 
 test.describe("Play page (authenticated)", () => {
   test.skip(
-    !process.env.TEST_USER_EMAIL,
-    "Set TEST_USER_EMAIL and TEST_USER_PASSWORD to run authenticated tests"
+    !process.env.TEST_USER_EMAIL || !process.env.SUPABASE_SERVICE_ROLE_KEY,
+    "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
   );
 
   test.beforeEach(async ({ page }) => {

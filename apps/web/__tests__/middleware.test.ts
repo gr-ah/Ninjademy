@@ -1,0 +1,107 @@
+// @vitest-environment node
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest } from "next/server";
+import { middleware } from "@/middleware";
+
+vi.mock("@supabase/ssr", () => ({
+  createServerClient: vi.fn(),
+}));
+
+import { createServerClient } from "@supabase/ssr";
+
+function req(pathname: string) {
+  return new NextRequest(`http://localhost${pathname}`);
+}
+
+type CookieEntry = { name: string; value: string; options: unknown };
+type SSROpts = { cookies: { setAll: (c: CookieEntry[]) => void } };
+
+function mockGetUser(user: object | null) {
+  vi.mocked(createServerClient).mockImplementation((_u, _k, _opts: unknown) => ({
+    auth: { getUser: async () => ({ data: { user }, error: null }) },
+  }) as ReturnType<typeof createServerClient>);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockGetUser({ id: "user-1" }); // default: authenticated
+});
+
+// ── unauthenticated ────────────────────────────────────────────────────────
+
+describe("unauthenticated user", () => {
+  beforeEach(() => mockGetUser(null));
+
+  it("redirects /dashboard to /sign-in", async () => {
+    const res = await middleware(req("/dashboard"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost/sign-in");
+  });
+
+  it("redirects /play/math to /sign-in", async () => {
+    const res = await middleware(req("/play/math"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost/sign-in");
+  });
+
+  it("allows /sign-in through", async () => {
+    const res = await middleware(req("/sign-in"));
+    expect(res.status).toBe(200);
+  });
+
+  it("allows /auth/callback through", async () => {
+    const res = await middleware(req("/auth/callback"));
+    expect(res.status).toBe(200);
+  });
+});
+
+// ── authenticated ──────────────────────────────────────────────────────────
+
+describe("authenticated user", () => {
+  it("redirects /sign-in to /dashboard", async () => {
+    const res = await middleware(req("/sign-in"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost/dashboard");
+  });
+
+  it("allows /dashboard through", async () => {
+    const res = await middleware(req("/dashboard"));
+    expect(res.status).toBe(200);
+  });
+
+  it("allows /play/math through", async () => {
+    const res = await middleware(req("/play/math"));
+    expect(res.status).toBe(200);
+  });
+});
+
+// ── error handling ─────────────────────────────────────────────────────────
+
+it("treats getUser() network errors as unauthenticated", async () => {
+  vi.mocked(createServerClient).mockImplementation(() => ({
+    auth: { getUser: async () => { throw new Error("fetch failed"); } },
+  }) as ReturnType<typeof createServerClient>);
+
+  const res = await middleware(req("/dashboard"));
+  expect(res.status).toBe(307);
+  expect(res.headers.get("location")).toBe("http://localhost/sign-in");
+});
+
+// ── cookie forwarding ──────────────────────────────────────────────────────
+
+it("forwards cookies refreshed during getUser() onto the redirect response", async () => {
+  vi.mocked(createServerClient).mockImplementation((_u, _k, opts: unknown) => ({
+    auth: {
+      getUser: async () => {
+        (opts as SSROpts).cookies.setAll([
+          { name: "sb-refresh", value: "new-token", options: { httpOnly: true } },
+        ]);
+        return { data: { user: null }, error: null };
+      },
+    },
+  }) as ReturnType<typeof createServerClient>);
+
+  const res = await middleware(req("/dashboard"));
+  expect(res.status).toBe(307);
+  expect(res.cookies.get("sb-refresh")?.value).toBe("new-token");
+});

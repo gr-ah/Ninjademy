@@ -129,40 +129,44 @@ export async function POST(
     );
   }
 
+  const currentXp = subjectLevel?.xp ?? 0;
+  const currentLevel = subjectLevel?.level ?? 1;
+  const currentConsecutive = subjectLevel?.consecutive_correct ?? 0;
+
   let xpEarned = 0;
-  let newXp = subjectLevel?.xp ?? 0;
-  let newLevel = subjectLevel?.level ?? 1;
-  let newConsecutiveCorrect = subjectLevel?.consecutive_correct ?? 0;
+  let newXp = currentXp;
+  let newLevel = currentLevel;
+  let newConsecutiveCorrect = currentConsecutive;
   let leveledUp = false;
 
-  if (subjectLevel) {
-    const isAtCurrentLevel = question.level === subjectLevel.level;
+  if (correct) {
+    xpEarned = XP_PER_CORRECT;
+    newXp = currentXp + xpEarned;
 
-    if (correct) {
-      xpEarned = XP_PER_CORRECT;
-      newXp = subjectLevel.xp + xpEarned;
+    if (question.level === currentLevel) {
+      newConsecutiveCorrect = currentConsecutive + 1;
 
-      if (isAtCurrentLevel) {
-        newConsecutiveCorrect = subjectLevel.consecutive_correct + 1;
-
-        if (newConsecutiveCorrect >= CONSECUTIVE_TO_LEVEL) {
-          newLevel = subjectLevel.level + 1;
-          newConsecutiveCorrect = 0;
-          xpEarned += XP_LEVELUP_BONUS;
-          newXp += XP_LEVELUP_BONUS;
-          leveledUp = true;
-        }
+      if (newConsecutiveCorrect >= CONSECUTIVE_TO_LEVEL) {
+        newLevel = currentLevel + 1;
+        newConsecutiveCorrect = 0;
+        xpEarned += XP_LEVELUP_BONUS;
+        newXp += XP_LEVELUP_BONUS;
+        leveledUp = true;
       }
-    } else {
-      // Fix 2: reset streak on any wrong answer, not just current-level ones
-      newConsecutiveCorrect = 0;
     }
+  } else {
+    newConsecutiveCorrect = 0;
+  }
 
-    await supabase
-      .from("subject_levels")
-      .update({ xp: newXp, level: newLevel, consecutive_correct: newConsecutiveCorrect })
-      .eq("user_id", user.id)
-      .eq("subject", session.subject);
+  const { error: levelError } = await supabase
+    .from("subject_levels")
+    .upsert(
+      { user_id: user.id, subject: session.subject, level: newLevel, xp: newXp, consecutive_correct: newConsecutiveCorrect },
+      { onConflict: "user_id,subject" }
+    );
+
+  if (levelError) {
+    console.error("subject_levels upsert failed:", levelError.message);
   }
 
   return NextResponse.json<ApiResponse<AnswerResult>>({

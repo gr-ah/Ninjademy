@@ -104,6 +104,11 @@ Key tables: `users`, `subject_levels` (one row per user per subject), `questions
 - E2E: `e2e/` — Playwright (Chromium + iPhone 14)
 - Vitest alias `@` → repo root; `@kol/types` → `packages/types/src/index.ts`
 
+## Logs
+
+- **App logs (Next.js)** — Vercel Dashboard → project → Logs tab; locally prints to the `npm run dev:web` terminal
+- **Database / Auth / Edge Function logs** — Supabase Dashboard → project → Logs section (separate views for API, Auth, Postgres, and Edge Functions)
+
 ## Environment Variables
 
 The actual env var names used in code (`lib/supabase.ts`, `middleware.ts`):

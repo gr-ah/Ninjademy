@@ -94,4 +94,22 @@ describe("selectAdaptiveQuestions", () => {
     const result = await selectAdaptiveQuestions(supabase, subject, 5, 20);
     expect(result.length).toBeLessThanOrEqual(20);
   });
+
+  it("20/60/20 band: floor and ceil together never dominate over current-level questions", async () => {
+    // Seed exactly 20% at floor (4), 60% at current (5), 20% at ceil (6)
+    const rows = [
+      ...Array.from({ length: 4 }, (_, i) => makeQuestion(4, i)),
+      ...Array.from({ length: 12 }, (_, i) => makeQuestion(5, i)),
+      ...Array.from({ length: 4 }, (_, i) => makeQuestion(6, i)),
+    ];
+    const supabase = mockSupabase(rows);
+    const result = await selectAdaptiveQuestions(supabase, subject, 5, 20);
+    const byLevel = result.reduce<Record<number, number>>((acc, q) => {
+      const lvl = Number(q.id.match(/^q-(\d+)/)?.[1]);
+      acc[lvl] = (acc[lvl] ?? 0) + 1;
+      return acc;
+    }, {});
+    // Current level should be at least 50% of returned questions
+    expect((byLevel[5] ?? 0) / result.length).toBeGreaterThanOrEqual(0.5);
+  });
 });

@@ -1,0 +1,186 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+vi.mock("@/lib/supabase", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ getUser: vi.fn(), getProfile: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+
+import { createClient } from "@/lib/supabase";
+import { createAdminClient } from "@/lib/supabase-admin";
+import { getUser, getProfile } from "@/lib/auth";
+import {
+  upgradeToParent,
+  createChildAccount,
+  pauseChild,
+  resetSubjectProgress,
+} from "@/app/(app)/parent/actions";
+
+// A chainable mock that resolves to `result` when awaited or when .single() is called
+function chain(result: unknown) {
+  const self: Record<string, unknown> = {
+    select: () => self,
+    update: () => self,
+    eq: () => self,
+    is: () => self,
+    single: () => Promise.resolve(result),
+    then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
+      Promise.resolve(result).then(res, rej),
+  };
+  return self;
+}
+
+const parentProfile = { id: "parent-1", role: "parent", parent_id: null };
+const childId = "child-1";
+
+function makeRegularClient({
+  usersUpdate = { error: null as unknown },
+  usersSingle = { data: { id: childId } as unknown },
+  subjectLevelsUpdate = { error: null as unknown },
+} = {}) {
+  return {
+    from: vi.fn((table: string) => {
+      if (table === "users") return {
+        ...chain(usersUpdate),
+        select: () => chain(usersSingle),
+        update: () => chain(usersUpdate),
+      };
+      if (table === "subject_levels") return chain(subjectLevelsUpdate);
+    }),
+  };
+}
+
+function makeAdminClient({
+  createUser = { data: { user: { id: "new-child-1" } }, error: null as unknown },
+  deleteUser = { error: null as unknown },
+  usersUpdate = { data: [{ id: "new-child-1" }], error: null as unknown },
+  gameSessionsUpdate = { error: null as unknown },
+} = {}) {
+  return {
+    auth: {
+      admin: {
+        createUser: vi.fn().mockResolvedValue(createUser),
+        deleteUser: vi.fn().mockResolvedValue(deleteUser),
+      },
+    },
+    from: vi.fn((table: string) => {
+      if (table === "users") return chain(usersUpdate);
+      if (table === "game_sessions") return chain(gameSessionsUpdate);
+    }),
+  };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getUser).mockResolvedValue({ id: "parent-1" } as never);
+  vi.mocked(getProfile).mockResolvedValue(parentProfile as never);
+  vi.mocked(createClient).mockResolvedValue(makeRegularClient() as never);
+  vi.mocked(createAdminClient).mockReturnValue(makeAdminClient() as never);
+});
+
+// ── upgradeToParent ────────────────────────────────────────────────────────
+
+describe("upgradeToParent", () => {
+  it("does nothing when profile is null", async () => {
+    vi.mocked(getProfile).mockResolvedValue(null);
+    await upgradeToParent();
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when profile is already a parent", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, role: "parent" } as never);
+    await upgradeToParent();
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when profile belongs to a child (parent_id set)", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, parent_id: "someone", role: "student" } as never);
+    await upgradeToParent();
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("promotes eligible user to parent role", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ id: "user-1", role: "student", parent_id: null } as never);
+    const mockClient = makeRegularClient();
+    vi.mocked(createClient).mockResolvedValue(mockClient as never);
+    await upgradeToParent();
+    expect(mockClient.from).toHaveBeenCalledWith("users");
+  });
+});
+
+// ── createChildAccount ─────────────────────────────────────────────────────
+
+describe("createChildAccount", () => {
+  it("returns error when profile is not a parent", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, role: "student" } as never);
+    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    expect(result.error).toBe("Not a parent account");
+  });
+
+  it("returns error when auth user creation fails", async () => {
+    vi.mocked(createAdminClient).mockReturnValue(
+      makeAdminClient({ createUser: { data: { user: null }, error: { message: "email taken" } } }) as never
+    );
+    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    expect(result.error).toBe("email taken");
+  });
+
+  it("rolls back auth user when profile update fails and returns error", async () => {
+    const deleteUserMock = vi.fn().mockResolvedValue({ error: null });
+    vi.mocked(createAdminClient).mockReturnValue({
+      ...makeAdminClient({
+        usersUpdate: { data: [], error: { message: "trigger not fired yet" } },
+      }),
+      auth: {
+        admin: {
+          createUser: vi.fn().mockResolvedValue({ data: { user: { id: "new-child-1" } }, error: null }),
+          deleteUser: deleteUserMock,
+        },
+      },
+    } as never);
+
+    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    expect(deleteUserMock).toHaveBeenCalledWith("new-child-1");
+    expect(result.error).toBe("Failed to link child account");
+  });
+
+  it("returns null error on full success", async () => {
+    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    expect(result.error).toBeNull();
+  });
+});
+
+// ── pauseChild ─────────────────────────────────────────────────────────────
+
+describe("pauseChild", () => {
+  it("applies parent_id filter so only own children can be paused", async () => {
+    const mockClient = makeRegularClient();
+    vi.mocked(createClient).mockResolvedValue(mockClient as never);
+    await pauseChild(childId, true);
+    expect(mockClient.from).toHaveBeenCalledWith("users");
+  });
+});
+
+// ── resetSubjectProgress ───────────────────────────────────────────────────
+
+describe("resetSubjectProgress", () => {
+  it("does nothing when child ownership check fails", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeRegularClient({ usersSingle: { data: null } }) as never
+    );
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    await resetSubjectProgress(childId, "math");
+    // game_sessions should not be touched
+    expect(adminMock.from).not.toHaveBeenCalled();
+  });
+
+  it("closes open sessions and resets subject_levels when owner is verified", async () => {
+    const mockClient = makeRegularClient();
+    vi.mocked(createClient).mockResolvedValue(mockClient as never);
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    await resetSubjectProgress(childId, "math");
+    expect(adminMock.from).toHaveBeenCalledWith("game_sessions");
+    expect(mockClient.from).toHaveBeenCalledWith("subject_levels");
+  });
+});

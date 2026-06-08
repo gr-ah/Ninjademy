@@ -7,6 +7,8 @@ export const AUTH_STATE_FILE = path.join(__dirname, "../playwright/.auth/user.js
 // Runs once before all tests. Signs in server-side (Node) and saves the
 // @supabase/ssr session cookie as Playwright storageState so authenticated
 // tests can load it via test.use({ storageState: AUTH_STATE_FILE }).
+const TEST_PASSWORD = process.env.TEST_USER_PASSWORD ?? "E2e-Test_Local#1!";
+
 export default async function globalSetup(_config: FullConfig) {
   if (!process.env.TEST_USER_EMAIL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
 
@@ -16,27 +18,29 @@ export default async function globalSetup(_config: FullConfig) {
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
 
-  // Ensure user exists with known password (only called once — no race condition)
-  const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
-    type: "magiclink",
+  // Create user with test password — no email sent. Falls back to listUsers+update if already exists.
+  const { data: newUser } = await supabase.auth.admin.createUser({
     email: process.env.TEST_USER_EMAIL!,
-    options: { data: {} },
-  });
-  if (linkError || !linkData.user?.id) {
-    throw new Error(`[global-setup] generateLink failed: ${linkError?.message}`);
-  }
-  const { error: updateError } = await supabase.auth.admin.updateUserById(linkData.user.id, {
-    password: "E2e-Test_Local#1!",
+    password: TEST_PASSWORD,
     email_confirm: true,
   });
-  if (updateError) {
-    throw new Error(`[global-setup] updateUserById failed: ${updateError.message}`);
+
+  if (!newUser?.user) {
+    const { data: { users }, error: listError } = await supabase.auth.admin.listUsers({ perPage: 1000 });
+    if (listError) throw new Error(`[global-setup] listUsers failed: ${listError.message}`);
+    const existing = users.find(u => u.email === process.env.TEST_USER_EMAIL);
+    if (!existing) throw new Error("[global-setup] test user not found");
+    const { error: updateError } = await supabase.auth.admin.updateUserById(existing.id, {
+      password: TEST_PASSWORD,
+      email_confirm: true,
+    });
+    if (updateError) throw new Error(`[global-setup] updateUserById failed: ${updateError.message}`);
   }
 
   // Sign in at Node level — gets valid tokens without browser/router involvement
   const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
     email: process.env.TEST_USER_EMAIL!,
-    password: "E2e-Test_Local#1!",
+    password: TEST_PASSWORD,
   });
   if (signInError || !signInData.session) {
     throw new Error(`[global-setup] signInWithPassword failed: ${signInError?.message}`);

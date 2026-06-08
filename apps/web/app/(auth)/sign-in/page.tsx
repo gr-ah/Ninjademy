@@ -1,6 +1,6 @@
 import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
-import { PasswordSignIn } from "@/components/auth/password-sign-in";
+import { PasswordToggle } from "@/components/auth/password-toggle";
 
 export const metadata = { title: "Sign in — Kids Online Learning" };
 
@@ -21,17 +21,8 @@ export default function SignInPage() {
         </p>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="flex-1 border-t border-neutral-800" />
-        <span className="text-xs text-neutral-500">or</span>
-        <div className="flex-1 border-t border-neutral-800" />
-      </div>
-
-      {/* Password — child accounts set up by parents */}
-      <div className="flex flex-col gap-2">
-        <p className="text-xs text-neutral-500 font-medium">Sign in with password</p>
-        <PasswordSignIn />
-      </div>
+      {/* Password — child accounts; hidden until toggled */}
+      <PasswordToggle />
 
       <div className="flex items-center gap-3">
         <div className="flex-1 border-t border-neutral-800" />

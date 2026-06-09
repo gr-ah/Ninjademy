@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(cat .env*)",
+      "Bash(cat ../.env*)",
+      "Bash(printenv*)",
+      "Bash(env)",
+      "Bash(curl *)",
+      "Bash(wget *)",
+      "Read(.env*)",
+      "Read(**/.env*)",
+      "Read(~/.ssh/*)",
+      "Read(~/.aws/*)",
+      "Read(~/.config/*)"
+    ]
+  }
+}

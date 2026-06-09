@@ -1,7 +1,6 @@
-import { createClient } from "@/lib/supabase";
-import { getUser } from "@/lib/auth";
 import { NextResponse } from "next/server";
 import type { ApiResponse } from "@kol/types";
+import { authRequest } from "@/lib/api-auth";
 
 const XP_PER_CORRECT = 10;
 const XP_LEVELUP_BONUS = 25;
@@ -41,14 +40,14 @@ export async function POST(
     );
   }
 
-  const supabase = await createClient();
-  const user = await getUser();
-  if (!user) {
+  const auth = await authRequest(request);
+  if (!auth) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Unauthorized" },
       { status: 401 }
     );
   }
+  const { userId, supabase } = auth;
 
   const { data: session } = await supabase
     .from("game_sessions")
@@ -56,7 +55,7 @@ export async function POST(
     .eq("id", sessionId)
     .single();
 
-  if (!session || session.user_id !== user.id) {
+  if (!session || session.user_id !== userId) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Session not found" },
       { status: 404 }
@@ -77,7 +76,7 @@ export async function POST(
     supabase
       .from("subject_levels")
       .select("xp, level, consecutive_correct")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .eq("subject", session.subject)
       .single(),
     supabase
@@ -161,7 +160,7 @@ export async function POST(
   const { error: levelError } = await supabase
     .from("subject_levels")
     .upsert(
-      { user_id: user.id, subject: session.subject, level: newLevel, xp: newXp, consecutive_correct: newConsecutiveCorrect },
+      { user_id: userId, subject: session.subject, level: newLevel, xp: newXp, consecutive_correct: newConsecutiveCorrect },
       { onConflict: "user_id,subject" }
     );
 

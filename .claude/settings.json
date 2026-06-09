@@ -13,5 +13,29 @@
       "Read(~/.aws/*)",
       "Read(~/.config/*)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '\"[\" + (now | strftime(\"%Y-%m-%d %H:%M:%S\")) + \"] \" + .tool_input.command' >> ~/.claude/bash-log.txt"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq -r '\"[\" + (now | strftime(\"%Y-%m-%d %H:%M:%S\")) + \"] wrote: \" + (.tool_input.file_path // .tool_response.filePath // \"unknown\")' >> ~/.claude/writes-log.txt 2>/dev/null || true"
+          }
+        ]
+      }
+    ]
   }
 }

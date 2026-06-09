@@ -13,6 +13,7 @@ interface SessionState {
   currentIndex: number;
   correctCount: number;
   totalAnswered: number;
+  requeuedIds: Set<string>;
 
   initSession: (
     sessionId: string,
@@ -34,6 +35,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   currentIndex: 0,
   correctCount: 0,
   totalAnswered: 0,
+  requeuedIds: new Set(),
 
   initSession: (sessionId, questions, initialXp) =>
     set({
@@ -45,6 +47,7 @@ export const useSessionStore = create<SessionState>((set) => ({
       sessionAccuracy: 0,
       correctCount: 0,
       totalAnswered: 0,
+      requeuedIds: new Set(),
     }),
 
   markAnswered: (correct, xpEarned) =>
@@ -62,11 +65,11 @@ export const useSessionStore = create<SessionState>((set) => ({
   requeueCurrent: () =>
     set((state) => {
       const q = state.queue[state.currentIndex];
-      if (!q) return state;
+      if (!q || state.requeuedIds.has(q.id)) return state;
       const next = [...state.queue];
       next.splice(state.currentIndex, 1);
       next.splice(Math.min(state.currentIndex + 3, next.length), 0, q);
-      return { queue: next };
+      return { queue: next, requeuedIds: new Set([...state.requeuedIds, q.id]) };
     }),
 
   advance: () =>
@@ -88,5 +91,6 @@ export const useSessionStore = create<SessionState>((set) => ({
       currentIndex: 0,
       correctCount: 0,
       totalAnswered: 0,
+      requeuedIds: new Set(),
     }),
 }));

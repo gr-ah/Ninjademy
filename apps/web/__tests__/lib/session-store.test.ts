@@ -67,6 +67,14 @@ describe("requeueCurrent", () => {
     useSessionStore.getState().requeueCurrent();
     expect(useSessionStore.getState().currentIndex).toBe(0);
   });
+
+  it("does not re-queue a question that was already re-queued", () => {
+    useSessionStore.getState().initSession("s", q, 0);
+    useSessionStore.getState().requeueCurrent(); // first re-queue of q[0]
+    const lenAfterFirst = useSessionStore.getState().queue.length;
+    useSessionStore.getState().requeueCurrent(); // second call — should be a no-op
+    expect(useSessionStore.getState().queue.length).toBe(lenAfterFirst);
+  });
 });
 
 describe("advance", () => {

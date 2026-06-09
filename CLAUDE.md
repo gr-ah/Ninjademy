@@ -108,6 +108,8 @@ Key tables: `users`, `subject_levels` (one row per user per subject), `questions
 
 - **App logs (Next.js)** — Vercel Dashboard → project → Logs tab; locally prints to the `npm run dev:web` terminal
 - **Database / Auth / Edge Function logs** — Supabase Dashboard → project → Logs section (separate views for API, Auth, Postgres, and Edge Functions)
+- **Bash command log** — `~/.claude/bash-log.txt` — every Bash tool call Claude makes, with timestamp
+- **File writes log** — `~/.claude/writes-log.txt` — every Write/Edit tool call Claude makes, with timestamp
 
 ## Environment Variables
 

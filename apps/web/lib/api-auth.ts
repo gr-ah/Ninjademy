@@ -1,0 +1,43 @@
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "./supabase-admin";
+import { getUser } from "./auth";
+import { createClient } from "./supabase";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+interface AuthedRequest {
+  userId: string;
+  supabase: SupabaseClient;
+}
+
+/**
+ * Authenticates an API route request from either:
+ * - Cookie-based session (web client)
+ * - Authorization: Bearer <supabase_jwt> (mobile client)
+ *
+ * Returns { userId, supabase } or null if unauthenticated.
+ * The supabase client is scoped to the authenticated user (RLS applies).
+ */
+export async function authRequest(req: Request): Promise<AuthedRequest | null> {
+  const authHeader = req.headers.get("Authorization");
+
+  if (authHeader?.startsWith("Bearer ")) {
+    const token = authHeader.slice(7);
+    // Validate the token via the admin client (single lightweight call)
+    const admin = createAdminClient();
+    const { data: { user }, error } = await admin.auth.getUser(token);
+    if (error || !user) return null;
+    // Build a user-scoped client that passes the JWT to Supabase (RLS applies)
+    const supabase = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      { global: { headers: { Authorization: `Bearer ${token}` } } }
+    );
+    return { userId: user.id, supabase };
+  }
+
+  // Fall back to cookie auth for web
+  const supabase = await createClient();
+  const user = await getUser();
+  if (!user) return null;
+  return { userId: user.id, supabase };
+}

@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
+import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 import { useMemo, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -9,12 +10,12 @@ import {
   Text,
   View,
 } from "react-native";
+import { useRouter } from "expo-router";
 import type { Subject, SubjectLevel } from "@kol/types";
-
-const SUBJECTS: Subject[] = ["math", "reading", "science", "writing", "coding"];
 
 export default function DashboardScreen() {
   const user = useAuthStore((s) => s.user);
+  const router = useRouter();
   const [levels, setLevels] = useState<SubjectLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -65,12 +66,17 @@ export default function DashboardScreen() {
         <View style={styles.grid}>
           {SUBJECTS.map((subject) => {
             const lvl = levelMap[subject];
+            const config = SUBJECT_CONFIG[subject];
             return (
-              <View key={subject} style={styles.card}>
-                <Text style={styles.subjectLabel}>{subject}</Text>
-                <Text style={styles.level}>{lvl ? `Lv ${lvl.level}` : "Lv 1"}</Text>
+              <Pressable
+                key={subject}
+                onPress={() => router.push({ pathname: "/(game)/[subject]", params: { subject } })}
+                style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+              >
+                <Text style={styles.subjectLabel}>{config.label.toUpperCase()}</Text>
+                <Text style={[styles.level, { color: config.color }]}>{lvl ? `Lv ${lvl.level}` : "Lv 1"}</Text>
                 <Text style={styles.xp}>{lvl?.xp ?? 0} XP</Text>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -97,6 +103,7 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 4,
   },
+  cardPressed: { opacity: 0.6 },
   subjectLabel: {
     fontSize: 10,
     letterSpacing: 1.5,

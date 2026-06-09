@@ -62,24 +62,25 @@ export function SessionPlayer({
   const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [currentLevel, setCurrentLevel] = useState(initialLevel);
+  const [visualStreak, setVisualStreak] = useState(initialConsecutiveCorrect);
+  const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
 
   const question = queue[currentIndex];
 
   if (!question) return null;
 
   const progressPct = Math.round((currentIndex / queue.length) * 100);
-  // Fix 3: use server-fetched initial value before first answer is submitted
-  const consecutiveCorrect = lastResult?.consecutiveCorrect ?? initialConsecutiveCorrect;
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;
+    const questionSnapshot = question;
     setSubmitting(true);
     setSubmitError(null);
     try {
       const res = await fetch(`/api/sessions/${sessionId}/answer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ questionId: question.id, answer: selectedAnswer }),
+        body: JSON.stringify({ questionId: questionSnapshot.id, answer: selectedAnswer }),
       });
       const json: ApiResponse<AnswerResult> = await res.json();
       if (json.error || !json.data) {
@@ -92,6 +93,8 @@ export function SessionPlayer({
       setLastResult(result);
       setResults((prev) => [...prev, result]);
       setCurrentLevel(result.newLevel);
+      setVisualStreak((prev) => (!result.correct || result.leveledUp ? 0 : prev + 1));
+      setSubmittedQuestion(questionSnapshot);
       setPhase("feedback");
     } catch {
       setSubmitError("Network error. Please try again.");
@@ -109,6 +112,7 @@ export function SessionPlayer({
       advance();
       setSelectedAnswer(null);
       setLastResult(null);
+      setSubmittedQuestion(null);
       setPhase("question");
     }
   };
@@ -149,18 +153,20 @@ export function SessionPlayer({
           />
         </div>
         <div className="text-xs text-neutral-600">
-          {consecutiveCorrect > 0 && (
-            <span>{consecutiveCorrect}/3 streak</span>
+          {visualStreak > 0 && (
+            <span>{visualStreak}/3 streak</span>
           )}
         </div>
       </div>
 
       {/* Prompt */}
-      <p className="text-base text-neutral-100 leading-relaxed">{question.prompt}</p>
+      <p className="text-base text-neutral-100 leading-relaxed">
+        {(phase === "feedback" ? submittedQuestion : question)?.prompt}
+      </p>
 
       {/* Answer input */}
       <QuestionCard
-        question={question}
+        question={(phase === "feedback" ? submittedQuestion : question) ?? question}
         selectedAnswer={selectedAnswer}
         onSelect={setSelectedAnswer}
         disabled={phase === "feedback" || submitting}

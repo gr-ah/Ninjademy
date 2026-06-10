@@ -34,9 +34,9 @@ const defaultQuestion = { answer: "4", explanation: "2+2=4", level: 5 };
 const defaultLevel = { xp: 100, level: 5, consecutive_correct: 1 };
 
 function makeSupabase({
-  session = { data: defaultSession },
-  question = { data: defaultQuestion },
-  subjectLevel = { data: defaultLevel },
+  session = { data: defaultSession as unknown },
+  question = { data: defaultQuestion as unknown },
+  subjectLevel = { data: defaultLevel as unknown },
   existingAnswer = { data: null as unknown },
   recordUpdate = { error: null as unknown },
   levelUpsert = { error: null as unknown },
@@ -61,7 +61,7 @@ const routeParams = { params: Promise.resolve({ id: "sess-1" }) };
 
 beforeEach(() => {
   vi.mocked(getUser).mockResolvedValue({ id: "user-1" } as ReturnType<typeof getUser> extends Promise<infer T> ? T : never);
-  vi.mocked(createClient).mockResolvedValue(makeSupabase() as ReturnType<typeof createClient> extends Promise<infer T> ? T : never);
+  vi.mocked(createClient).mockResolvedValue(makeSupabase() as never);
 });
 
 describe("POST /api/sessions/[id]/answer", () => {

@@ -5,6 +5,7 @@
       "Bash(cat ../.env*)",
       "Bash(printenv*)",
       "Bash(env)",
+      "Bash(node -e *)",
       "Bash(curl *)",
       "Bash(wget *)",
       "Read(.env*)",

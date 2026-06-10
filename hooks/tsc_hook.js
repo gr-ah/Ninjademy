@@ -4,6 +4,12 @@ const os = require("os");
 const { execSync } = require("child_process");
 const path = require("path");
 
+function localTimestamp() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 process.stdin.setEncoding("utf8");
 let input = "";
 process.stdin.on("data", (d) => (input += d));
@@ -15,15 +21,14 @@ process.stdin.on("end", () => {
     process.exit(0);
   }
 
-  const timestamp = new Date().toISOString().replace("T", " ").slice(0, 19);
   const webRoot = path.join(__dirname, "../apps/web");
 
   try {
     execSync("npx tsc --noEmit", { cwd: webRoot, stdio: "pipe" });
-    fs.appendFileSync(`${os.homedir()}/.claude/tsc-log.txt`, `[${timestamp}] tsc passed: ${filePath}\n`);
+    fs.appendFileSync(`${os.homedir()}/.claude/tsc-log.txt`, `[${localTimestamp()}] tsc passed: ${filePath}\n`);
   } catch (err) {
     const output = (err.stdout?.toString() || "") + (err.stderr?.toString() || "");
-    fs.appendFileSync(`${os.homedir()}/.claude/tsc-log.txt`, `[${timestamp}] tsc failed: ${filePath}\n${output}\n`);
+    fs.appendFileSync(`${os.homedir()}/.claude/tsc-log.txt`, `[${localTimestamp()}] tsc failed: ${filePath}\n${output}\n`);
     console.error(output);
   }
   process.exit(0);

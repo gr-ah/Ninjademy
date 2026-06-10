@@ -61,7 +61,7 @@ const routeParams = { params: Promise.resolve({ id: "sess-1" }) };
 
 beforeEach(() => {
   vi.mocked(getUser).mockResolvedValue({ id: "user-1" } as ReturnType<typeof getUser> extends Promise<infer T> ? T : never);
-  vi.mocked(createClient).mockResolvedValue(makeSupabase() as never);
+  vi.mocked(createClient).mockResolvedValue(makeSupabase() as unknown as Awaited<ReturnType<typeof createClient>>);
 });
 
 describe("POST /api/sessions/[id]/answer", () => {
@@ -93,7 +93,7 @@ describe("POST /api/sessions/[id]/answer", () => {
 
   it("returns 404 when session belongs to a different user", async () => {
     vi.mocked(createClient).mockResolvedValue(
-      makeSupabase({ session: { data: { ...defaultSession, user_id: "other" } } }) as never
+      makeSupabase({ session: { data: { ...defaultSession, user_id: "other" } } }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     expect(res.status).toBe(404);
@@ -101,7 +101,7 @@ describe("POST /api/sessions/[id]/answer", () => {
 
   it("returns 404 when question does not exist", async () => {
     vi.mocked(createClient).mockResolvedValue(
-      makeSupabase({ question: { data: null } }) as never
+      makeSupabase({ question: { data: null } }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-99", answer: "4" }), routeParams);
     expect(res.status).toBe(404);
@@ -126,7 +126,7 @@ describe("POST /api/sessions/[id]/answer", () => {
 
   it("3rd consecutive correct at current level triggers level up with 35 XP total", async () => {
     vi.mocked(createClient).mockResolvedValue(
-      makeSupabase({ subjectLevel: { data: { xp: 100, level: 5, consecutive_correct: 2 } } }) as never
+      makeSupabase({ subjectLevel: { data: { xp: 100, level: 5, consecutive_correct: 2 } } }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
@@ -142,7 +142,7 @@ describe("POST /api/sessions/[id]/answer", () => {
         // Question is level 4 but user is level 5
         question: { data: { answer: "4", explanation: null, level: 4 } },
         subjectLevel: { data: { xp: 100, level: 5, consecutive_correct: 1 } },
-      }) as never
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
@@ -155,7 +155,7 @@ describe("POST /api/sessions/[id]/answer", () => {
     vi.mocked(createClient).mockResolvedValue(
       makeSupabase({
         existingAnswer: { data: { answered_at: "2024-01-01T00:00:00Z", correct: true } },
-      }) as never
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
@@ -165,7 +165,7 @@ describe("POST /api/sessions/[id]/answer", () => {
 
   it("returns 500 when recording the answer fails", async () => {
     vi.mocked(createClient).mockResolvedValue(
-      makeSupabase({ recordUpdate: { error: { message: "constraint violation" } } }) as never
+      makeSupabase({ recordUpdate: { error: { message: "constraint violation" } } }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     expect(res.status).toBe(500);

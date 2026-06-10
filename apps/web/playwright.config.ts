@@ -12,7 +12,8 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["iPhone 14"] } },
+    // mobile runs after chromium to avoid concurrent authenticated tests sharing the same Supabase user
+    { name: "mobile", use: { ...devices["iPhone 14"] }, dependencies: ["chromium"] },
   ],
   webServer: {
     command: "npm run dev",

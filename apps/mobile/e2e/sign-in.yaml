@@ -1,0 +1,8 @@
+appId: com.kol.app
+---
+- launchApp:
+    clearState: true
+- assertVisible: "KOL"
+- assertVisible: "Sign in to continue learning"
+- assertVisible: "Continue with Google"
+- assertVisible: "Continue with Apple"

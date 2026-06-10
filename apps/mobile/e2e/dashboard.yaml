@@ -1,0 +1,13 @@
+appId: com.kol.app
+---
+# Requires auth: node apps/mobile/e2e/helpers/setup-auth.js
+- launchApp:
+    clearState: false
+- assertVisible: "Your Subjects"
+- assertVisible: "MATH"
+- assertVisible: "READING"
+- assertVisible: "SCIENCE"
+- assertVisible: "WRITING"
+- assertVisible: "CODING"
+# Each card shows a level indicator
+- assertVisible: "Lv"

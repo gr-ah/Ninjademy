@@ -8,9 +8,9 @@ export default defineConfig({
     setupFiles: ["./vitest.setup.ts"],
     server: {
       deps: {
-        // These expo packages ship TypeScript source as their main entry,
-        // so Vitest must transform them rather than loading them as-is.
-        inline: [/expo-modules-core/, /expo-haptics/, /expo-status-bar/],
+        // All expo-* packages may ship TypeScript source as their main entry.
+        // Pattern matches resolved file paths (e.g. .../node_modules/expo-haptics/...).
+        inline: [/node_modules[\\/]expo/],
       },
     },
   },

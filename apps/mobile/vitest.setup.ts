@@ -6,7 +6,10 @@ vi.mock("expo-modules-core", () => ({
   NativeModulesProxy: {},
   EventEmitter: class EventEmitter {
     addListener() {}
+    removeListener() {}
     removeAllListeners() {}
+    emit() {}
+    listenerCount() { return 0; }
   },
   Platform: { OS: "ios" },
 }));

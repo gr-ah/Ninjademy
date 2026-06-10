@@ -1,0 +1,64 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xargs cat -n)",
+      "Bash(npm run *)",
+      "Bash(npx tsc *)",
+      "Bash(/usr/local/bin/npm test *)",
+      "Bash(/usr/local/bin/npm run *)",
+      "Bash(node *)",
+      "Bash(/usr/local/bin/npm install *)",
+      "Bash(gh pr *)",
+      "Bash(npm test *)",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git push *)",
+      "Bash(git pull *)",
+      "Bash(open *)",
+      "Skill(code-review)",
+      "Bash(lsof *)",
+      "Bash(xargs ls)",
+      "Bash(git rm *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/KidsOnlineLearning/hooks/bash_hook.js"
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/KidsOnlineLearning/hooks/read_hook.js"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/path/to/KidsOnlineLearning/hooks/lint_hook.sh",
+            "statusMessage": "Linting..."
+          },
+          {
+            "type": "command",
+            "command": "/path/to/KidsOnlineLearning/hooks/tsc_hook.js",
+            "statusMessage": "Type checking..."
+          }
+        ]
+      }
+    ]
+  }
+}

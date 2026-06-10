@@ -8,6 +8,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "test:e2e": "maestro test e2e/",
     "test:e2e:auth": "node e2e/helpers/setup-auth.js && maestro test e2e/dashboard.yaml e2e/game.yaml"
   },

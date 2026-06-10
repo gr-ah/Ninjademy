@@ -4,6 +4,7 @@
   "packageManager": "npm@11.13.0",
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
+    "postinstall": "node scripts/patch-expo-native-modules.js",
     "dev": "turbo dev --continue",
     "dev:web": "turbo dev --filter=@kol/web",
     "dev:mobile": "turbo dev --filter=@kol/mobile",

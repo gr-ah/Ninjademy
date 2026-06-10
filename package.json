@@ -13,8 +13,11 @@
     "test": "turbo test",
     "test:e2e": "turbo test:e2e"
   },
+  "engines": {
+    "node": ">=18 <22"
+  },
   "devDependencies": {
-    "ajv": "^6",
+    "ajv": "^8",
     "turbo": "^2",
     "typescript": "^5",
     "react": "^19.0.0",
@@ -25,6 +28,9 @@
       "ajv": "^8"
     },
     "schema-utils": {
+      "ajv": "^8"
+    },
+    "ajv-keywords": {
       "ajv": "^8"
     }
   }

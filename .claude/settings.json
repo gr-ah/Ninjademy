@@ -1,4 +1,7 @@
 {
+  "env": {
+    "CLAUDE_CODE_TMPDIR": "/tmp/claude-kol"
+  },
   "permissions": {
     "deny": [
       "Bash(cat .env*)",

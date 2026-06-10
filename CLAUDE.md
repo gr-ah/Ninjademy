@@ -44,6 +44,9 @@ npm run lint
 # E2E (requires dev server running)
 cd apps/web && npx playwright test
 
+# Mobile E2E (requires iOS simulator/Android emulator + Maestro CLI installed)
+cd apps/mobile && npm run test:e2e
+
 # Build
 npm run build
 ```
@@ -64,6 +67,7 @@ npm run build
 ### Mobile (`apps/mobile`)
 - **Expo SDK 52** with **Expo Router** — file-based routing
 - **React Native / Zustand / Supabase** — same patterns as web
+- **Maestro** — E2E test runner (`e2e/*.yaml`); requires Java (install: `brew install --cask temurin`) and Maestro CLI (`curl -Ls "https://get.maestro.mobile.dev" | bash`)
 
 ### Shared (`packages/types`)
 - Core domain types: `User`, `Subject`, `SubjectLevel`, `Question`, `GameSession`

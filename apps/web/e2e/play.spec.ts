@@ -40,6 +40,9 @@ test.describe("Play page (unauthenticated)", () => {
 // ── authenticated ──────────────────────────────────────────────────────────
 
 test.describe("Play page (authenticated)", () => {
+  // Serial within each project: tests share the same user session in Supabase,
+  // so running them concurrently within a project causes session state conflicts.
+  test.describe.configure({ mode: "serial" });
   test.skip(
     !process.env.TEST_USER_EMAIL || !process.env.SUPABASE_SERVICE_ROLE_KEY,
     "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"

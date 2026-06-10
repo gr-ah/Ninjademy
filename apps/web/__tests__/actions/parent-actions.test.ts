@@ -50,7 +50,7 @@ function makeRegularClient({
 }
 
 function makeAdminClient({
-  createUser = { data: { user: { id: "new-child-1" } }, error: null as unknown },
+  createUser = { data: { user: { id: "new-child-1" } as { id: string } | null }, error: null as unknown },
   deleteUser = { error: null as unknown },
   usersUpdate = { data: [{ id: "new-child-1" }], error: null as unknown },
   gameSessionsUpdate = { error: null as unknown },

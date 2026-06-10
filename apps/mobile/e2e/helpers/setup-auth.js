@@ -4,7 +4,7 @@
  * Run once before authenticated Maestro flows (dashboard.yaml, game.yaml).
  *
  * Required env vars:
- *   NEXT_PUBLIC_SUPABASE_URL  — Supabase project URL
+ *   EXPO_PUBLIC_SUPABASE_URL  — Supabase project URL (also accepts NEXT_PUBLIC_SUPABASE_URL or SUPABASE_URL)
  *   SUPABASE_SERVICE_ROLE_KEY — service-role key (admin API access)
  *   TEST_USER_EMAIL           — e-mail address for the test account
  * Optional:
@@ -18,7 +18,10 @@ const fs = require("fs");
 const path = require("path");
 
 const SUPABASE_URL = (
-  process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || ""
+  process.env.EXPO_PUBLIC_SUPABASE_URL ||
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+  process.env.SUPABASE_URL ||
+  ""
 ).replace(/\/$/, "");
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const TEST_EMAIL = process.env.TEST_USER_EMAIL || "";

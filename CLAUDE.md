@@ -110,6 +110,9 @@ Key tables: `users`, `subject_levels` (one row per user per subject), `questions
 - **Database / Auth / Edge Function logs** — Supabase Dashboard → project → Logs section (separate views for API, Auth, Postgres, and Edge Functions)
 - **Bash command log** — `~/.claude/bash-log.txt` — every Bash tool call Claude makes, with timestamp
 - **File writes log** — `~/.claude/writes-log.txt` — every Write/Edit tool call Claude makes, with timestamp
+- **File reads log** — `~/.claude/reads-log.txt` — every Read tool call Claude makes, with timestamp
+
+All hook scripts in `hooks/` must include a timestamp in every log entry and write to the appropriate log file above.
 
 ## Environment Variables
 

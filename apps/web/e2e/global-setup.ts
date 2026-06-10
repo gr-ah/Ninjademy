@@ -13,9 +13,11 @@ export default async function globalSetup(_config: FullConfig) {
   if (!process.env.TEST_USER_EMAIL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
 
   const { createClient } = await import("@supabase/supabase-js");
+  const ws = await import("ws");
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { realtime: { transport: ws.default as unknown as typeof WebSocket } }
   );
 
   // Create user with test password — no email sent. Falls back to listUsers+update if already exists.

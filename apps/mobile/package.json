@@ -7,7 +7,9 @@
     "dev": "expo start",
     "android": "expo run:android",
     "ios": "expo run:ios",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "maestro test e2e/",
+    "test:e2e:auth": "node e2e/helpers/setup-auth.js && maestro test e2e/dashboard.yaml e2e/game.yaml"
   },
   "dependencies": {
     "@expo/vector-icons": "~14.0.4",

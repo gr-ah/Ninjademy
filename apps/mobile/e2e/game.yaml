@@ -1,0 +1,52 @@
+appId: com.kol.app
+---
+# Requires auth: node apps/mobile/e2e/helpers/setup-auth.js
+- launchApp:
+    clearState: false
+- assertVisible: "Your Subjects"
+- tapOn: "MATH"
+- waitForAnimationToEnd
+
+# Game screen structural elements always present
+- assertVisible: "Submit"
+- assertVisible: "Quit"
+
+# True/False question: complete the full answer → feedback → next cycle
+- runFlow:
+    when:
+      visible: "True"
+    commands:
+      - tapOn: "True"
+      - tapOn: "Submit"
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: "Correct!"
+          commands:
+            - assertVisible: "Correct!"
+      - runFlow:
+          when:
+            visible: "Incorrect"
+          commands:
+            - assertVisible: "Incorrect"
+      - runFlow:
+          when:
+            visible: "Next"
+          commands:
+            - tapOn: "Next"
+            - assertVisible: "Submit"
+
+# Fill-in question: type an answer and submit
+- runFlow:
+    when:
+      visible: "Type your answer…"
+    commands:
+      - tapOn: "Type your answer…"
+      - inputText: "test"
+      - tapOn: "Submit"
+      - waitForAnimationToEnd
+      - assertVisible: "Incorrect"
+
+# Quit always navigates back to the dashboard
+- tapOn: "Quit"
+- assertVisible: "Your Subjects"

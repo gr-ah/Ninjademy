@@ -25,7 +25,7 @@ test.describe("Dashboard (authenticated)", () => {
 
   test("shows all four subjects", async ({ page }) => {
     for (const subject of ["math", "reading", "science", "writing"]) {
-      await expect(page.getByText(subject, { exact: false })).toBeVisible();
+      await expect(page.getByText(subject, { exact: false }).first()).toBeVisible();
     }
   });
 

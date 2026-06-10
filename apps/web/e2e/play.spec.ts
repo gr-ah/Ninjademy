@@ -3,11 +3,24 @@ import { AUTH_STATE_FILE } from "./global-setup";
 
 // Waits for the play page to settle into "has questions" or "no questions" state.
 // Returns true when no questions are available so callers can skip.
+// Handles multiple-choice/true-false (role="radio") and fill-in (label="Your answer").
 async function waitForPlayPage(page: import("@playwright/test").Page): Promise<boolean> {
   await expect(
-    page.getByRole("radio").first().or(page.getByText("No questions available"))
+    page.getByRole("radio").first()
+      .or(page.getByLabel("Your answer"))
+      .or(page.getByText("No questions available"))
   ).toBeVisible({ timeout: 10000 });
   return page.getByText("No questions available").isVisible();
+}
+
+// Selects the first available answer regardless of question type.
+async function selectAnswer(page: import("@playwright/test").Page): Promise<void> {
+  const radio = page.getByRole("radio").first();
+  if (await radio.isVisible()) {
+    await radio.click();
+  } else {
+    await page.getByLabel("Your answer").fill("test");
+  }
 }
 
 // ── unauthenticated ────────────────────────────────────────────────────────
@@ -50,14 +63,14 @@ test.describe("Play page (authenticated)", () => {
   test("selecting an answer enables the Submit button", async ({ page }) => {
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) test.skip();
-    await page.getByRole("radio").first().click();
+    await selectAnswer(page);
     await expect(page.getByRole("button", { name: "Submit" })).toBeEnabled();
   });
 
   test("submitting an answer shows correct or incorrect feedback", async ({ page }) => {
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) test.skip();
-    await page.getByRole("radio").first().click();
+    await selectAnswer(page);
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(
       page.getByText("Correct!").or(page.getByText("Incorrect"))
@@ -67,7 +80,7 @@ test.describe("Play page (authenticated)", () => {
   test("feedback shows Next button after answering", async ({ page }) => {
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) test.skip();
-    await page.getByRole("radio").first().click();
+    await selectAnswer(page);
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(
       page.getByRole("button", { name: /Next|See results/ })

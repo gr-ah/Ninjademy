@@ -44,8 +44,13 @@ npm run lint
 # E2E (requires dev server running)
 cd apps/web && npx playwright test
 
-# Mobile E2E (requires iOS simulator/Android emulator + Maestro CLI installed)
-cd apps/mobile && npm run test:e2e
+# Mobile E2E (requires iOS simulator/Android emulator + Java + Maestro CLI)
+# Prerequisites (one-time):
+#   brew install --cask temurin          # Java 21 LTS — required by Maestro
+#   curl -Ls "https://get.maestro.mobile.dev" | bash   # Maestro CLI → ~/.maestro/bin
+# Then restart your shell so ~/.maestro/bin is on $PATH.
+cd apps/mobile && npm run test:e2e:auth  # authenticated: dashboard + game flows
+cd apps/mobile && npm run test:e2e       # full suite (includes unauthenticated)
 
 # Build
 npm run build
@@ -67,7 +72,10 @@ npm run build
 ### Mobile (`apps/mobile`)
 - **Expo SDK 52** with **Expo Router** — file-based routing
 - **React Native / Zustand / Supabase** — same patterns as web
-- **Maestro** — E2E test runner (`e2e/*.yaml`); requires Java (install: `brew install --cask temurin`) and Maestro CLI (`curl -Ls "https://get.maestro.mobile.dev" | bash`)
+- **Maestro** — E2E test runner (`e2e/*.yaml`)
+  - **Java** (prerequisite): `brew install --cask temurin`
+  - **Maestro CLI** (prerequisite): `curl -Ls "https://get.maestro.mobile.dev" | bash` → installs to `~/.maestro/bin`; restart shell after install
+  - Run: `npm run test:e2e:auth` (authenticated flows) or `npm run test:e2e` (full suite)
 
 ### Shared (`packages/types`)
 - Core domain types: `User`, `Subject`, `SubjectLevel`, `Question`, `GameSession`

@@ -55,6 +55,15 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "jq --arg t \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\" '. + {logged_at: $t}' >> ~/.claude/post-tool-log.jsonl"
+          }
+        ]
+      },
+      {
         "matcher": "Write|Edit",
         "hooks": [
           {

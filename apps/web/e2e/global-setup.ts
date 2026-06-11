@@ -3,26 +3,18 @@ import * as fs from "fs";
 import * as path from "path";
 
 export const AUTH_STATE_FILE = path.join(__dirname, "../playwright/.auth/user.json");
+export const AUTH_STATE_FILE_MOBILE = path.join(__dirname, "../playwright/.auth/user-mobile.json");
 
-// Runs once before all tests. Signs in server-side (Node) and saves the
-// @supabase/ssr session cookie as Playwright storageState so authenticated
-// tests can load it via test.use({ storageState: AUTH_STATE_FILE }).
 const TEST_PASSWORD = process.env.TEST_USER_PASSWORD ?? "E2e-Test_Local#1!";
 
-export default async function globalSetup(_config: FullConfig) {
-  if (!process.env.TEST_USER_EMAIL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
-
-  const { createClient } = await import("@supabase/supabase-js");
-  const ws = await import("ws");
-  const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { realtime: { transport: ws.default as unknown as typeof WebSocket } }
-  );
-
-  // Create user with test password — no email sent. Falls back to listUsers+update if already exists.
+async function signInAndSave(
+  supabase: Awaited<ReturnType<typeof import("@supabase/supabase-js").createClient>>,
+  email: string,
+  statePath: string
+): Promise<void> {
+  // Create user — falls back to listUsers+update if already exists.
   const { data: newUser } = await supabase.auth.admin.createUser({
-    email: process.env.TEST_USER_EMAIL!,
+    email,
     password: TEST_PASSWORD,
     email_confirm: true,
   });
@@ -30,8 +22,8 @@ export default async function globalSetup(_config: FullConfig) {
   if (!newUser?.user) {
     const { data: { users }, error: listError } = await supabase.auth.admin.listUsers({ perPage: 1000 });
     if (listError) throw new Error(`[global-setup] listUsers failed: ${listError.message}`);
-    const existing = users.find(u => u.email === process.env.TEST_USER_EMAIL);
-    if (!existing) throw new Error("[global-setup] test user not found");
+    const existing = users.find((u) => u.email === email);
+    if (!existing) throw new Error(`[global-setup] test user not found: ${email}`);
     const { error: updateError } = await supabase.auth.admin.updateUserById(existing.id, {
       password: TEST_PASSWORD,
       email_confirm: true,
@@ -39,13 +31,12 @@ export default async function globalSetup(_config: FullConfig) {
     if (updateError) throw new Error(`[global-setup] updateUserById failed: ${updateError.message}`);
   }
 
-  // Sign in at Node level — gets valid tokens without browser/router involvement
   const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-    email: process.env.TEST_USER_EMAIL!,
+    email,
     password: TEST_PASSWORD,
   });
   if (signInError || !signInData.session) {
-    throw new Error(`[global-setup] signInWithPassword failed: ${signInError?.message}`);
+    throw new Error(`[global-setup] signInWithPassword failed for ${email}: ${signInError?.message}`);
   }
 
   const session = signInData.session;
@@ -69,6 +60,34 @@ export default async function globalSetup(_config: FullConfig) {
     origins: [],
   };
 
-  fs.mkdirSync(path.dirname(AUTH_STATE_FILE), { recursive: true });
-  fs.writeFileSync(AUTH_STATE_FILE, JSON.stringify(storageState, null, 2));
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, JSON.stringify(storageState, null, 2));
+}
+
+export default async function globalSetup(_config: FullConfig) {
+  // Ensure both auth state files always exist so Playwright never crashes on a
+  // missing storageState path. Real credentials below will overwrite these.
+  for (const statePath of [AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE]) {
+    if (!fs.existsSync(statePath)) {
+      fs.mkdirSync(path.dirname(statePath), { recursive: true });
+      fs.writeFileSync(statePath, JSON.stringify({ cookies: [], origins: [] }, null, 2));
+    }
+  }
+
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+
+  const { createClient } = await import("@supabase/supabase-js");
+  const ws = await import("ws");
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { realtime: { transport: ws.default as unknown as typeof WebSocket } }
+  );
+
+  if (process.env.TEST_USER_EMAIL) {
+    await signInAndSave(supabase, process.env.TEST_USER_EMAIL, AUTH_STATE_FILE);
+  }
+  if (process.env.TEST_USER_EMAIL_MOBILE) {
+    await signInAndSave(supabase, process.env.TEST_USER_EMAIL_MOBILE, AUTH_STATE_FILE_MOBILE);
+  }
 }

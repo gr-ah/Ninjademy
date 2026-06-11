@@ -117,8 +117,8 @@ export function SessionPlayer({
     }
   };
 
-  const handleQuit = async () => {
-    await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
+  const handleQuit = () => {
+    void fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
     router.push("/dashboard");
   };
 

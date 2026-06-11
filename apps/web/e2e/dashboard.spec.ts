@@ -1,7 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { AUTH_STATE_FILE } from "./global-setup";
 
 test.describe("Dashboard (unauthenticated)", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
   test("redirects to /sign-in", async ({ page }) => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/sign-in/);
@@ -12,13 +13,17 @@ test.describe("Dashboard (unauthenticated)", () => {
 // These run against a real Supabase instance with test credentials.
 test.describe("Dashboard (authenticated)", () => {
   test.skip(
-    !process.env.TEST_USER_EMAIL || !process.env.SUPABASE_SERVICE_ROLE_KEY,
-    "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
+    (!process.env.TEST_USER_EMAIL && !process.env.TEST_USER_EMAIL_MOBILE) || !process.env.SUPABASE_SERVICE_ROLE_KEY,
+    "Set TEST_USER_EMAIL / TEST_USER_EMAIL_MOBILE and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
   );
-  // Session cookie injected once by global-setup.ts — no per-test sign-in needed
-  test.use({ storageState: AUTH_STATE_FILE });
+  // storageState is set per-project in playwright.config.ts
 
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, context }) => {
+    const cookies = await context.cookies("http://localhost:3000");
+    if (!cookies.some((c) => c.name.includes("-auth-token"))) {
+      test.skip();
+      return;
+    }
     await page.goto("/dashboard");
     await page.waitForURL(/\/dashboard/, { timeout: 8000 });
   });

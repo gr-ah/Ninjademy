@@ -117,8 +117,9 @@ export function SessionPlayer({
     }
   };
 
-  const handleQuit = async () => {
-    await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
+  const handleQuit = () => {
+    // keepalive ensures the POST completes even if the tab is closed during navigation.
+    void fetch(`/api/sessions/${sessionId}/end`, { method: "POST", keepalive: true });
     router.push("/dashboard");
   };
 

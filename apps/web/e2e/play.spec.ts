@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { AUTH_STATE_FILE } from "./global-setup";
 
 // Waits for the play page to settle into "has questions" or "no questions" state.
 // Returns true when no questions are available so callers can skip.
@@ -26,6 +25,8 @@ async function selectAnswer(page: import("@playwright/test").Page): Promise<void
 // ── unauthenticated ────────────────────────────────────────────────────────
 
 test.describe("Play page (unauthenticated)", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
   test("redirects /play/math to /sign-in", async ({ page }) => {
     await page.goto("/play/math");
     await expect(page).toHaveURL(/\/sign-in/);
@@ -44,11 +45,18 @@ test.describe("Play page (authenticated)", () => {
   // so running them concurrently within a project causes session state conflicts.
   test.describe.configure({ mode: "serial" });
   test.skip(
-    !process.env.TEST_USER_EMAIL || !process.env.SUPABASE_SERVICE_ROLE_KEY,
-    "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
+    (!process.env.TEST_USER_EMAIL && !process.env.TEST_USER_EMAIL_MOBILE) || !process.env.SUPABASE_SERVICE_ROLE_KEY,
+    "Set TEST_USER_EMAIL / TEST_USER_EMAIL_MOBILE and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
   );
-  // Session cookie injected once by global-setup.ts — no per-test sign-in needed
-  test.use({ storageState: AUTH_STATE_FILE });
+  // storageState is set per-project in playwright.config.ts; if the project's
+  // auth file has no cookies (e.g. mobile without TEST_USER_EMAIL_MOBILE set),
+  // skip gracefully rather than letting the test fail with a redirect to /sign-in.
+  test.beforeEach(async ({ context }) => {
+    const cookies = await context.cookies("http://localhost:3000");
+    if (!cookies.some((c) => c.name.includes("-auth-token"))) {
+      test.skip();
+    }
+  });
 
   test("loads the play page with a question or no-questions fallback", async ({ page }) => {
     await page.goto("/play/math");
@@ -75,9 +83,10 @@ test.describe("Play page (authenticated)", () => {
     if (await waitForPlayPage(page)) test.skip();
     await selectAnswer(page);
     await page.getByRole("button", { name: "Submit" }).click();
+    // 20 s to accommodate cold Supabase connection on first answer submission.
     await expect(
       page.getByText("Correct!").or(page.getByText("Incorrect"))
-    ).toBeVisible({ timeout: 10000 });
+    ).toBeVisible({ timeout: 20000 });
   });
 
   test("feedback shows Next button after answering", async ({ page }) => {
@@ -87,7 +96,7 @@ test.describe("Play page (authenticated)", () => {
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(
       page.getByRole("button", { name: /Next|See results/ })
-    ).toBeVisible({ timeout: 10000 });
+    ).toBeVisible({ timeout: 20000 });
   });
 
   test("Quit returns to /dashboard", async ({ page }) => {

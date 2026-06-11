@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { config as loadEnv } from "dotenv";
+import { AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE } from "./e2e/global-setup";
 
 // Load .env.local so TEST_USER_EMAIL / SUPABASE_SERVICE_ROLE_KEY reach global-setup
 loadEnv({ path: ".env.local" });
@@ -10,14 +11,24 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 1,
   reporter: "html",
   globalSetup: "./e2e/global-setup.ts",
+  // Generous timeout: first run compiles all Next.js routes in dev mode which
+  // can take 15-20 s per route; subsequent runs are much faster.
+  timeout: 60000,
   use: {
     baseURL: "http://localhost:3000",
     trace: "on-first-retry",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    // mobile runs after chromium to avoid concurrent authenticated tests sharing the same Supabase user
-    { name: "mobile", use: { ...devices["iPhone 14"] }, dependencies: ["chromium"] },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE_FILE },
+    },
+    {
+      // Dedicated mobile test user prevents session-state conflicts when both
+      // projects run concurrently against the same Supabase instance.
+      name: "mobile",
+      use: { ...devices["iPhone 14"], storageState: AUTH_STATE_FILE_MOBILE },
+    },
   ],
   webServer: {
     command: "npm run dev",

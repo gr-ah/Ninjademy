@@ -4,27 +4,24 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ResumeBanner } from "@/components/game/resume-banner";
 import { SUBJECTS, XP_PER_LEVEL, SUBJECT_CONFIG } from "@/lib/subject-config";
+import { getAllSubjectLevels } from "@/lib/queries/subject-levels";
+import { getOpenSessions } from "@/lib/queries/sessions";
 
 export default async function DashboardPage() {
   const user = await getUser();
   if (!user) redirect("/sign-in");
 
   const supabase = await createClient();
-  const [{ data: levels }, { data: openSessions }] = await Promise.all([
-    supabase.from("subject_levels").select("*").eq("user_id", user.id),
-    supabase
-      .from("game_sessions")
-      .select("id, subject, started_at")
-      .eq("user_id", user.id)
-      .is("ended_at", null)
-      .order("started_at", { ascending: false }),
+  const [levels, openSessions] = await Promise.all([
+    getAllSubjectLevels(supabase, user.id),
+    getOpenSessions(supabase, user.id),
   ]);
 
   // Only sessions with at least one answered question are resumable.
   // Query is scoped to open session IDs to avoid a full history scan.
   // Falls back to showing all open sessions if the query errors.
-  const openIds = (openSessions ?? []).map((s) => s.id);
-  let resumableSessions = openSessions ?? [];
+  const openIds = openSessions.map((s) => s.id);
+  let resumableSessions = openSessions;
   if (openIds.length) {
     const { data: answeredRows } = await supabase
       .from("session_questions")
@@ -37,9 +34,7 @@ export default async function DashboardPage() {
     }
   }
 
-  const levelMap = Object.fromEntries(
-    (levels ?? []).map((l) => [l.subject, l])
-  );
+  const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
 
   return (
     <div className="max-w-2xl">

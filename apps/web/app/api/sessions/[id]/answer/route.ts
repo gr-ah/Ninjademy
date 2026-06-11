@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
-import type { ApiResponse } from "@kol/types";
+import type { ApiResponse, Subject } from "@kol/types";
 import { authRequest } from "@/lib/api-auth";
+import { getSession } from "@/lib/queries/sessions";
+import { getQuestion, getAnswerRecord, recordAnswer } from "@/lib/queries/answers";
+import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
 
 const XP_PER_CORRECT = 10;
 const XP_LEVELUP_BONUS = 25;
@@ -49,11 +52,7 @@ export async function POST(
   }
   const { userId, supabase } = auth;
 
-  const { data: session } = await supabase
-    .from("game_sessions")
-    .select("subject, user_id, ended_at")
-    .eq("id", sessionId)
-    .single();
+  const session = await getSession(supabase, sessionId);
 
   if (!session || session.user_id !== userId) {
     return NextResponse.json<ApiResponse<null>>(
@@ -63,28 +62,10 @@ export async function POST(
   }
 
   // Fetch question, subject level, and replay guard in parallel
-  const [
-    { data: question },
-    { data: subjectLevel },
-    { data: existing },
-  ] = await Promise.all([
-    supabase
-      .from("questions")
-      .select("answer, explanation, level")
-      .eq("id", questionId)
-      .single(),
-    supabase
-      .from("subject_levels")
-      .select("xp, level, consecutive_correct")
-      .eq("user_id", userId)
-      .eq("subject", session.subject)
-      .single(),
-    supabase
-      .from("session_questions")
-      .select("answered_at, correct")
-      .eq("session_id", sessionId)
-      .eq("question_id", questionId)
-      .single(),
+  const [question, subjectLevel, existing] = await Promise.all([
+    getQuestion(supabase, questionId),
+    getSubjectLevel(supabase, userId, session.subject as Subject),
+    getAnswerRecord(supabase, sessionId, questionId),
   ]);
 
   if (!question) {
@@ -114,12 +95,8 @@ export async function POST(
     String(answer).trim().toLowerCase() ===
     String(question.answer).trim().toLowerCase();
 
-  // Fix 1: check update error — do not award XP if the answer failed to record
-  const { error: recordError } = await supabase
-    .from("session_questions")
-    .update({ answer, correct, answered_at: new Date().toISOString() })
-    .eq("session_id", sessionId)
-    .eq("question_id", questionId);
+  // do not award XP if the answer failed to record
+  const { error: recordError } = await recordAnswer(supabase, sessionId, questionId, answer, correct);
 
   if (recordError) {
     return NextResponse.json<ApiResponse<null>>(
@@ -157,12 +134,9 @@ export async function POST(
     newConsecutiveCorrect = 0;
   }
 
-  const { error: levelError } = await supabase
-    .from("subject_levels")
-    .upsert(
-      { user_id: userId, subject: session.subject, level: newLevel, xp: newXp, consecutive_correct: newConsecutiveCorrect },
-      { onConflict: "user_id,subject" }
-    );
+  const { error: levelError } = await upsertSubjectLevel(
+    supabase, userId, session.subject as Subject, newLevel, newXp, newConsecutiveCorrect
+  );
 
   if (levelError) {
     console.error("subject_levels upsert failed:", levelError.message);

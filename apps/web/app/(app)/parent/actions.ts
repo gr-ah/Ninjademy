@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { getUser, getProfile } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import type { Subject } from "@kol/types";
+import { verifyChildOwnership, setChildPaused } from "@/lib/queries/users";
+import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 
 export async function upgradeToParent() {
   const profile = await getProfile();
@@ -64,11 +66,7 @@ export async function pauseChild(childId: string, paused: boolean) {
   const user = await getUser();
   if (!user) return;
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("users")
-    .update({ paused })
-    .eq("id", childId)
-    .eq("parent_id", user.id);
+  const { error } = await setChildPaused(supabase, childId, user.id, paused);
   if (error) throw new Error(error.message);
   revalidatePath("/parent/dashboard");
 }
@@ -78,15 +76,8 @@ export async function resetSubjectProgress(childId: string, subject: Subject) {
   if (!user) return;
   const supabase = await createClient();
 
-  // Verify ownership before resetting
-  const { data: child } = await supabase
-    .from("users")
-    .select("id")
-    .eq("id", childId)
-    .eq("parent_id", user.id)
-    .single();
-
-  if (!child) return;
+  const owned = await verifyChildOwnership(supabase, childId, user.id);
+  if (!owned) return;
 
   // Close any open sessions for this subject — prevents the child from
   // resuming a stale session and undoing the reset via level-up
@@ -98,12 +89,7 @@ export async function resetSubjectProgress(childId: string, subject: Subject) {
     .eq("subject", subject)
     .is("ended_at", null);
 
-  const { error } = await supabase
-    .from("subject_levels")
-    .update({ level: 1, xp: 0, consecutive_correct: 0 })
-    .eq("user_id", childId)
-    .eq("subject", subject);
-
+  const { error } = await resetSubjectLevel(supabase, childId, subject);
   if (error) throw new Error(error.message);
 
   revalidatePath("/parent/dashboard");

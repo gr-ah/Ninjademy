@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { ApiResponse } from "@kol/types";
 import { authRequest } from "@/lib/api-auth";
+import { getSession, closeSession } from "@/lib/queries/sessions";
 
 export async function POST(
   request: Request,
@@ -17,11 +18,7 @@ export async function POST(
   }
   const { userId, supabase } = auth;
 
-  const { data: session } = await supabase
-    .from("game_sessions")
-    .select("user_id")
-    .eq("id", sessionId)
-    .single();
+  const session = await getSession(supabase, sessionId);
 
   if (!session || session.user_id !== userId) {
     return NextResponse.json<ApiResponse<null>>(
@@ -31,12 +28,7 @@ export async function POST(
   }
 
   const endedAt = new Date().toISOString();
-  await supabase
-    .from("game_sessions")
-    .update({ ended_at: endedAt })
-    .eq("id", sessionId)
-    .eq("user_id", userId)
-    .is("ended_at", null);
+  await closeSession(supabase, sessionId);
 
   return NextResponse.json<ApiResponse<{ endedAt: string }>>({
     data: { endedAt },

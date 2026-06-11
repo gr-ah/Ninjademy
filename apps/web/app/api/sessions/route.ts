@@ -3,6 +3,14 @@ import type { ApiResponse, Subject } from "@kol/types";
 import { authRequest } from "@/lib/api-auth";
 import { selectAdaptiveQuestions, type ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
+import { getSubjectLevel } from "@/lib/queries/subject-levels";
+import {
+  getOpenSession,
+  getUnansweredSessionQuestions,
+  closeSession,
+  createSession,
+  insertSessionQuestions,
+} from "@/lib/queries/sessions";
 
 interface SessionResponse {
   sessionId: string;
@@ -40,22 +48,9 @@ export async function POST(req: Request) {
   }
   const { userId, supabase } = auth;
 
-  const [{ data: subjectLevel }, { data: openSession }] = await Promise.all([
-    supabase
-      .from("subject_levels")
-      .select("level, xp, consecutive_correct")
-      .eq("user_id", userId)
-      .eq("subject", subject)
-      .single(),
-    supabase
-      .from("game_sessions")
-      .select("id")
-      .eq("user_id", userId)
-      .eq("subject", subject)
-      .is("ended_at", null)
-      .order("started_at", { ascending: false })
-      .limit(1)
-      .single(),
+  const [subjectLevel, openSession] = await Promise.all([
+    getSubjectLevel(supabase, userId, subject as Subject),
+    getOpenSession(supabase, userId, subject as Subject),
   ]);
 
   const currentLevel = subjectLevel?.level ?? 1;
@@ -66,24 +61,12 @@ export async function POST(req: Request) {
   let questions: ClientQuestion[];
 
   if (openSession) {
-    const { data: rows } = await supabase
-      .from("session_questions")
-      .select("questions!inner(id, type, prompt, options)")
-      .eq("session_id", openSession.id)
-      .is("answered_at", null)
-      .order("position", { ascending: true, nullsFirst: false });
-
-    questions = (rows ?? []).map(
-      (r) => (r as unknown as { questions: ClientQuestion }).questions
-    );
+    questions = await getUnansweredSessionQuestions(supabase, openSession.id);
     sessionId = openSession.id;
 
     // All answered but not closed — close it and start fresh
     if (!questions.length) {
-      await supabase
-        .from("game_sessions")
-        .update({ ended_at: new Date().toISOString() })
-        .eq("id", openSession.id);
+      await closeSession(supabase, openSession.id);
       sessionId = "";
     }
   }
@@ -98,13 +81,9 @@ export async function POST(req: Request) {
       );
     }
 
-    const { data: session, error: sessionError } = await supabase
-      .from("game_sessions")
-      .insert({ user_id: userId, subject })
-      .select("id")
-      .single();
+    const session = await createSession(supabase, userId, subject as Subject);
 
-    if (sessionError || !session) {
+    if (!session) {
       return NextResponse.json<ApiResponse<null>>(
         { data: null, error: "Failed to create session" },
         { status: 500 }
@@ -112,13 +91,7 @@ export async function POST(req: Request) {
     }
 
     sessionId = session.id;
-    await supabase.from("session_questions").insert(
-      questions.map((q, i) => ({
-        session_id: sessionId,
-        question_id: q.id,
-        position: i,
-      }))
-    );
+    await insertSessionQuestions(supabase, sessionId, questions);
   }
 
   return NextResponse.json<ApiResponse<SessionResponse>>({

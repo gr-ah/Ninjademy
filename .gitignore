@@ -12,3 +12,4 @@ test-results
 .playwright-mcp
 *.tsbuildinfo
 supabase/.temp
+.vscode

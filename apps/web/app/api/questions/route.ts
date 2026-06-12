@@ -1,5 +1,4 @@
-import { createClient } from "@/lib/supabase";
-import { getUser } from "@/lib/auth";
+import { authRequest } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { ApiResponse } from "@kol/types";
@@ -8,8 +7,8 @@ import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 
 export async function GET(request: Request) {
-  const user = await getUser();
-  if (!user) {
+  const auth = await authRequest(request);
+  if (!auth) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Unauthorized" },
       { status: 401 }
@@ -35,9 +34,8 @@ export async function GET(request: Request) {
     );
   }
 
-  const supabase = await createClient();
   const questions = await selectAdaptiveQuestions(
-    supabase,
+    auth.supabase,
     subject as Subject,
     level
   );

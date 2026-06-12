@@ -49,8 +49,17 @@ cd apps/web && npx playwright test
 #   brew install --cask temurin          # Java 21 LTS — required by Maestro
 #   curl -Ls "https://get.maestro.mobile.dev" | bash   # Maestro CLI → ~/.maestro/bin
 # Then restart your shell so ~/.maestro/bin is on $PATH.
+# Per run: standalone app build on the booted simulator (npx expo run:ios
+# --configuration Release --no-bundler) + web dev server on port 3000 (game
+# flow calls the web API). Both scripts inject a test session first, so they
+# need EXPO_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (in apps/web/
+# .env.local, not the mobile env), and TEST_USER_EMAIL_MOBILE.
+# Don't run Maestro and Playwright concurrently — they share the mobile test
+# user and will corrupt each other's game-session state.
 cd apps/mobile && npm run test:e2e:auth  # authenticated: dashboard + game flows
-cd apps/mobile && npm run test:e2e       # full suite (includes unauthenticated)
+cd apps/mobile && npm run test:e2e       # full suite — all 4 flows; runs the
+                                         # clearState (signed-out) flows last so
+                                         # they can't wipe the injected session
 
 # Build
 npm run build
@@ -75,7 +84,7 @@ npm run build
 - **Maestro** — E2E test runner (`e2e/*.yaml`)
   - **Java** (prerequisite): `brew install --cask temurin`
   - **Maestro CLI** (prerequisite): `curl -Ls "https://get.maestro.mobile.dev" | bash` → installs to `~/.maestro/bin`; restart shell after install
-  - Run: `npm run test:e2e:auth` (authenticated flows) or `npm run test:e2e` (full suite)
+  - Run: `npm run test:e2e:auth` (authenticated flows) or `npm run test:e2e` (full suite — injects auth via `e2e/helpers/setup-auth.js`, then runs all 4 flows with the clearState flows last); see the Commands section for per-run prerequisites
 
 ### Shared (`packages/types`)
 - Core domain types: `User`, `Subject`, `SubjectLevel`, `Question`, `GameSession`

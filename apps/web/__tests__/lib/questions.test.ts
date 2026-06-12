@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { Subject } from "@kol/types";
 

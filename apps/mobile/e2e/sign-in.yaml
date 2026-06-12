@@ -4,5 +4,7 @@ appId: com.kol.app
     clearState: true
 - assertVisible: "KOL"
 - assertVisible: "Sign in to continue learning"
-- assertVisible: "Continue with Google"
-- assertVisible: "Continue with Apple"
+# OAuth buttons are Pressables whose accessibility text includes the leading
+# icon glyph, so match with wildcards.
+- assertVisible: ".*Continue with Google.*"
+- assertVisible: ".*Continue with Apple.*"

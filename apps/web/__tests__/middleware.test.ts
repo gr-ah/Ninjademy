@@ -17,7 +17,7 @@ type CookieEntry = { name: string; value: string; options: unknown };
 type SSROpts = { cookies: { setAll: (c: CookieEntry[]) => void } };
 
 function mockGetUser(user: object | null) {
-  vi.mocked(createServerClient).mockImplementation((_u, _k, _opts: unknown) => ({
+  vi.mocked(createServerClient).mockImplementation(() => ({
     auth: { getUser: async () => ({ data: { user }, error: null }) },
   }) as unknown as ReturnType<typeof createServerClient>);
 }
@@ -51,6 +51,11 @@ describe("unauthenticated user", () => {
 
   it("allows /auth/callback through", async () => {
     const res = await middleware(req("/auth/callback"));
+    expect(res.status).toBe(200);
+  });
+
+  it("passes /api routes through — they self-auth and return JSON 401s", async () => {
+    const res = await middleware(req("/api/sessions"));
     expect(res.status).toBe(200);
   });
 });

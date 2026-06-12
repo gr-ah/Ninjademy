@@ -6,7 +6,8 @@
  * Required env vars:
  *   EXPO_PUBLIC_SUPABASE_URL  — Supabase project URL (also accepts NEXT_PUBLIC_SUPABASE_URL or SUPABASE_URL)
  *   SUPABASE_SERVICE_ROLE_KEY — service-role key (admin API access)
- *   TEST_USER_EMAIL           — e-mail address for the test account
+ *   TEST_USER_EMAIL_MOBILE    — e-mail address for the mobile test account
+ *                               (falls back to TEST_USER_EMAIL)
  * Optional:
  *   TEST_USER_PASSWORD        — defaults to "E2e-Test_Local#1!"
  *
@@ -24,13 +25,13 @@ const SUPABASE_URL = (
   ""
 ).replace(/\/$/, "");
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const TEST_EMAIL = process.env.TEST_USER_EMAIL || "";
+const TEST_EMAIL = process.env.TEST_USER_EMAIL_MOBILE || process.env.TEST_USER_EMAIL || "";
 const TEST_PASSWORD = process.env.TEST_USER_PASSWORD || "E2e-Test_Local#1!";
 const APP_BUNDLE_ID = "com.kol.app";
 
 if (!SUPABASE_URL || !SERVICE_KEY || !TEST_EMAIL) {
   console.error(
-    "Missing env: NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL), SUPABASE_SERVICE_ROLE_KEY, TEST_USER_EMAIL"
+    "Missing env: EXPO_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TEST_USER_EMAIL_MOBILE (or TEST_USER_EMAIL)"
   );
   process.exit(1);
 }
@@ -121,11 +122,26 @@ async function main() {
   }
   console.log("App container:", appContainer);
 
+  // Terminate the app if running: RNCAsyncStorage keeps the manifest in memory
+  // and rewrites it on its next write, which would clobber the injected key.
+  try {
+    execSync(`xcrun simctl terminate booted ${APP_BUNDLE_ID}`, { stdio: "ignore" });
+  } catch {
+    // Not running — fine.
+  }
+
   // 5. Write to RCTAsyncLocalStorage_V1/manifest.json
-  // @react-native-async-storage stores items in {Documents}/RCTAsyncLocalStorage_V1/manifest.json
+  // @react-native-async-storage stores items in
+  // {Library/Application Support/<bundleId>}/RCTAsyncLocalStorage_V1/manifest.json
   // (values ≤ 1 KB inline; larger values in separate files by MD5(key)).
   // Writing inline always works for reads regardless of size, so we inline for test setup.
-  const storageDir = path.join(appContainer, "Documents", "RCTAsyncLocalStorage_V1");
+  const storageDir = path.join(
+    appContainer,
+    "Library",
+    "Application Support",
+    APP_BUNDLE_ID,
+    "RCTAsyncLocalStorage_V1"
+  );
   fs.mkdirSync(storageDir, { recursive: true });
 
   const manifestPath = path.join(storageDir, "manifest.json");

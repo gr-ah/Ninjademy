@@ -1,4 +1,4 @@
-import type { FullConfig } from "@playwright/test";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -8,7 +8,8 @@ export const AUTH_STATE_FILE_MOBILE = path.join(__dirname, "../playwright/.auth/
 const TEST_PASSWORD = process.env.TEST_USER_PASSWORD ?? "E2e-Test_Local#1!";
 
 async function signInAndSave(
-  supabase: Awaited<ReturnType<typeof import("@supabase/supabase-js").createClient>>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
   email: string,
   statePath: string
 ): Promise<void> {
@@ -64,7 +65,7 @@ async function signInAndSave(
   fs.writeFileSync(statePath, JSON.stringify(storageState, null, 2));
 }
 
-export default async function globalSetup(_config: FullConfig) {
+export default async function globalSetup() {
   // Ensure both auth state files always exist so Playwright never crashes on a
   // missing storageState path. Real credentials below will overwrite these.
   for (const statePath of [AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE]) {
@@ -76,12 +77,11 @@ export default async function globalSetup(_config: FullConfig) {
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return;
 
+  // Realtime is never used here (auth-only), so no websocket transport is needed.
   const { createClient } = await import("@supabase/supabase-js");
-  const ws = await import("ws");
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { realtime: { transport: ws.default as unknown as typeof WebSocket } }
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
 
   if (process.env.TEST_USER_EMAIL) {

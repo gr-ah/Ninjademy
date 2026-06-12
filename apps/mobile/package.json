@@ -9,7 +9,7 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "maestro test e2e/",
+    "test:e2e": "node e2e/helpers/setup-auth.js && maestro test e2e/dashboard.yaml e2e/game.yaml e2e/auth-guard.yaml e2e/sign-in.yaml",
     "test:e2e:auth": "node e2e/helpers/setup-auth.js && maestro test e2e/dashboard.yaml e2e/game.yaml"
   },
   "dependencies": {

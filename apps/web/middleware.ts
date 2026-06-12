@@ -38,8 +38,12 @@ export async function middleware(request: NextRequest) {
   const PUBLIC_PREFIXES = ["/sign-in", "/auth"];
   const isPublic = PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const isAuthRoute = pathname.startsWith("/sign-in");
+  // API routes self-authenticate (cookie or Bearer via lib/api-auth) and must
+  // return JSON 401s — redirecting them to the HTML sign-in page breaks
+  // non-cookie clients like the mobile app.
+  const isApi = pathname.startsWith("/api/");
 
-  if (!isAuth && !isPublic) {
+  if (!isAuth && !isPublic && !isApi) {
     // Copy any refreshed session cookies onto the redirect so the browser
     // receives them — without this, a token refresh triggered by getUser()
     // would be silently dropped and cause a redirect loop on the next request.

@@ -4,10 +4,12 @@ appId: com.kol.app
 - launchApp:
     clearState: false
 - assertVisible: "Your Subjects"
-- assertVisible: "MATH"
-- assertVisible: "READING"
-- assertVisible: "SCIENCE"
-- assertVisible: "WRITING"
-- assertVisible: "CODING"
+# Subject cards are Pressables: RN flattens children into one accessibility
+# element ("MATH Lv 1 0 XP"), so match with wildcards.
+- assertVisible: ".*MATH.*"
+- assertVisible: ".*READING.*"
+- assertVisible: ".*SCIENCE.*"
+- assertVisible: ".*WRITING.*"
+- assertVisible: ".*CODING.*"
 # Each card shows a level indicator
-- assertVisible: "Lv"
+- assertVisible: ".*Lv.*"

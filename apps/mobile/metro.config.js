@@ -15,4 +15,19 @@ config.resolver.nodeModulesPaths = [
   path.resolve(monorepoRoot, "node_modules"),
 ];
 
+// react-native is hoisted to the monorepo root, where react@19 (web) also
+// lives. Hierarchical lookup would resolve the RN renderer's `react` import
+// to v19 while app code gets the local v18 — a fatal ReactCurrentDispatcher
+// crash at startup. Pin every `react` import to this workspace's copy.
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === "react" || moduleName.startsWith("react/")) {
+    return context.resolveRequest(
+      { ...context, originModulePath: path.join(projectRoot, "package.json") },
+      moduleName,
+      platform
+    );
+  }
+  return context.resolveRequest(context, moduleName, platform);
+};
+
 module.exports = config;

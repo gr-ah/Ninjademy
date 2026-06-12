@@ -7,7 +7,14 @@ const tsPlugin = require("@typescript-eslint/eslint-plugin");
 
 export default [
   {
-    ignores: [".next/**", "node_modules/**", "next-env.d.ts"],
+    ignores: [
+      ".next/**",
+      "node_modules/**",
+      "next-env.d.ts",
+      "playwright-report/**",
+      "test-results/**",
+      "playwright/.auth/**",
+    ],
   },
   {
     files: ["**/*.{js,jsx,ts,tsx}"],

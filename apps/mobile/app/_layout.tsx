@@ -38,22 +38,28 @@ export default function RootLayout() {
           // Fix: capture session ID so a stale role fetch doesn't write onto a
           // different user's session (e.g. after a token refresh or sign-out/sign-in).
           const sessionUserId = session.user.id;
-          supabase
-            .from("users")
-            .select("role")
-            .eq("id", sessionUserId)
-            .single()
-            .then(
-              ({ data }) => {
-                if (
-                  data?.role &&
-                  useAuthStore.getState().session?.user.id === sessionUserId
-                ) {
-                  updateUserRole(data.role as "student" | "parent" | "admin");
-                }
-              },
-              () => {}, // Fix: swallow RLS/network errors — role defaults to 'student'.
-            );
+          // Defer the query out of the onAuthStateChange callback: supabase-js
+          // holds its auth lock while dispatching, and queries await that same
+          // lock via getSession() — querying synchronously here can deadlock
+          // every later request (per supabase-js docs).
+          setTimeout(() => {
+            supabase
+              .from("users")
+              .select("role")
+              .eq("id", sessionUserId)
+              .single()
+              .then(
+                ({ data }) => {
+                  if (
+                    data?.role &&
+                    useAuthStore.getState().session?.user.id === sessionUserId
+                  ) {
+                    updateUserRole(data.role as "student" | "parent" | "admin");
+                  }
+                },
+                () => {}, // Fix: swallow RLS/network errors — role defaults to 'student'.
+              );
+          }, 0);
         }
       }
     );
@@ -81,10 +87,11 @@ export default function RootLayout() {
   useEffect(() => {
     if (isLoading) return;
     const inAuth = segments[0] === "(auth)";
-    const inApp = segments[0] === "(app)";
     if (!session && !inAuth) {
       router.replace("/(auth)/sign-in");
-    } else if (session && !inApp) {
+    } else if (session && inAuth) {
+      // Only bounce signed-in users out of the auth group — other groups
+      // (e.g. game) are legitimate destinations.
       router.replace("/(app)/");
     }
     hideSplash(); // Fix: ref guard ensures this only hides once.

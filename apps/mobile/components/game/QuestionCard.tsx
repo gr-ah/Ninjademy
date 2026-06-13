@@ -54,11 +54,12 @@ function MultipleChoice({
 }) {
   return (
     <View style={styles.optionList}>
-      {options.map((opt) => {
+      {options.map((opt, i) => {
         const selected = selectedAnswer === opt;
         return (
           <Pressable
             key={opt}
+            testID={`option-${i}`}
             onPress={() => !disabled && onSelect(opt)}
             style={[
               styles.optionBtn,

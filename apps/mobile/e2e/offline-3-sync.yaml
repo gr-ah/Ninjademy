@@ -1,0 +1,13 @@
+appId: com.kol.app
+# Offline e2e — step 3 of 3 (web API back UP).
+# Relaunching while online fires the NetInfo reachability listener, which
+# drains the queued answers to the server. The dashboard's pending-sync line
+# clears once the queue empties.
+---
+- launchApp:
+    clearState: false
+- assertVisible: "Your Subjects"
+# Queue drains in the background; the pending-sync line disappears.
+- extendedWaitUntil:
+    notVisible: ".*waiting to sync.*"
+    timeout: 20000

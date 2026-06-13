@@ -1,0 +1,55 @@
+appId: com.kol.app
+# Offline e2e — step 2 of 3 (web API DOWN).
+# Re-enters the game offline: createSession fails → the cached batch is
+# resumed from MMKV. Answering submits over a dead network, so the answer is
+# queued locally and the neutral "Saved — will sync" banner is shown (no
+# grading). Quitting returns to a dashboard showing the pending-sync count.
+---
+- launchApp:
+    clearState: false
+- assertVisible: "Your Subjects"
+- tapOn: "MATH Lv.*"
+# Offline: createSession fails → cached batch resumes from MMKV.
+- extendedWaitUntil:
+    visible: "Submit"
+    timeout: 20000
+# Select an answer (offline grading is server-side, so any selection works —
+# we just need Submit enabled). Handle all three question types.
+- runFlow:
+    when:
+      visible: "True"
+    commands:
+      - tapOn: "True"
+- runFlow:
+    when:
+      visible: "Type your answer…"
+    commands:
+      - tapOn: "Type your answer…"
+      - inputText: "test"
+# Multiple-choice: no True button and no text field → tap the first option by
+# its testID (set in QuestionCard.tsx), which is robust to option text and
+# prompt length. Nested so both conditions apply (a single `when` can't hold
+# two notVisible keys).
+- runFlow:
+    when:
+      notVisible: "True"
+    commands:
+      - runFlow:
+          when:
+            notVisible: "Type your answer…"
+          commands:
+            - tapOn:
+                id: "option-0"
+- tapOn: "Submit"
+# Core assertion: queued, not graded. Maestro does a full-string regex match,
+# so the pattern must span the entire banner text, not just "sync".
+- extendedWaitUntil:
+    visible: "Saved.*back online"
+    timeout: 20000
+- assertNotVisible: "Correct!"
+- assertNotVisible: "Incorrect"
+- tapOn: "Quit"
+- extendedWaitUntil:
+    visible: "Your Subjects"
+    timeout: 15000
+- assertVisible: ".*waiting to sync.*"

@@ -1,0 +1,19 @@
+appId: com.kol.app
+# Offline e2e — step 1 of 3 (web API UP).
+# Enters a game so a session is created online and the question batch is
+# cached in MMKV, then quits. The cached batch is what step 2 resumes offline.
+# Requires auth: node apps/mobile/e2e/helpers/setup-auth.js
+---
+- launchApp:
+    clearState: false
+- assertVisible: "Your Subjects"
+- tapOn: "MATH Lv.*"
+# Session created over the network → batch cached. Wait out createSession.
+- extendedWaitUntil:
+    visible: "Submit"
+    timeout: 20000
+- assertVisible: "Quit"
+- tapOn: "Quit"
+- extendedWaitUntil:
+    visible: "Your Subjects"
+    timeout: 15000

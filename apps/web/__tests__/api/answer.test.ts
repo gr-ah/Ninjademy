@@ -3,9 +3,16 @@ import { POST } from "@/app/api/sessions/[id]/answer/route";
 
 vi.mock("@/lib/supabase", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getUser: vi.fn() }));
+vi.mock("@/lib/push", () => ({ sendLevelUpPush: vi.fn() }));
+// after() needs a Next request scope; run the callback inline instead.
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return { ...actual, after: vi.fn((fn: () => void) => fn()) };
+});
 
 import { createClient } from "@/lib/supabase";
 import { getUser } from "@/lib/auth";
+import { sendLevelUpPush } from "@/lib/push";
 
 function postReq(body: Record<string, unknown>) {
   return new Request("http://localhost/api/sessions/sess-1/answer", {
@@ -62,6 +69,7 @@ const routeParams = { params: Promise.resolve({ id: "sess-1" }) };
 beforeEach(() => {
   vi.mocked(getUser).mockResolvedValue({ id: "user-1" } as ReturnType<typeof getUser> extends Promise<infer T> ? T : never);
   vi.mocked(createClient).mockResolvedValue(makeSupabase() as unknown as Awaited<ReturnType<typeof createClient>>);
+  vi.mocked(sendLevelUpPush).mockClear();
 });
 
 describe("POST /api/sessions/[id]/answer", () => {
@@ -114,6 +122,7 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(data.xpEarned).toBe(10);
     expect(data.consecutiveCorrect).toBe(2); // was 1, now 2
     expect(data.leveledUp).toBe(false);
+    expect(sendLevelUpPush).not.toHaveBeenCalled();
   });
 
   it("wrong answer earns 0 XP and resets consecutive streak", async () => {
@@ -134,6 +143,7 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(data.xpEarned).toBe(35); // 10 base + 25 bonus
     expect(data.newLevel).toBe(6);
     expect(data.consecutiveCorrect).toBe(0);
+    expect(sendLevelUpPush).toHaveBeenCalledWith("user-1", "math", 6);
   });
 
   it("correct answer at a non-current level does not count toward streak", async () => {

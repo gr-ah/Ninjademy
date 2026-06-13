@@ -1,7 +1,9 @@
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
+import { registerPushToken, routeFromNotification } from "@/lib/notifications";
 import { syncOfflineQueue } from "@/lib/sync";
 import NetInfo from "@react-native-community/netinfo";
+import * as Notifications from "expo-notifications";
 import { Slot, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -99,6 +101,31 @@ export default function RootLayout() {
     });
     return unsubscribe;
   }, []);
+
+  // Re-runs on relaunch too — Expo push tokens can rotate.
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (userId) registerPushToken(userId).catch(() => {});
+  }, [userId]);
+
+  useEffect(() => {
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      routeFromNotification(response.notification.request.content.data, router);
+    });
+    return () => sub.remove();
+  }, []);
+
+  // Cold-start tap: resolve after auth so the route guard's replace() lands first.
+  const coldStartHandled = useRef(false);
+  useEffect(() => {
+    if (isLoading || !session || coldStartHandled.current) return;
+    coldStartHandled.current = true;
+    Notifications.getLastNotificationResponseAsync().then((response) => {
+      if (response) {
+        routeFromNotification(response.notification.request.content.data, router);
+      }
+    });
+  }, [isLoading, session]);
 
   useEffect(() => {
     if (isLoading) return;

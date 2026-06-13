@@ -156,15 +156,14 @@ Branch naming: `feat/`, `fix/`, `chore/`, `docs/`
 
 ## Hard Rules
 
-- Never use default Tailwind blue
-- Never create files without approval
-- Prefer server components
+- Don’t assume. Don’t hide confusion. Surface tradeoffs.
+- Minimum code that solves the problem. Nothing speculative.
+- Touch only what you must. Clean up only your own mess.
+- Define success criteria. Loop until verified.
 - Always type API responses (use `ApiResponse<T>` from `@kol/types`)
 - Never expose `answer` or `explanation` fields to the client — use `ClientQuestion` from `lib/questions.ts`
 - Never push directly to `main` — always use a PR branch
 
-- Before every commit: run `npm run test` - test must pass before committing.
-- Before starting any task estimated to exceed 25k tokens, ask the user for explicit permission to proceed.
 
 ## Preferences
 

@@ -18,10 +18,12 @@ interface SessionState {
   currentIndex: number;
   correctCount: number;
   totalAnswered: number;
+  queuedCount: number;
   requeuedIds: Set<string>;
 
   initSession: (sessionId: string, questions: ClientQuestion[], initialXp: number) => void;
   markAnswered: (correct: boolean, xpEarned: number) => void;
+  markQueued: () => void;
   requeueCurrent: () => void;
   advance: () => void;
   reset: () => void;
@@ -36,6 +38,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   currentIndex: 0,
   correctCount: 0,
   totalAnswered: 0,
+  queuedCount: 0,
   requeuedIds: new Set(),
 
   initSession: (sessionId, questions, initialXp) =>
@@ -48,6 +51,7 @@ export const useSessionStore = create<SessionState>((set) => ({
       sessionAccuracy: 0,
       correctCount: 0,
       totalAnswered: 0,
+      queuedCount: 0,
       requeuedIds: new Set(),
     }),
 
@@ -62,6 +66,9 @@ export const useSessionStore = create<SessionState>((set) => ({
         sessionAccuracy: correctCount / totalAnswered,
       };
     }),
+
+  // Offline submission — correctness unknown, so accuracy stats are untouched.
+  markQueued: () => set((state) => ({ queuedCount: state.queuedCount + 1 })),
 
   requeueCurrent: () =>
     set((state) => {
@@ -92,6 +99,7 @@ export const useSessionStore = create<SessionState>((set) => ({
       currentIndex: 0,
       correctCount: 0,
       totalAnswered: 0,
+      queuedCount: 0,
       requeuedIds: new Set(),
     }),
 }));

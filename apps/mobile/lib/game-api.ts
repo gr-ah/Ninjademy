@@ -4,10 +4,46 @@ import type { ClientQuestion } from "./session-store";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
 
+export class NetworkError extends Error {
+  constructor() {
+    super("You're offline. Check your connection and try again.");
+    this.name = "NetworkError";
+  }
+}
+
+export class ApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 async function getAuthHeader(): Promise<string> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) throw new Error("Not authenticated");
   return `Bearer ${session.access_token}`;
+}
+
+async function apiFetch<T>(path: string, init: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, init);
+  } catch {
+    // RN rejects fetch outright when offline or the server is unreachable.
+    throw new NetworkError();
+  }
+  let json: ApiResponse<T>;
+  try {
+    json = await res.json();
+  } catch {
+    throw new ApiError("Invalid server response", res.status);
+  }
+  if (json.error || json.data === null || json.data === undefined) {
+    throw new ApiError(json.error ?? "Request failed", res.status);
+  }
+  return json.data;
 }
 
 export interface SessionData {
@@ -30,14 +66,11 @@ export interface AnswerResult {
 
 export async function createSession(subject: Subject): Promise<SessionData> {
   const authorization = await getAuthHeader();
-  const res = await fetch(`${API_URL}/api/sessions`, {
+  return apiFetch<SessionData>("/api/sessions", {
     method: "POST",
     headers: { "Content-Type": "application/json", authorization },
     body: JSON.stringify({ subject }),
   });
-  const json: ApiResponse<SessionData> = await res.json();
-  if (json.error || !json.data) throw new Error(json.error ?? "Failed to create session");
-  return json.data;
 }
 
 export async function submitAnswer(
@@ -46,20 +79,20 @@ export async function submitAnswer(
   answer: string
 ): Promise<AnswerResult> {
   const authorization = await getAuthHeader();
-  const res = await fetch(`${API_URL}/api/sessions/${sessionId}/answer`, {
+  return apiFetch<AnswerResult>(`/api/sessions/${sessionId}/answer`, {
     method: "POST",
     headers: { "Content-Type": "application/json", authorization },
     body: JSON.stringify({ questionId, answer }),
   });
-  const json: ApiResponse<AnswerResult> = await res.json();
-  if (json.error || !json.data) throw new Error(json.error ?? "Failed to submit answer");
-  return json.data;
 }
 
 export async function endSession(sessionId: string): Promise<void> {
-  const authorization = await getAuthHeader();
-  await fetch(`${API_URL}/api/sessions/${sessionId}/end`, {
-    method: "POST",
-    headers: { authorization },
-  });
+  // Best-effort: the server's idle cron closes abandoned sessions.
+  try {
+    const authorization = await getAuthHeader();
+    await fetch(`${API_URL}/api/sessions/${sessionId}/end`, {
+      method: "POST",
+      headers: { authorization },
+    });
+  } catch {}
 }

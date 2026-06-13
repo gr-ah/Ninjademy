@@ -1,5 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
+import { syncOfflineQueue } from "@/lib/sync";
+import NetInfo from "@react-native-community/netinfo";
 import { Slot, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
@@ -78,10 +80,24 @@ export default function RootLayout() {
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
-      if (state === "active") supabase.auth.startAutoRefresh();
-      else supabase.auth.stopAutoRefresh();
+      if (state === "active") {
+        supabase.auth.startAutoRefresh();
+        // Covers reconnects NetInfo can't see (e.g. the API server was down).
+        syncOfflineQueue();
+      } else {
+        supabase.auth.stopAutoRefresh();
+      }
     });
     return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      if (state.isConnected && state.isInternetReachable !== false) {
+        syncOfflineQueue();
+      }
+    });
+    return unsubscribe;
   }, []);
 
   useEffect(() => {

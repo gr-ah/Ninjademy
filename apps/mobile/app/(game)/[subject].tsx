@@ -5,10 +5,23 @@ import * as Haptics from "expo-haptics";
 import type { Subject } from "@kol/types";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 import { useSessionStore, type ClientQuestion } from "@/lib/session-store";
-import { createSession, submitAnswer, endSession, type AnswerResult } from "@/lib/game-api";
+import {
+  createSession,
+  submitAnswer,
+  endSession,
+  NetworkError,
+  type AnswerResult,
+} from "@/lib/game-api";
+import { saveBatch, loadBatch, clearBatch, getQueue } from "@/lib/offline-queue";
+import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
 
 type Phase = "loading" | "question" | "feedback" | "summary";
+type ResultEntry = AnswerResult | { queued: true };
+
+function isQueued(r: ResultEntry): r is { queued: true } {
+  return "queued" in r;
+}
 
 export default function GameScreen() {
   const { subject } = useLocalSearchParams<{ subject: string }>();
@@ -24,26 +37,36 @@ export default function GameScreen() {
 
   const config = SUBJECT_CONFIG[subject as Subject];
 
-  const { queue, currentIndex, sessionXP, markAnswered, requeueCurrent, advance, initSession } =
-    useSessionStore();
+  const {
+    queue, currentIndex, sessionXP, queuedCount,
+    markAnswered, markQueued, requeueCurrent, advance, initSession,
+  } = useSessionStore();
 
   const [phase, setPhase] = useState<Phase>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
-  const [results, setResults] = useState<AnswerResult[]>([]);
+  const [lastResult, setLastResult] = useState<ResultEntry | null>(null);
+  const [results, setResults] = useState<ResultEntry[]>([]);
   const [currentLevel, setCurrentLevel] = useState(1);
   const [visualStreak, setVisualStreak] = useState(0);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const sessionIdRef = useRef<string>("");
 
-  useEffect(() => {
-    let cancelled = false;
+  const startSession = (isCancelled: () => boolean) => {
     createSession(subject as Subject)
       .then((data) => {
-        if (cancelled) return;
+        if (isCancelled()) return;
+        saveBatch({
+          sessionId: data.sessionId,
+          subject: subject as Subject,
+          questions: data.questions,
+          currentLevel: data.currentLevel,
+          currentXp: data.currentXp,
+          consecutiveCorrect: data.consecutiveCorrect,
+        });
+        syncOfflineQueue();
         sessionIdRef.current = data.sessionId;
         initSession(data.sessionId, data.questions, data.currentXp);
         setCurrentLevel(data.currentLevel);
@@ -51,9 +74,33 @@ export default function GameScreen() {
         setPhase("question");
       })
       .catch((err: Error) => {
-        if (cancelled) return;
+        if (isCancelled()) return;
+        if (err instanceof NetworkError) {
+          const batch = loadBatch(subject as Subject);
+          if (batch) {
+            const queuedIds = new Set(
+              getQueue()
+                .filter((q) => q.sessionId === batch.sessionId)
+                .map((q) => q.questionId)
+            );
+            const remaining = batch.questions.filter((q) => !queuedIds.has(q.id));
+            if (remaining.length > 0) {
+              sessionIdRef.current = batch.sessionId;
+              initSession(batch.sessionId, remaining, batch.currentXp);
+              setCurrentLevel(batch.currentLevel);
+              setVisualStreak(batch.consecutiveCorrect);
+              setPhase("question");
+              return;
+            }
+          }
+        }
         setLoadError(err.message);
       });
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    startSession(() => cancelled);
     return () => { cancelled = true; };
   }, [subject]);
 
@@ -80,7 +127,22 @@ export default function GameScreen() {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
       }
     } catch (err: unknown) {
-      setSubmitError(err instanceof Error ? err.message : "Network error. Please try again.");
+      if (err instanceof NetworkError) {
+        queueAnswer({
+          sessionId: sessionIdRef.current,
+          questionId: questionSnapshot.id,
+          answer: selectedAnswer,
+        });
+        markQueued();
+        const queued = { queued: true as const };
+        setLastResult(queued);
+        setResults((prev) => [...prev, queued]);
+        setSubmittedQuestion(questionSnapshot);
+        setPhase("feedback");
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } else {
+        setSubmitError(err instanceof Error ? err.message : "Network error. Please try again.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -89,6 +151,7 @@ export default function GameScreen() {
   const handleNext = async () => {
     if (currentIndex + 1 >= queue.length) {
       await endSession(sessionIdRef.current);
+      clearBatch();
       setPhase("summary");
     } else {
       advance();
@@ -111,16 +174,7 @@ export default function GameScreen() {
     setLastResult(null);
     setSubmittedQuestion(null);
     setLoadError(null);
-
-    createSession(subject as Subject)
-      .then((data) => {
-        sessionIdRef.current = data.sessionId;
-        initSession(data.sessionId, data.questions, data.currentXp);
-        setCurrentLevel(data.currentLevel);
-        setVisualStreak(data.consecutiveCorrect);
-        setPhase("question");
-      })
-      .catch((err: Error) => setLoadError(err.message));
+    startSession(() => false);
   };
 
   if (phase === "loading") {
@@ -141,20 +195,30 @@ export default function GameScreen() {
   }
 
   if (phase === "summary") {
-    const correctCount = results.filter((r) => r.correct).length;
-    const totalXpEarned = results.reduce((sum, r) => sum + r.xpEarned, 0);
-    const didLevelUp = results.some((r) => r.leveledUp);
+    const graded = results.filter((r): r is AnswerResult => !isQueued(r));
+    const correctCount = graded.filter((r) => r.correct).length;
+    const totalXpEarned = graded.reduce((sum, r) => sum + r.xpEarned, 0);
+    const didLevelUp = graded.some((r) => r.leveledUp);
     return (
       <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
         <Text style={[styles.subjectLabel, { color: config.color }]}>{config.label}</Text>
         <Text style={styles.heading}>Session complete</Text>
-        <Text style={styles.subText}>{correctCount} of {results.length} correct</Text>
+        <Text style={styles.subText}>{correctCount} of {graded.length} correct</Text>
 
         <View style={styles.statsCard}>
-          <StatRow label="Score" value={`${correctCount} / ${results.length}`} />
+          <StatRow label="Score" value={`${correctCount} / ${graded.length}`} />
           <StatRow label="XP earned" value={`+${totalXpEarned} XP`} valueColor={config.color} />
           <StatRow label="Current level" value={`Lv ${currentLevel}`} />
         </View>
+
+        {queuedCount > 0 && (
+          <View style={[styles.banner, { borderColor: "#404040" }]}>
+            <Text style={[styles.bannerTitle, { color: "#a3a3a3" }]}>
+              {queuedCount} answer{queuedCount === 1 ? "" : "s"} pending sync — XP will
+              update when you&apos;re back online.
+            </Text>
+          </View>
+        )}
 
         {didLevelUp && (
           <View style={[styles.banner, { borderColor: "#fbbf24", backgroundColor: "#fbbf2410" }]}>
@@ -214,25 +278,33 @@ export default function GameScreen() {
 
       {/* Feedback banner */}
       {phase === "feedback" && lastResult && (
-        <View style={[
-          styles.banner,
-          lastResult.correct
-            ? { borderColor: config.color, backgroundColor: `${config.color}15` }
-            : { borderColor: "#f87171", backgroundColor: "#f8717115" },
-        ]}>
-          <Text style={[styles.bannerTitle, { color: lastResult.correct ? config.color : "#f87171" }]}>
-            {lastResult.correct ? "Correct!" : "Incorrect"}
-            {lastResult.correct && lastResult.xpEarned > 0 ? `  +${lastResult.xpEarned} XP` : ""}
-          </Text>
-          {lastResult.explanation ? (
-            <Text style={styles.bannerExplanation}>{lastResult.explanation}</Text>
-          ) : null}
-          {lastResult.leveledUp && (
-            <Text style={[styles.bannerTitle, { color: "#fbbf24", marginTop: 4 }]}>
-              Level up! Now level {lastResult.newLevel}.
+        isQueued(lastResult) ? (
+          <View style={[styles.banner, { borderColor: "#404040" }]}>
+            <Text style={[styles.bannerTitle, { color: "#a3a3a3" }]}>
+              Saved — will sync when you&apos;re back online
             </Text>
-          )}
-        </View>
+          </View>
+        ) : (
+          <View style={[
+            styles.banner,
+            lastResult.correct
+              ? { borderColor: config.color, backgroundColor: `${config.color}15` }
+              : { borderColor: "#f87171", backgroundColor: "#f8717115" },
+          ]}>
+            <Text style={[styles.bannerTitle, { color: lastResult.correct ? config.color : "#f87171" }]}>
+              {lastResult.correct ? "Correct!" : "Incorrect"}
+              {lastResult.correct && lastResult.xpEarned > 0 ? `  +${lastResult.xpEarned} XP` : ""}
+            </Text>
+            {lastResult.explanation ? (
+              <Text style={styles.bannerExplanation}>{lastResult.explanation}</Text>
+            ) : null}
+            {lastResult.leveledUp && (
+              <Text style={[styles.bannerTitle, { color: "#fbbf24", marginTop: 4 }]}>
+                Level up! Now level {lastResult.newLevel}.
+              </Text>
+            )}
+          </View>
+        )
       )}
 
       {/* Action buttons */}

@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
+import { useSyncStore } from "@/lib/sync";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 import { useMemo, useEffect, useState } from "react";
 import {
@@ -20,6 +21,8 @@ export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  const pendingSync = useSyncStore((s) => s.pendingCount);
+  const lastSyncedAt = useSyncStore((s) => s.lastSyncedAt);
 
   useEffect(() => {
     if (!user) {
@@ -40,7 +43,7 @@ export default function DashboardScreen() {
         setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [user?.id, retryCount]);
+  }, [user?.id, retryCount, lastSyncedAt]);
 
   const levelMap = useMemo(
     () => Object.fromEntries(levels.map((l) => [l.subject, l])),
@@ -53,6 +56,11 @@ export default function DashboardScreen() {
       contentContainerStyle={styles.container}
     >
       <Text style={styles.heading}>Your Subjects</Text>
+      {pendingSync > 0 && (
+        <Text style={styles.syncText}>
+          {pendingSync} answer{pendingSync === 1 ? "" : "s"} waiting to sync
+        </Text>
+      )}
       {loading ? (
         <ActivityIndicator color="#4ade80" style={{ marginTop: 32 }} />
       ) : error ? (
@@ -89,6 +97,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: "#0f0f0f" },
   container: { padding: 16, gap: 12 },
   heading: { fontSize: 16, fontWeight: "600", color: "#f5f5f5", marginBottom: 4 },
+  syncText: { fontSize: 11, color: "#737373" },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",

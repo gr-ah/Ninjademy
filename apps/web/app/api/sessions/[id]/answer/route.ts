@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import type { ApiResponse, Subject } from "@kol/types";
 import { authRequest } from "@/lib/api-auth";
+import { sendLevelUpPush } from "@/lib/push";
 import { getSession } from "@/lib/queries/sessions";
 import { getQuestion, getAnswerRecord, recordAnswer } from "@/lib/queries/answers";
 import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
@@ -140,6 +141,10 @@ export async function POST(
 
   if (levelError) {
     console.error("subject_levels upsert failed:", levelError.message);
+  }
+
+  if (leveledUp) {
+    after(() => sendLevelUpPush(userId, session.subject as Subject, newLevel));
   }
 
   return NextResponse.json<ApiResponse<AnswerResult>>({

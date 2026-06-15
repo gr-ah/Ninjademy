@@ -9,7 +9,7 @@ The PDF is the narrative source-of-record; this file tracks current completion s
 | Game session flow (web + mobile) | Full-stack | Aug 1 | ✅ Completed |
 | Parent dashboard v1 | Web | Aug 15 | ✅ Completed |
 | Mobile offline + push notifications | Mobile | Aug 22 | ✅ Completed |
-| Design system audit pass | Design | Aug 29 | ⬜ Pending |
+| Design system audit pass | Design | Aug 29 | 🟡 In progress |
 | Phase 1 QA + production launch | All | Sep 12 | ⬜ Pending |
 
 ## Evidence (completed)

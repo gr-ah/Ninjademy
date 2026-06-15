@@ -102,13 +102,13 @@ export function PrivacyControls({ childId, paused }: Props) {
         <div className="flex gap-2 justify-end">
           <button
             onClick={() => dialogRef.current?.close()}
-            className="px-3 py-1.5 rounded border border-neutral-700 text-xs text-neutral-400 hover:border-neutral-500 transition-colors"
+            className="px-3 py-1.5 rounded border border-neutral-700 text-xs text-neutral-400 hover:border-neutral-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Cancel
           </button>
           <button
             onClick={confirmReset}
-            className="px-3 py-1.5 rounded bg-red-500 text-white text-xs font-medium hover:bg-red-400 transition-colors"
+            className="px-3 py-1.5 rounded bg-red-500 text-white text-xs font-medium hover:bg-red-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Reset
           </button>

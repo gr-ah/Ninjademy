@@ -34,8 +34,9 @@ export function CreateChildForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-sm">
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-neutral-400">Name</label>
+        <label htmlFor="child-name" className="text-xs text-neutral-400">Name</label>
         <input
+          id="child-name"
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -45,8 +46,9 @@ export function CreateChildForm() {
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-neutral-400">Email</label>
+        <label htmlFor="child-email" className="text-xs text-neutral-400">Email</label>
         <input
+          id="child-email"
           type="email"
           required
           value={email}
@@ -57,8 +59,9 @@ export function CreateChildForm() {
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label className="text-xs text-neutral-400">Password</label>
+        <label htmlFor="child-password" className="text-xs text-neutral-400">Password</label>
         <input
+          id="child-password"
           type="password"
           required
           minLength={8}

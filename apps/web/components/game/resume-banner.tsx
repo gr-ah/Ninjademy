@@ -42,14 +42,14 @@ export function ResumeBanner({ sessions }: { sessions: OpenSession[] }) {
           <div className="flex gap-3">
             <Link
               href={`/play/${s.subject}`}
-              className="text-brand-400 hover:text-brand-300 transition-colors text-xs font-medium"
+              className="text-brand-400 hover:text-brand-300 transition-colors text-xs font-medium rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             >
               Continue
             </Link>
             <button
               disabled={pending.has(s.id)}
               onClick={() => abandon(s.id)}
-              className="text-neutral-500 hover:text-neutral-300 transition-colors text-xs disabled:opacity-50"
+              className="text-neutral-500 hover:text-neutral-300 transition-colors text-xs disabled:opacity-50 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             >
               Start Fresh
             </button>

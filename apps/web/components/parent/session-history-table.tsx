@@ -60,7 +60,7 @@ export function SessionHistoryTable({ sessions, page, hasMore, childId }: Props)
         {page > 1 && (
           <Link
             href={`?childId=${childId}&page=${page - 1}`}
-            className="hover:text-neutral-300 transition-colors"
+            className="hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             ← Prev
           </Link>
@@ -68,7 +68,7 @@ export function SessionHistoryTable({ sessions, page, hasMore, childId }: Props)
         {hasMore && (
           <Link
             href={`?childId=${childId}&page=${page + 1}`}
-            className="hover:text-neutral-300 transition-colors"
+            className="hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Next →
           </Link>

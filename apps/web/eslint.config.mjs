@@ -4,6 +4,7 @@ const require = createRequire(import.meta.url);
 const pluginNext = require("@next/eslint-plugin-next");
 const tsParser = require("@typescript-eslint/parser");
 const tsPlugin = require("@typescript-eslint/eslint-plugin");
+const jsxA11y = require("eslint-plugin-jsx-a11y");
 
 export default [
   {
@@ -21,6 +22,7 @@ export default [
     plugins: {
       "@next/next": pluginNext,
       "@typescript-eslint": tsPlugin,
+      "jsx-a11y": jsxA11y,
     },
     languageOptions: {
       parser: tsParser,
@@ -34,6 +36,7 @@ export default [
       ...pluginNext.configs.recommended.rules,
       ...pluginNext.configs["core-web-vitals"].rules,
       ...tsPlugin.configs.recommended.rules,
+      ...jsxA11y.flatConfigs.recommended.rules,
     },
   },
 ];

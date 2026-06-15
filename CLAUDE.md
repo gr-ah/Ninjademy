@@ -15,13 +15,6 @@ A kids' online learning game platform that gamifies education based on knowledge
 Primary goals:
 - speed
 - clarity
-- dense information hierarchy
-- keyboard-first UX
-
-Avoid:
-- generic SaaS aesthetics
-- oversized spacing
-- decorative UI patterns
 
 ## Commands
 
@@ -74,7 +67,6 @@ npm run build
 ### Web (`apps/web`)
 - **Next.js 15** with App Router — prefer server components
 - **TypeScript** — strict mode, always type API responses
-- **Tailwind CSS v4** — `brand.*` is green, `accent.*` is amber; never use default Tailwind blue
 - **Supabase** — Postgres + RLS + auth via `@supabase/ssr`
 - **Zustand v5** — ephemeral client state for active game sessions only
 
@@ -168,7 +160,6 @@ Branch naming: `feat/`, `fix/`, `chore/`, `docs/`
 ## Preferences
 
 - Prefer concise naming
-- Prefer dense layouts
 - Prefer composition over inheritance
 - Use comments sparingly — only on complex code where the logic is non-obvious
 
@@ -178,7 +169,6 @@ Branch naming: `feat/`, `fix/`, `chore/`, `docs/`
 - Never use placeholder lorem ipsum
 - Never introduce new dependencies without approval
 - Never refactor unrelated files
-- Never use centered hero layouts unless requested
 
 ## Success Criteria
 

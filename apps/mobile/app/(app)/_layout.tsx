@@ -2,6 +2,7 @@ import { useAuthStore } from "@/lib/store";
 import { Stack } from "expo-router";
 import { StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { color } from "@/lib/theme";
 
 export default function AppLayout() {
   const user = useAuthStore((s) => s.user);
@@ -20,8 +21,8 @@ export default function AppLayout() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#0f0f0f" },
-  headerWrap: { backgroundColor: "#0f0f0f", borderBottomWidth: 1, borderBottomColor: "#262626" },
+  root: { flex: 1, backgroundColor: color.bg },
+  headerWrap: { backgroundColor: color.bg, borderBottomWidth: 1, borderBottomColor: color.border },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -29,6 +30,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
   },
-  brand: { fontSize: 14, fontWeight: "600", color: "#4ade80" },
-  email: { fontSize: 12, color: "#737373" },
+  brand: { fontSize: 14, fontWeight: "600", color: color.brand },
+  email: { fontSize: 12, color: color.textMuted },
 });

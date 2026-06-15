@@ -1,6 +1,7 @@
 import { OAuthButton } from "@/components/auth/OAuthButton";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { color } from "@/lib/theme";
 
 export default function SignInScreen() {
   const [error, setError] = useState("");
@@ -23,15 +24,15 @@ export default function SignInScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0f0f0f",
+    backgroundColor: color.bg,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 24,
     gap: 32,
   },
   header: { alignItems: "center", gap: 8 },
-  title: { fontSize: 36, fontWeight: "700", color: "#4ade80" },
-  subtitle: { fontSize: 14, color: "#737373" },
+  title: { fontSize: 36, fontWeight: "700", color: color.brand },
+  subtitle: { fontSize: 14, color: color.textMuted },
   buttons: { width: "100%", gap: 12 },
-  error: { fontSize: 13, color: "#f87171", textAlign: "center" },
+  error: { fontSize: 13, color: color.error, textAlign: "center" },
 });

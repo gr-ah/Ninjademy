@@ -117,7 +117,7 @@ components:
 
 # KidsOnlineLearning — DESIGN.md
 
-A self-contained source of truth for the KidsOnlineLearning visual system. The YAML tokens above are normative; the prose below explains how to apply them. Web tokens live in `apps/web/app/globals.css` (`@theme`); mobile mirrors the same palette as hex (no shared theme file yet), so treat this document as the canonical reference for both.
+A self-contained source of truth for the KidsOnlineLearning visual system. The YAML tokens above are normative; the prose below explains how to apply them. Web tokens live in `apps/web/app/globals.css` (`@theme`); mobile reads the same palette from `apps/mobile/lib/theme.ts` (`color.*`), with the per-subject palette in `apps/mobile/lib/subject-config.ts`. Treat this document as the canonical reference for both.
 
 ## Overview
 

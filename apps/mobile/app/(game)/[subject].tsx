@@ -15,6 +15,7 @@ import {
 import { saveBatch, loadBatch, clearBatch, getQueue } from "@/lib/offline-queue";
 import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
+import { color } from "@/lib/theme";
 
 type Phase = "loading" | "question" | "feedback" | "summary";
 type ResultEntry = AnswerResult | { queued: true };
@@ -212,8 +213,8 @@ export default function GameScreen() {
         </View>
 
         {queuedCount > 0 && (
-          <View style={[styles.banner, { borderColor: "#404040" }]}>
-            <Text style={[styles.bannerTitle, { color: "#a3a3a3" }]}>
+          <View style={[styles.banner, { borderColor: color.borderStrong }]}>
+            <Text style={[styles.bannerTitle, { color: color.textSecondary }]}>
               {queuedCount} answer{queuedCount === 1 ? "" : "s"} pending sync — XP will
               update when you&apos;re back online.
             </Text>
@@ -221,8 +222,8 @@ export default function GameScreen() {
         )}
 
         {didLevelUp && (
-          <View style={[styles.banner, { borderColor: "#fbbf24", backgroundColor: "#fbbf2410" }]}>
-            <Text style={[styles.bannerTitle, { color: "#fbbf24" }]}>
+          <View style={[styles.banner, { borderColor: color.levelUp, backgroundColor: `${color.levelUp}10` }]}>
+            <Text style={[styles.bannerTitle, { color: color.levelUp }]}>
               Level up! You&apos;re now level {currentLevel} in {config.label}.
             </Text>
           </View>
@@ -230,7 +231,7 @@ export default function GameScreen() {
 
         <View style={styles.actionRow}>
           <Pressable onPress={handlePlayAgain} style={[styles.btn, { backgroundColor: config.color }]}>
-            <Text style={[styles.btnText, { color: "#0a0a0a" }]}>Play again</Text>
+            <Text style={[styles.btnText, { color: color.onBrand }]}>Play again</Text>
           </Pressable>
           <Pressable onPress={() => router.back()} style={styles.btnOutline}>
             <Text style={styles.btnOutlineText}>Dashboard</Text>
@@ -279,8 +280,8 @@ export default function GameScreen() {
       {/* Feedback banner */}
       {phase === "feedback" && lastResult && (
         isQueued(lastResult) ? (
-          <View style={[styles.banner, { borderColor: "#404040" }]}>
-            <Text style={[styles.bannerTitle, { color: "#a3a3a3" }]}>
+          <View style={[styles.banner, { borderColor: color.borderStrong }]}>
+            <Text style={[styles.bannerTitle, { color: color.textSecondary }]}>
               Saved — will sync when you&apos;re back online
             </Text>
           </View>
@@ -289,9 +290,9 @@ export default function GameScreen() {
             styles.banner,
             lastResult.correct
               ? { borderColor: config.color, backgroundColor: `${config.color}15` }
-              : { borderColor: "#f87171", backgroundColor: "#f8717115" },
+              : { borderColor: color.error, backgroundColor: `${color.error}15` },
           ]}>
-            <Text style={[styles.bannerTitle, { color: lastResult.correct ? config.color : "#f87171" }]}>
+            <Text style={[styles.bannerTitle, { color: lastResult.correct ? config.color : color.error }]}>
               {lastResult.correct ? "Correct!" : "Incorrect"}
               {lastResult.correct && lastResult.xpEarned > 0 ? `  +${lastResult.xpEarned} XP` : ""}
             </Text>
@@ -299,7 +300,7 @@ export default function GameScreen() {
               <Text style={styles.bannerExplanation}>{lastResult.explanation}</Text>
             ) : null}
             {lastResult.leveledUp && (
-              <Text style={[styles.bannerTitle, { color: "#fbbf24", marginTop: 4 }]}>
+              <Text style={[styles.bannerTitle, { color: color.levelUp, marginTop: 4 }]}>
                 Level up! Now level {lastResult.newLevel}.
               </Text>
             )}
@@ -319,14 +320,14 @@ export default function GameScreen() {
               (!selectedAnswer || submitting) && styles.btnDisabled,
             ]}
           >
-            <Text style={[styles.btnText, { color: "#0a0a0a" }]}>
+            <Text style={[styles.btnText, { color: color.onBrand }]}>
               {submitting ? "Checking…" : "Submit"}
             </Text>
           </Pressable>
         )}
         {phase === "feedback" && (
           <Pressable onPress={handleNext} style={[styles.btn, { backgroundColor: config.color }]}>
-            <Text style={[styles.btnText, { color: "#0a0a0a" }]}>
+            <Text style={[styles.btnText, { color: color.onBrand }]}>
               {currentIndex + 1 >= queue.length ? "See results" : "Next"}
             </Text>
           </Pressable>
@@ -349,18 +350,18 @@ function StatRow({ label, value, valueColor }: { label: string; value: string; v
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: "#0f0f0f" },
+  scroll: { flex: 1, backgroundColor: color.bg },
   container: { padding: 20, gap: 16, paddingBottom: 40 },
-  center: { flex: 1, backgroundColor: "#0f0f0f", alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
+  center: { flex: 1, backgroundColor: color.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
   subjectLabel: { fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
-  heading: { fontSize: 20, fontWeight: "700", color: "#f5f5f5" },
-  subText: { fontSize: 13, color: "#737373" },
-  prompt: { fontSize: 16, color: "#f5f5f5", lineHeight: 24 },
+  heading: { fontSize: 20, fontWeight: "700", color: color.text },
+  subText: { fontSize: 13, color: color.textMuted },
+  prompt: { fontSize: 16, color: color.text, lineHeight: 24 },
   progressRow: { flexDirection: "row", justifyContent: "space-between" },
-  progressText: { fontSize: 12, color: "#525252" },
-  progressTrack: { height: 4, backgroundColor: "#262626", borderRadius: 2 },
+  progressText: { fontSize: 12, color: color.textFaint },
+  progressTrack: { height: 4, backgroundColor: color.border, borderRadius: 2 },
   progressFill: { height: 4, borderRadius: 2 },
-  streakText: { fontSize: 11, color: "#525252" },
+  streakText: { fontSize: 11, color: color.textFaint },
   banner: {
     borderWidth: 1,
     borderRadius: 8,
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   bannerTitle: { fontSize: 14, fontWeight: "600" },
-  bannerExplanation: { fontSize: 12, color: "#a3a3a3" },
+  bannerExplanation: { fontSize: 12, color: color.textSecondary },
   actionRow: { flexDirection: "row", gap: 12, marginTop: 4 },
   btn: {
     paddingHorizontal: 20,
@@ -382,18 +383,18 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#404040",
+    borderColor: color.borderStrong,
   },
-  btnOutlineText: { fontSize: 14, color: "#737373" },
+  btnOutlineText: { fontSize: 14, color: color.textMuted },
   statsCard: {
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: color.border,
     borderRadius: 8,
     padding: 16,
     gap: 12,
   },
   statRow: { flexDirection: "row", justifyContent: "space-between" },
-  statLabel: { fontSize: 13, color: "#737373" },
-  statValue: { fontSize: 13, fontWeight: "500", color: "#f5f5f5" },
-  errorText: { fontSize: 13, color: "#f87171", textAlign: "center" },
+  statLabel: { fontSize: 13, color: color.textMuted },
+  statValue: { fontSize: 13, fontWeight: "500", color: color.text },
+  errorText: { fontSize: 13, color: color.error, textAlign: "center" },
 });

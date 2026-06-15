@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import type { Subject, SubjectLevel } from "@kol/types";
+import { color } from "@/lib/theme";
 
 export default function DashboardScreen() {
   const user = useAuthStore((s) => s.user);
@@ -62,7 +63,7 @@ export default function DashboardScreen() {
         </Text>
       )}
       {loading ? (
-        <ActivityIndicator color="#4ade80" style={{ marginTop: 32 }} />
+        <ActivityIndicator color={color.brand} style={{ marginTop: 32 }} />
       ) : error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
@@ -94,10 +95,10 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: "#0f0f0f" },
+  scroll: { flex: 1, backgroundColor: color.bg },
   container: { padding: 16, gap: 12 },
-  heading: { fontSize: 16, fontWeight: "600", color: "#f5f5f5", marginBottom: 4 },
-  syncText: { fontSize: 11, color: "#737373" },
+  heading: { fontSize: 16, fontWeight: "600", color: color.text, marginBottom: 4 },
+  syncText: { fontSize: 11, color: color.textMuted },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -105,9 +106,9 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "47%",
-    backgroundColor: "#0a0a0a",
+    backgroundColor: color.surface,
     borderWidth: 1,
-    borderColor: "#262626",
+    borderColor: color.border,
     borderRadius: 8,
     padding: 16,
     gap: 4,
@@ -117,18 +118,18 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1.5,
     textTransform: "uppercase",
-    color: "#737373",
+    color: color.textMuted,
   },
-  level: { fontSize: 24, fontWeight: "700", color: "#4ade80" },
-  xp: { fontSize: 12, color: "#737373" },
+  level: { fontSize: 24, fontWeight: "700", color: color.brand },
+  xp: { fontSize: 12, color: color.textMuted },
   errorWrap: { alignItems: "center", gap: 12, marginTop: 32 },
-  errorText: { fontSize: 13, color: "#f87171", textAlign: "center" },
+  errorText: { fontSize: 13, color: color.error, textAlign: "center" },
   retryBtn: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: "#404040",
+    borderColor: color.borderStrong,
   },
-  retryText: { fontSize: 13, color: "#f5f5f5" },
+  retryText: { fontSize: 13, color: color.text },
 });

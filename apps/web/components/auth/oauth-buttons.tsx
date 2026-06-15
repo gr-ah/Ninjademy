@@ -43,7 +43,7 @@ export function OAuthButtons() {
         Continue with Apple
       </button>
       {error && (
-        <p className="text-xs text-red-400 text-center">{error}</p>
+        <p className="text-xs text-error text-center">{error}</p>
       )}
     </div>
   );

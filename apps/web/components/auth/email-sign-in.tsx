@@ -67,7 +67,7 @@ export function EmailSignIn() {
         {status === "loading" ? "Sending…" : "Send link"}
       </button>
       {status === "error" && errorMessage && (
-        <p className="text-xs text-red-400">{errorMessage}</p>
+        <p className="text-xs text-error">{errorMessage}</p>
       )}
     </form>
   );

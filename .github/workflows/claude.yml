@@ -25,12 +25,6 @@ jobs:
       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
     runs-on: ubuntu-latest
     steps:
-      - name: Project Setup
-        run: |
-          echo "Setting up project environment..."
-          npm run setup
-          npm run setup:daemon
-
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
@@ -39,7 +33,7 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
 
-          custom_instructions: |
+          prompt: |
             The project is already setup with all dependencies installed.
             The server is running at localhost:3000, and you can make API calls to it.
             You can also read and write files in the repository as needed.

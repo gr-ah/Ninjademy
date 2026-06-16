@@ -47,7 +47,7 @@ export function SessionHistoryTable({ sessions, page, hasMore, childId }: Props)
                 <td className="py-2 text-right text-neutral-500">{formatDuration(s.durationSeconds)}</td>
                 <td className="py-2 text-right text-neutral-500">{s.questionCount}</td>
                 <td className="py-2 text-right">
-                  <span className={s.accuracy >= 0.7 ? "text-brand-400" : s.accuracy >= 0.5 ? "text-amber-400" : "text-red-400"}>
+                  <span className={s.accuracy >= 0.7 ? "text-brand-400" : s.accuracy >= 0.5 ? "text-accent" : "text-error"}>
                     {Math.round(s.accuracy * 100)}%
                   </span>
                 </td>

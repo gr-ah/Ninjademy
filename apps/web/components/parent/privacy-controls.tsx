@@ -62,14 +62,14 @@ export function PrivacyControls({ childId, paused }: Props) {
             disabled={pausePending}
             className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 ${
               paused
-                ? "bg-red-400/10 border border-red-400 text-red-400 hover:bg-red-400/20"
+                ? "bg-error/10 border border-error text-error hover:bg-error/20"
                 : "bg-brand-400/10 border border-brand-600 text-brand-400 hover:bg-brand-400/20"
             }`}
           >
             {pausePending ? "…" : paused ? "Paused" : "Active"}
           </button>
         </div>
-        {pauseError && <p className="text-xs text-red-400">{pauseError}</p>}
+        {pauseError && <p className="text-xs text-error">{pauseError}</p>}
       </div>
 
       {/* Subject resets */}
@@ -87,7 +87,7 @@ export function PrivacyControls({ childId, paused }: Props) {
             </button>
           ))}
         </div>
-        {resetError && <p className="text-xs text-red-400">{resetError}</p>}
+        {resetError && <p className="text-xs text-error">{resetError}</p>}
       </div>
 
       {/* Confirmation dialog */}
@@ -108,7 +108,7 @@ export function PrivacyControls({ childId, paused }: Props) {
           </button>
           <button
             onClick={confirmReset}
-            className="px-3 py-1.5 rounded bg-red-500 text-white text-xs font-medium hover:bg-red-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="px-3 py-1.5 rounded bg-error text-white text-xs font-medium hover:bg-error/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Reset
           </button>

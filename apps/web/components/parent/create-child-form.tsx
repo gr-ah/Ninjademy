@@ -72,7 +72,7 @@ export function CreateChildForm() {
           className="px-3 py-2 rounded-md bg-neutral-900 border border-neutral-700 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
         />
       </div>
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs text-error">{error}</p>}
       <button
         type="submit"
         disabled={loading}

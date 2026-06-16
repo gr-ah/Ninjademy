@@ -175,7 +175,7 @@ export function SessionPlayer({
 
       {/* Submit error */}
       {submitError && (
-        <p className="text-xs text-red-400">{submitError}</p>
+        <p className="text-xs text-error">{submitError}</p>
       )}
 
       {/* Feedback banner */}
@@ -184,7 +184,7 @@ export function SessionPlayer({
           className={`rounded-md border px-4 py-3 flex flex-col gap-1 ${
             lastResult.correct
               ? "bg-brand-400/10 border-brand-400 text-brand-400"
-              : "bg-red-400/10 border-red-400 text-red-400"
+              : "bg-error/10 border-error text-error"
           }`}
         >
           <span className="text-sm font-medium">
@@ -199,7 +199,7 @@ export function SessionPlayer({
             <p className="text-xs text-neutral-300">{lastResult.explanation}</p>
           )}
           {lastResult.leveledUp && (
-            <p className="text-xs font-semibold text-amber-400">
+            <p className="text-xs font-semibold text-accent">
               Level up! You&apos;re now level {lastResult.newLevel}.
             </p>
           )}
@@ -279,8 +279,8 @@ function Summary({
       </div>
 
       {leveledUp && (
-        <div className="rounded-md border border-amber-400 bg-amber-400/10 px-4 py-3">
-          <p className="text-sm font-semibold text-amber-400">
+        <div className="rounded-md border border-accent bg-accent/10 px-4 py-3">
+          <p className="text-sm font-semibold text-accent">
             Level up! You&apos;re now level {currentLevel} in {subject}.
           </p>
         </div>

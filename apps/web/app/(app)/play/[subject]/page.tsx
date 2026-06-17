@@ -67,7 +67,7 @@ export default async function PlayPage({
           <p className="text-sm text-neutral-400 mb-4">
             No questions available for this subject yet. Check back soon!
           </p>
-          <Link href="/dashboard" className="text-sm text-brand-400 hover:text-brand-300">
+          <Link href="/dashboard" className="text-sm text-brand-400 hover:text-brand-300 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
             ← Back to dashboard
           </Link>
         </div>

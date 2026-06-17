@@ -46,7 +46,7 @@ export default async function ParentDashboardPage({
         <p className="text-sm text-neutral-400">Add a child account to start monitoring their progress.</p>
         <Link
           href="/parent/children/new"
-          className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit"
+          className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           Add first child
         </Link>
@@ -103,7 +103,7 @@ export default async function ParentDashboardPage({
         </React.Suspense>
         <Link
           href="/parent/children/new"
-          className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors"
+          className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           + Add child
         </Link>

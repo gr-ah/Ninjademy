@@ -52,7 +52,7 @@ export default async function DashboardPage() {
             <Link
               key={subject}
               href={`/play/${subject}`}
-              className="rounded-md border border-neutral-800 p-4 flex flex-col gap-2 hover:border-brand-600 transition-colors"
+              className="rounded-md border border-neutral-800 p-4 flex flex-col gap-2 hover:border-brand-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             >
               <div className="flex items-start justify-between">
                 <span className="text-xs uppercase tracking-widest text-neutral-500">

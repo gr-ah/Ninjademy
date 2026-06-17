@@ -133,9 +133,9 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(data.consecutiveCorrect).toBe(0);
   });
 
-  it("3rd consecutive correct at current level triggers level up with 35 XP total", async () => {
+  it("5th consecutive correct at current level triggers level up with 35 XP total", async () => {
     vi.mocked(createClient).mockResolvedValue(
-      makeSupabase({ subjectLevel: { data: { xp: 100, level: 5, consecutive_correct: 2 } } }) as unknown as Awaited<ReturnType<typeof createClient>>
+      makeSupabase({ subjectLevel: { data: { xp: 100, level: 5, consecutive_correct: 4 } } }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();

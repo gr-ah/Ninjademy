@@ -8,7 +8,7 @@ import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-level
 
 const XP_PER_CORRECT = 10;
 const XP_LEVELUP_BONUS = 25;
-const CONSECUTIVE_TO_LEVEL = 3;
+const CONSECUTIVE_TO_LEVEL = 5;
 
 interface AnswerResult {
   correct: boolean;

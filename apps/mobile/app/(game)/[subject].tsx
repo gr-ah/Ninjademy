@@ -259,7 +259,7 @@ export default function GameScreen() {
         <View style={[styles.progressFill, { width: `${progressPct}%` as `${number}%`, backgroundColor: config.color }]} />
       </View>
       {visualStreak > 0 && (
-        <Text style={styles.streakText}>{visualStreak}/3 streak</Text>
+        <Text style={styles.streakText}>{visualStreak}/5 streak</Text>
       )}
 
       {/* Prompt */}

@@ -101,7 +101,7 @@ Two Supabase clients exist:
 
 ### Adaptive question engine
 - **Selection** (`lib/questions.ts`): `selectAdaptiveQuestions` fetches questions from a 20/60/20 band across `[level-1, level, level+1]`. Never selects `answer` or `explanation` — only `id, type, prompt, options` reach the client as `ClientQuestion`.
-- **Mastery** (`app/api/sessions/[id]/answer/route.ts`): 3 consecutive correct answers at the user's current level → `level += 1`, `consecutive_correct` resets to 0, +25 XP bonus. Any wrong answer resets the streak. `consecutive_correct` is stored in `subject_levels`.
+- **Mastery** (`app/api/sessions/[id]/answer/route.ts`): 5 consecutive correct answers at the user's current level → `level += 1`, `consecutive_correct` resets to 0, +25 XP bonus. Any wrong answer resets the streak. `consecutive_correct` is stored in `subject_levels`.
 - **Re-queue** (`lib/store/session-store.ts`): incorrect answers are spliced back into the client-side queue at `currentIndex + 3`. The server detects re-submissions via `answered_at` and returns the stored result with `xpEarned: 0`.
 
 ### Zustand session store

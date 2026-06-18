@@ -51,7 +51,7 @@ export interface SessionData {
   questions: ClientQuestion[];
   currentLevel: number;
   currentXp: number;
-  consecutiveCorrect: number;
+  firstAttemptsAnswered: number;
 }
 
 export interface AnswerResult {
@@ -61,7 +61,8 @@ export interface AnswerResult {
   newXp: number;
   newLevel: number;
   leveledUp: boolean;
-  consecutiveCorrect: number;
+  firstAttemptsAnswered: number;
+  levelComplete: boolean;
 }
 
 export async function createSession(subject: Subject): Promise<SessionData> {

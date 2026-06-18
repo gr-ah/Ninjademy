@@ -6,6 +6,7 @@ import { ResumeBanner } from "@/components/game/resume-banner";
 import { SUBJECTS, XP_PER_LEVEL, SUBJECT_CONFIG } from "@/lib/subject-config";
 import { getAllSubjectLevels } from "@/lib/queries/subject-levels";
 import { getOpenSessions } from "@/lib/queries/sessions";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
 
 export default async function DashboardPage() {
   const user = await getUser();
@@ -48,6 +49,8 @@ export default async function DashboardPage() {
           const xpProgress = xp % XP_PER_LEVEL;
           const config = SUBJECT_CONFIG[subject];
           const { Icon } = config;
+          const belt = getBeltForLevel(level);
+          const levelWithinBelt = getLevelWithinBelt(level);
           return (
             <Link
               key={subject}
@@ -62,7 +65,11 @@ export default async function DashboardPage() {
                   <Icon />
                 </span>
               </div>
-              <span className="text-2xl font-bold text-brand-400">Lv {level}</span>
+              <div>
+                <span className="text-xl font-bold text-brand-400">{belt.name}</span>
+                <span className="text-xs text-neutral-500 ml-2">Lv {levelWithinBelt}/{LEVELS_PER_BELT}</span>
+              </div>
+              <p className="text-xs text-neutral-600 leading-snug">{belt.description}</p>
               <div className="flex flex-col gap-1">
                 <div className="h-1 w-full rounded-full bg-neutral-800">
                   <div

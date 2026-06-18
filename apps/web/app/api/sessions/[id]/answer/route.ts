@@ -3,12 +3,12 @@ import type { ApiResponse, Subject } from "@ninjademy/types";
 import { authRequest } from "@/lib/api-auth";
 import { sendLevelUpPush } from "@/lib/push";
 import { getSession } from "@/lib/queries/sessions";
-import { getQuestion, getAnswerRecord, recordAnswer } from "@/lib/queries/answers";
+import { getQuestion, getAnswerRecord, recordAnswer, countAnsweredInSession, countCorrectInSession } from "@/lib/queries/answers";
 import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
+import { QUESTIONS_PER_LEVEL, PASS_THRESHOLD } from "@/lib/belts";
 
 const XP_PER_CORRECT = 10;
 const XP_LEVELUP_BONUS = 25;
-const CONSECUTIVE_TO_LEVEL = 5;
 
 interface AnswerResult {
   correct: boolean;
@@ -17,7 +17,8 @@ interface AnswerResult {
   newXp: number;
   newLevel: number;
   leveledUp: boolean;
-  consecutiveCorrect: number;
+  firstAttemptsAnswered: number;
+  levelComplete: boolean;
 }
 
 export async function POST(
@@ -78,6 +79,7 @@ export async function POST(
 
   // Replay guard — re-queued questions return the stored result with no XP
   if (existing?.answered_at) {
+    const firstAttemptsAnswered = await countAnsweredInSession(supabase, sessionId);
     return NextResponse.json<ApiResponse<AnswerResult>>({
       data: {
         correct: existing.correct ?? false,
@@ -86,7 +88,8 @@ export async function POST(
         newXp: subjectLevel?.xp ?? 0,
         newLevel: subjectLevel?.level ?? 1,
         leveledUp: false,
-        consecutiveCorrect: subjectLevel?.consecutive_correct ?? 0,
+        firstAttemptsAnswered,
+        levelComplete: firstAttemptsAnswered >= QUESTIONS_PER_LEVEL,
       },
       error: null,
     });
@@ -108,35 +111,28 @@ export async function POST(
 
   const currentXp = subjectLevel?.xp ?? 0;
   const currentLevel = subjectLevel?.level ?? 1;
-  const currentConsecutive = subjectLevel?.consecutive_correct ?? 0;
 
-  let xpEarned = 0;
-  let newXp = currentXp;
+  let xpEarned = correct ? XP_PER_CORRECT : 0;
+  let newXp = currentXp + xpEarned;
   let newLevel = currentLevel;
-  let newConsecutiveCorrect = currentConsecutive;
   let leveledUp = false;
 
-  if (correct) {
-    xpEarned = XP_PER_CORRECT;
-    newXp = currentXp + xpEarned;
+  // Check if all QUESTIONS_PER_LEVEL questions have now been answered for the first time
+  const firstAttemptsAnswered = await countAnsweredInSession(supabase, sessionId);
+  const levelComplete = firstAttemptsAnswered >= QUESTIONS_PER_LEVEL;
 
-    if (question.level === currentLevel) {
-      newConsecutiveCorrect = currentConsecutive + 1;
-
-      if (newConsecutiveCorrect >= CONSECUTIVE_TO_LEVEL) {
-        newLevel = currentLevel + 1;
-        newConsecutiveCorrect = 0;
-        xpEarned += XP_LEVELUP_BONUS;
-        newXp += XP_LEVELUP_BONUS;
-        leveledUp = true;
-      }
+  if (levelComplete) {
+    const correctCount = await countCorrectInSession(supabase, sessionId);
+    if (correctCount / QUESTIONS_PER_LEVEL >= PASS_THRESHOLD) {
+      newLevel = currentLevel + 1;
+      xpEarned += XP_LEVELUP_BONUS;
+      newXp += XP_LEVELUP_BONUS;
+      leveledUp = true;
     }
-  } else {
-    newConsecutiveCorrect = 0;
   }
 
   const { error: levelError } = await upsertSubjectLevel(
-    supabase, userId, session.subject as Subject, newLevel, newXp, newConsecutiveCorrect
+    supabase, userId, session.subject as Subject, newLevel, newXp
   );
 
   if (levelError) {
@@ -155,7 +151,8 @@ export async function POST(
       newXp,
       newLevel,
       leveledUp,
-      consecutiveCorrect: newConsecutiveCorrect,
+      firstAttemptsAnswered,
+      levelComplete,
     },
     error: null,
   });

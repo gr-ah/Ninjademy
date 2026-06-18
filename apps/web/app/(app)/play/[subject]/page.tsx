@@ -8,6 +8,7 @@ import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
+import { getBeltDifficulty } from "@/lib/belts";
 import {
   getOpenSession,
   getUnansweredSessionQuestions,
@@ -41,10 +42,10 @@ export default async function PlayPage({
 
   const currentLevel = subjectLevel?.level ?? 1;
   const currentXp = subjectLevel?.xp ?? 0;
-  const initialConsecutiveCorrect = subjectLevel?.consecutive_correct ?? 0;
 
   let sessionId: string;
   let questions: ClientQuestion[];
+  let initialFirstAttemptsAnswered = 0;
 
   if (openSession) {
     questions = await getUnansweredSessionQuestions(supabase, openSession.id);
@@ -54,11 +55,14 @@ export default async function PlayPage({
     if (!questions.length) {
       await closeSession(supabase, openSession.id);
       openSession.id = "";
+    } else {
+      initialFirstAttemptsAnswered = 20 - questions.length;
     }
   }
 
   if (!openSession?.id) {
-    questions = await selectAdaptiveQuestions(supabase, subject as Subject, currentLevel, 20);
+    const beltDifficulty = getBeltDifficulty(currentLevel);
+    questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, 20);
 
     if (!questions.length) {
       return (
@@ -81,6 +85,7 @@ export default async function PlayPage({
     }
 
     sessionId = session.id;
+    initialFirstAttemptsAnswered = 0;
     await insertSessionQuestions(supabase, sessionId, questions);
   }
 
@@ -91,7 +96,7 @@ export default async function PlayPage({
       questions={questions!}
       initialXp={currentXp}
       initialLevel={currentLevel}
-      initialConsecutiveCorrect={initialConsecutiveCorrect}
+      initialFirstAttemptsAnswered={initialFirstAttemptsAnswered}
     />
   );
 }

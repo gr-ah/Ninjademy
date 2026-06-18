@@ -35,7 +35,7 @@ const defaultProps = {
   questions,
   initialXp: 100,
   initialLevel: 5,
-  initialConsecutiveCorrect: 0,
+  initialFirstAttemptsAnswered: 0,
 };
 
 function mockAnswerResponse(overrides: Partial<{
@@ -43,9 +43,10 @@ function mockAnswerResponse(overrides: Partial<{
   xpEarned: number;
   explanation: string | null;
   leveledUp: boolean;
+  levelComplete: boolean;
   newXp: number;
   newLevel: number;
-  consecutiveCorrect: number;
+  firstAttemptsAnswered: number;
 }> = {}) {
   return {
     json: () => Promise.resolve({
@@ -54,9 +55,10 @@ function mockAnswerResponse(overrides: Partial<{
         xpEarned: 10,
         explanation: "Because math.",
         leveledUp: false,
+        levelComplete: false,
         newXp: 110,
         newLevel: 5,
-        consecutiveCorrect: 1,
+        firstAttemptsAnswered: 1,
         ...overrides,
       },
       error: null,
@@ -106,9 +108,9 @@ describe("SessionPlayer", () => {
     await screen.findByText("Incorrect");
   });
 
-  it("shows level-up notification when leveledUp is true", async () => {
+  it("shows level-up notification with belt name when leveledUp is true", async () => {
     vi.mocked(global.fetch).mockResolvedValueOnce(
-      mockAnswerResponse({ leveledUp: true, newLevel: 6, xpEarned: 35 }) as Response
+      mockAnswerResponse({ leveledUp: true, newLevel: 11, xpEarned: 35, levelComplete: true }) as Response
     );
     render(<SessionPlayer {...defaultProps} />);
 
@@ -117,7 +119,9 @@ describe("SessionPlayer", () => {
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
     await screen.findByText(/Level up!/);
-    expect(screen.getByText(/level 6/)).toBeInTheDocument();
+    // Level 11 = Yellow Belt, Level 1 — appears in both progress line and feedback banner
+    const yellowBeltEls = screen.getAllByText(/Yellow Belt/);
+    expect(yellowBeltEls.length).toBeGreaterThan(0);
   });
 
   it("Next button advances to the next question", async () => {

@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
 import { useSyncStore } from "@/lib/sync";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
 import { useMemo, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -83,7 +84,17 @@ export default function DashboardScreen() {
                 style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
               >
                 <Text style={styles.subjectLabel}>{config.label.toUpperCase()}</Text>
-                <Text style={[styles.level, { color: config.color }]}>{lvl ? `Lv ${lvl.level}` : "Lv 1"}</Text>
+                {(() => {
+                  const level = lvl?.level ?? 1;
+                  const belt = getBeltForLevel(level);
+                  const levelWithinBelt = getLevelWithinBelt(level);
+                  return (
+                    <>
+                      <Text style={[styles.beltName, { color: config.color }]}>{belt.name}</Text>
+                      <Text style={styles.levelText}>Lv {levelWithinBelt}/{LEVELS_PER_BELT}</Text>
+                    </>
+                  );
+                })()}
                 <Text style={styles.xp}>{lvl?.xp ?? 0} XP</Text>
               </Pressable>
             );
@@ -120,7 +131,8 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     color: color.textMuted,
   },
-  level: { fontSize: 24, fontWeight: "700", color: color.brand },
+  beltName: { fontSize: 15, fontWeight: "700" },
+  levelText: { fontSize: 11, color: color.textMuted },
   xp: { fontSize: 12, color: color.textMuted },
   errorWrap: { alignItems: "center", gap: 12, marginTop: 32 },
   errorText: { fontSize: 13, color: color.error, textAlign: "center" },

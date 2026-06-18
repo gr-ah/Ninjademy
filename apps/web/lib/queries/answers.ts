@@ -47,3 +47,27 @@ export async function recordAnswer(
     .eq("question_id", questionId);
   return { error };
 }
+
+export async function countAnsweredInSession(
+  supabase: DBClient,
+  sessionId: string
+): Promise<number> {
+  const { count } = await supabase
+    .from("session_questions")
+    .select("*", { count: "exact", head: true })
+    .eq("session_id", sessionId)
+    .not("answered_at", "is", null);
+  return count ?? 0;
+}
+
+export async function countCorrectInSession(
+  supabase: DBClient,
+  sessionId: string
+): Promise<number> {
+  const { count } = await supabase
+    .from("session_questions")
+    .select("*", { count: "exact", head: true })
+    .eq("session_id", sessionId)
+    .eq("correct", true);
+  return count ?? 0;
+}

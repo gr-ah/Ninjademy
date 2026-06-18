@@ -16,6 +16,7 @@ import { saveBatch, loadBatch, clearBatch, getQueue } from "@/lib/offline-queue"
 import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
 import { color } from "@/lib/theme";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
 
 type Phase = "loading" | "question" | "feedback" | "summary";
 type ResultEntry = AnswerResult | { queued: true };
@@ -51,7 +52,7 @@ export default function GameScreen() {
   const [lastResult, setLastResult] = useState<ResultEntry | null>(null);
   const [results, setResults] = useState<ResultEntry[]>([]);
   const [currentLevel, setCurrentLevel] = useState(1);
-  const [visualStreak, setVisualStreak] = useState(0);
+  const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(0);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const sessionIdRef = useRef<string>("");
 
@@ -65,13 +66,13 @@ export default function GameScreen() {
           questions: data.questions,
           currentLevel: data.currentLevel,
           currentXp: data.currentXp,
-          consecutiveCorrect: data.consecutiveCorrect,
+          firstAttemptsAnswered: data.firstAttemptsAnswered,
         });
         syncOfflineQueue();
         sessionIdRef.current = data.sessionId;
         initSession(data.sessionId, data.questions, data.currentXp);
         setCurrentLevel(data.currentLevel);
-        setVisualStreak(data.consecutiveCorrect);
+        setFirstAttemptsAnswered(data.firstAttemptsAnswered);
         setPhase("question");
       })
       .catch((err: Error) => {
@@ -89,7 +90,7 @@ export default function GameScreen() {
               sessionIdRef.current = batch.sessionId;
               initSession(batch.sessionId, remaining, batch.currentXp);
               setCurrentLevel(batch.currentLevel);
-              setVisualStreak(batch.consecutiveCorrect);
+              setFirstAttemptsAnswered(batch.firstAttemptsAnswered);
               setPhase("question");
               return;
             }
@@ -119,7 +120,7 @@ export default function GameScreen() {
       setLastResult(result);
       setResults((prev) => [...prev, result]);
       setCurrentLevel(result.newLevel);
-      setVisualStreak((!result.correct || result.leveledUp) ? 0 : visualStreak + 1);
+      setFirstAttemptsAnswered(result.firstAttemptsAnswered);
       setSubmittedQuestion(questionSnapshot);
       setPhase("feedback");
       if (result.correct) {
@@ -200,6 +201,8 @@ export default function GameScreen() {
     const correctCount = graded.filter((r) => r.correct).length;
     const totalXpEarned = graded.reduce((sum, r) => sum + r.xpEarned, 0);
     const didLevelUp = graded.some((r) => r.leveledUp);
+    const belt = getBeltForLevel(currentLevel);
+    const levelWithinBelt = getLevelWithinBelt(currentLevel);
     return (
       <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
         <Text style={[styles.subjectLabel, { color: config.color }]}>{config.label}</Text>
@@ -209,7 +212,7 @@ export default function GameScreen() {
         <View style={styles.statsCard}>
           <StatRow label="Score" value={`${correctCount} / ${graded.length}`} />
           <StatRow label="XP earned" value={`+${totalXpEarned} XP`} valueColor={config.color} />
-          <StatRow label="Current level" value={`Lv ${currentLevel}`} />
+          <StatRow label="Belt rank" value={`${belt.name}, Lv ${levelWithinBelt}/${LEVELS_PER_BELT}`} />
         </View>
 
         {queuedCount > 0 && (
@@ -224,7 +227,7 @@ export default function GameScreen() {
         {didLevelUp && (
           <View style={[styles.banner, { borderColor: color.levelUp, backgroundColor: `${color.levelUp}10` }]}>
             <Text style={[styles.bannerTitle, { color: color.levelUp }]}>
-              Level up! You&apos;re now level {currentLevel} in {config.label}.
+              Level up! You&apos;re now {belt.name}, Level {levelWithinBelt}/{LEVELS_PER_BELT} in {config.label}.
             </Text>
           </View>
         )}
@@ -245,6 +248,8 @@ export default function GameScreen() {
 
   const displayQuestion = phase === "feedback" ? submittedQuestion ?? question : question;
   const progressPct = queue.length > 0 ? (currentIndex / queue.length) * 100 : 0;
+  const belt = getBeltForLevel(currentLevel);
+  const levelWithinBelt = getLevelWithinBelt(currentLevel);
 
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
@@ -258,9 +263,9 @@ export default function GameScreen() {
       <View style={styles.progressTrack}>
         <View style={[styles.progressFill, { width: `${progressPct}%` as `${number}%`, backgroundColor: config.color }]} />
       </View>
-      {visualStreak > 0 && (
-        <Text style={styles.streakText}>{visualStreak}/5 streak</Text>
-      )}
+      <Text style={styles.beltText}>
+        {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{QUESTIONS_PER_LEVEL} answered
+      </Text>
 
       {/* Prompt */}
       <Text style={styles.prompt}>{displayQuestion.prompt}</Text>
@@ -301,7 +306,7 @@ export default function GameScreen() {
             ) : null}
             {lastResult.leveledUp && (
               <Text style={[styles.bannerTitle, { color: color.levelUp, marginTop: 4 }]}>
-                Level up! Now level {lastResult.newLevel}.
+                Level up! Now {getBeltForLevel(lastResult.newLevel).name}, Lv {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
               </Text>
             )}
           </View>
@@ -361,7 +366,7 @@ const styles = StyleSheet.create({
   progressText: { fontSize: 12, color: color.textFaint },
   progressTrack: { height: 4, backgroundColor: color.border, borderRadius: 2 },
   progressFill: { height: 4, borderRadius: 2 },
-  streakText: { fontSize: 11, color: color.textFaint },
+  beltText: { fontSize: 11, color: color.textFaint },
   banner: {
     borderWidth: 1,
     borderRadius: 8,

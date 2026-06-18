@@ -42,7 +42,7 @@ describe("error mapping", () => {
   });
 
   it("returns data on success", async () => {
-    const data = { sessionId: "s1", questions: [], currentLevel: 1, currentXp: 0, consecutiveCorrect: 0 };
+    const data = { sessionId: "s1", questions: [], currentLevel: 1, currentXp: 0, firstAttemptsAnswered: 0 };
     fetchMock.mockResolvedValue(jsonResponse({ data, error: null }));
     await expect(createSession("math")).resolves.toEqual(data);
   });

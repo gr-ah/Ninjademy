@@ -8,6 +8,7 @@ import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
 export type { ClientQuestion } from "@/lib/questions";
 
 interface AnswerResult {
@@ -17,7 +18,8 @@ interface AnswerResult {
   newXp: number;
   newLevel: number;
   leveledUp: boolean;
-  consecutiveCorrect: number;
+  firstAttemptsAnswered: number;
+  levelComplete: boolean;
 }
 
 type Phase = "question" | "feedback" | "summary";
@@ -28,7 +30,7 @@ interface SessionPlayerProps {
   questions: ClientQuestion[];
   initialXp: number;
   initialLevel: number;
-  initialConsecutiveCorrect: number;
+  initialFirstAttemptsAnswered: number;
 }
 
 export function SessionPlayer({
@@ -37,9 +39,8 @@ export function SessionPlayer({
   questions,
   initialXp,
   initialLevel,
-  initialConsecutiveCorrect,
+  initialFirstAttemptsAnswered,
 }: SessionPlayerProps) {
-  // Fix 6: side effect belongs in useEffect, not the render body
   useEffect(() => {
     useSessionStore.getState().initSession(sessionId, questions, initialXp);
   }, [sessionId]); // intentionally omit questions/initialXp — init runs once per session
@@ -62,7 +63,7 @@ export function SessionPlayer({
   const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [currentLevel, setCurrentLevel] = useState(initialLevel);
-  const [visualStreak, setVisualStreak] = useState(initialConsecutiveCorrect);
+  const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(initialFirstAttemptsAnswered);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
 
   const question = queue[currentIndex];
@@ -93,7 +94,7 @@ export function SessionPlayer({
       setLastResult(result);
       setResults((prev) => [...prev, result]);
       setCurrentLevel(result.newLevel);
-      setVisualStreak((prev) => (!result.correct || result.leveledUp ? 0 : prev + 1));
+      setFirstAttemptsAnswered(result.firstAttemptsAnswered);
       setSubmittedQuestion(questionSnapshot);
       setPhase("feedback");
     } catch {
@@ -139,6 +140,9 @@ export function SessionPlayer({
     );
   }
 
+  const belt = getBeltForLevel(currentLevel);
+  const levelWithinBelt = getLevelWithinBelt(currentLevel);
+
   return (
     <div className="max-w-xl flex flex-col gap-6">
       {/* Progress */}
@@ -161,9 +165,7 @@ export function SessionPlayer({
           />
         </div>
         <div className="text-xs text-neutral-600">
-          {visualStreak > 0 && (
-            <span>{visualStreak}/3 streak</span>
-          )}
+          {belt.name} · Level {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{QUESTIONS_PER_LEVEL} answered
         </div>
       </div>
 
@@ -208,7 +210,7 @@ export function SessionPlayer({
           )}
           {lastResult.leveledUp && (
             <p className="text-xs font-semibold text-accent">
-              Level up! You&apos;re now level {lastResult.newLevel}.
+              Level up! You&apos;re now {getBeltForLevel(lastResult.newLevel).name}, Level {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
             </p>
           )}
         </div>
@@ -260,6 +262,9 @@ function Summary({
   currentLevel: number;
   leveledUp: boolean;
 }) {
+  const belt = getBeltForLevel(currentLevel);
+  const levelWithinBelt = getLevelWithinBelt(currentLevel);
+
   return (
     <div className="max-w-xl flex flex-col gap-6">
       <div>
@@ -281,15 +286,15 @@ function Summary({
           <span className="text-brand-400 font-medium">+{xpEarned} XP</span>
         </div>
         <div className="flex justify-between text-sm">
-          <span className="text-neutral-400">Current level</span>
-          <span className="text-neutral-100 font-medium">Lv {currentLevel}</span>
+          <span className="text-neutral-400">Belt rank</span>
+          <span className="text-neutral-100 font-medium">{belt.name}, Level {levelWithinBelt}/{LEVELS_PER_BELT}</span>
         </div>
       </div>
 
       {leveledUp && (
         <div className="rounded-md border border-accent bg-accent/10 px-4 py-3">
           <p className="text-sm font-semibold text-accent">
-            Level up! You&apos;re now level {currentLevel} in {subject}.
+            Level up! You&apos;re now {belt.name}, Level {levelWithinBelt}/{LEVELS_PER_BELT} in {subject}.
           </p>
         </div>
       )}

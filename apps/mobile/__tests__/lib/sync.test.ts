@@ -20,7 +20,7 @@ const submitMock = vi.mocked(submitAnswer);
 
 const ok = {
   correct: true, explanation: null, xpEarned: 10, newXp: 10,
-  newLevel: 1, leveledUp: false, consecutiveCorrect: 1,
+  newLevel: 1, leveledUp: false, firstAttemptsAnswered: 1, levelComplete: false,
 };
 
 beforeEach(() => {

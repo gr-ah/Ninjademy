@@ -1,19 +1,25 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+// Without generated Supabase DB types, any is required to accept all client variants
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DBClient = SupabaseClient<any, any>;
+
+type ChildRow = { id: string; email: string | null; name: string | null; paused: boolean | null; created_at: string };
+
 export async function getChildren(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   parentId: string
-) {
+): Promise<ChildRow[]> {
   const { data } = await supabase
     .from("users")
     .select("id, email, name, paused, created_at")
     .eq("parent_id", parentId)
     .order("created_at", { ascending: true });
-  return data ?? [];
+  return (data ?? []) as ChildRow[];
 }
 
 export async function verifyChildOwnership(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   childId: string,
   parentId: string
 ): Promise<boolean> {
@@ -27,7 +33,7 @@ export async function verifyChildOwnership(
 }
 
 export async function setChildPaused(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   childId: string,
   parentId: string,
   paused: boolean

@@ -48,7 +48,7 @@ function mockAnswerResponse(overrides: Partial<{
   consecutiveCorrect: number;
 }> = {}) {
   return {
-    json: async () => ({
+    json: () => Promise.resolve({
       data: {
         correct: true,
         xpEarned: 10,
@@ -65,7 +65,7 @@ function mockAnswerResponse(overrides: Partial<{
 }
 
 function mockEndResponse() {
-  return { json: async () => ({ data: null, error: null }) };
+  return { json: () => Promise.resolve({ data: null, error: null }) };
 }
 
 beforeEach(() => {

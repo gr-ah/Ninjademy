@@ -4,9 +4,13 @@ import { getUser } from "./auth";
 import { createClient } from "./supabase";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+// Without generated Supabase DB types, any is required to accept all client variants
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DBClient = SupabaseClient<any, any>;
+
 interface AuthedRequest {
   userId: string;
-  supabase: SupabaseClient;
+  supabase: DBClient;
 }
 
 /**
@@ -28,8 +32,8 @@ export async function authRequest(req: Request): Promise<AuthedRequest | null> {
     if (error || !user) return null;
     // Build a user-scoped client that passes the JWT to Supabase (RLS applies)
     const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      process.env["NEXT_PUBLIC_SUPABASE_URL"]!,
+      process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]!,
       { global: { headers: { Authorization: `Bearer ${token}` } } }
     );
     return { userId: user.id, supabase };

@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Subject, QuestionType } from "@kol/types";
 
+// Without generated Supabase DB types, any is required to accept all client variants
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DBClient = SupabaseClient<any, any>;
+
 export type ClientQuestion = {
   id: string;
   type: QuestionType;
@@ -32,7 +36,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export async function selectAdaptiveQuestions(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   subject: Subject,
   currentLevel: number,
   count: number = 20

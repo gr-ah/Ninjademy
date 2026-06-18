@@ -5,7 +5,7 @@ import * as path from "path";
 export const AUTH_STATE_FILE = path.join(__dirname, "../playwright/.auth/user.json");
 export const AUTH_STATE_FILE_MOBILE = path.join(__dirname, "../playwright/.auth/user-mobile.json");
 
-const TEST_PASSWORD = process.env.TEST_USER_PASSWORD ?? "E2e-Test_Local#1!";
+const TEST_PASSWORD = process.env["TEST_USER_PASSWORD"] ?? "E2e-Test_Local#1!";
 
 async function signInAndSave(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -41,7 +41,7 @@ async function signInAndSave(
   }
 
   const session = signInData.session;
-  const projectRef = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname.split(".")[0];
+  const projectRef = new URL(process.env["NEXT_PUBLIC_SUPABASE_URL"]!).hostname.split(".")[0];
   // @supabase/ssr browser storage format: "base64-<base64(JSON.stringify(session))>"
   const cookieValue = "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url");
 
@@ -75,22 +75,22 @@ export default async function globalSetup() {
     }
   }
 
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  if (!process.env["SUPABASE_SERVICE_ROLE_KEY"]) return;
 
   // Realtime is never used here (auth-only). Pass ws transport so the Supabase
   // constructor doesn't throw on Node < 22 which lacks native WebSocket.
   const { createClient } = await import("@supabase/supabase-js");
   const ws = await import("ws");
   const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    process.env["NEXT_PUBLIC_SUPABASE_URL"]!,
+    process.env["SUPABASE_SERVICE_ROLE_KEY"]!,
     { realtime: { transport: ws.default as unknown as typeof WebSocket } }
   );
 
-  if (process.env.TEST_USER_EMAIL) {
-    await signInAndSave(supabase, process.env.TEST_USER_EMAIL, AUTH_STATE_FILE);
+  if (process.env["TEST_USER_EMAIL"]) {
+    await signInAndSave(supabase, process.env["TEST_USER_EMAIL"], AUTH_STATE_FILE);
   }
-  if (process.env.TEST_USER_EMAIL_MOBILE) {
-    await signInAndSave(supabase, process.env.TEST_USER_EMAIL_MOBILE, AUTH_STATE_FILE_MOBILE);
+  if (process.env["TEST_USER_EMAIL_MOBILE"]) {
+    await signInAndSave(supabase, process.env["TEST_USER_EMAIL_MOBILE"], AUTH_STATE_FILE_MOBILE);
   }
 }

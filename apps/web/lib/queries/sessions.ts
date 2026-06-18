@@ -2,11 +2,19 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Subject } from "@kol/types";
 import type { ClientQuestion } from "@/lib/questions";
 
+// Without generated Supabase DB types, any is required to accept all client variants
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DBClient = SupabaseClient<any, any>;
+
+type OpenSessionRow = { id: string };
+type OpenSessionsRow = { id: string; subject: Subject; started_at: string };
+type SessionRow = { subject: string; user_id: string; ended_at: string | null };
+
 export async function getOpenSession(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   userId: string,
   subject: Subject
-) {
+): Promise<OpenSessionRow | null> {
   const { data } = await supabase
     .from("game_sessions")
     .select("id")
@@ -16,49 +24,49 @@ export async function getOpenSession(
     .order("started_at", { ascending: false })
     .limit(1)
     .single();
-  return data;
+  return data as OpenSessionRow | null;
 }
 
 export async function getOpenSessions(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   userId: string
-) {
+): Promise<OpenSessionsRow[]> {
   const { data } = await supabase
     .from("game_sessions")
     .select("id, subject, started_at")
     .eq("user_id", userId)
     .is("ended_at", null)
     .order("started_at", { ascending: false });
-  return data ?? [];
+  return (data ?? []) as OpenSessionsRow[];
 }
 
 export async function getSession(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   sessionId: string
-) {
+): Promise<SessionRow | null> {
   const { data } = await supabase
     .from("game_sessions")
     .select("subject, user_id, ended_at")
     .eq("id", sessionId)
     .single();
-  return data;
+  return data as SessionRow | null;
 }
 
 export async function createSession(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   userId: string,
   subject: Subject
-) {
+): Promise<{ id: string } | null> {
   const { data } = await supabase
     .from("game_sessions")
     .insert({ user_id: userId, subject })
     .select("id")
     .single();
-  return data;
+  return data as { id: string } | null;
 }
 
 export async function closeSession(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   sessionId: string
 ) {
   await supabase
@@ -69,7 +77,7 @@ export async function closeSession(
 }
 
 export async function getUnansweredSessionQuestions(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   sessionId: string
 ): Promise<ClientQuestion[]> {
   const { data: rows } = await supabase
@@ -84,7 +92,7 @@ export async function getUnansweredSessionQuestions(
 }
 
 export async function insertSessionQuestions(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   sessionId: string,
   questions: ClientQuestion[]
 ) {

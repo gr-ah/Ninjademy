@@ -21,6 +21,15 @@ interface SessionResponse {
 }
 
 export async function POST(req: Request) {
+  const auth = await authRequest(req);
+  if (!auth) {
+    return NextResponse.json<ApiResponse<null>>(
+      { data: null, error: "Unauthorized" },
+      { status: 401 }
+    );
+  }
+  const { userId, supabase } = auth;
+
   let body: { subject?: string };
   try {
     body = await req.json() as { subject?: string };
@@ -38,15 +47,6 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
-
-  const auth = await authRequest(req);
-  if (!auth) {
-    return NextResponse.json<ApiResponse<null>>(
-      { data: null, error: "Unauthorized" },
-      { status: 401 }
-    );
-  }
-  const { userId, supabase } = auth;
 
   const [subjectLevel, openSession] = await Promise.all([
     getSubjectLevel(supabase, userId, subject as Subject),

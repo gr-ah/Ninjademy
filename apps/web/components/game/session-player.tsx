@@ -147,7 +147,14 @@ export function SessionPlayer({
           <span>Question {currentIndex + 1} of {queue.length}</span>
           <span>{sessionXP} XP</span>
         </div>
-        <div className="h-1.5 w-full rounded-full bg-neutral-800">
+        <div
+          role="progressbar"
+          aria-valuenow={progressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Question progress"
+          className="h-1.5 w-full rounded-full bg-neutral-800"
+        >
           <div
             className="h-1.5 rounded-full bg-brand-400 transition-all"
             style={{ width: `${progressPct}%` }}
@@ -175,12 +182,13 @@ export function SessionPlayer({
 
       {/* Submit error */}
       {submitError && (
-        <p className="text-xs text-error">{submitError}</p>
+        <p role="alert" className="text-xs text-error">{submitError}</p>
       )}
 
       {/* Feedback banner */}
       {phase === "feedback" && lastResult && (
         <div
+          role="alert"
           className={`rounded-md border px-4 py-3 flex flex-col gap-1 ${
             lastResult.correct
               ? "bg-brand-400/10 border-brand-400 text-brand-400"
@@ -289,13 +297,13 @@ function Summary({
       <div className="flex gap-3">
         <Link
           href={`/play/${subject}`}
-          className="px-5 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors"
+          className="px-5 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           Play again
         </Link>
         <Link
           href="/dashboard"
-          className="px-5 py-2.5 rounded-md border border-neutral-700 text-neutral-400 text-sm hover:border-neutral-600 hover:text-neutral-300 transition-colors"
+          className="px-5 py-2.5 rounded-md border border-neutral-700 text-neutral-400 text-sm hover:border-neutral-600 hover:text-neutral-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           Dashboard
         </Link>

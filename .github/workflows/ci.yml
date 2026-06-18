@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
 # Cancel superseded runs for the same ref (e.g. new push to a PR branch)
 concurrency:
   group: ci-${{ github.ref }}

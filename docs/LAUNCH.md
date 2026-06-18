@@ -1,6 +1,6 @@
 # Phase 1 — Launch Checklist
 
-Production go-live checklist for the final Phase 1 milestone (`Ninjademy_ProjectPlan.pdf` §3.3, "Phase 1 QA + production launch"). Tracks the work between a green QA baseline and a live web + mobile release.
+Production go-live checklist for the final Phase 1 milestone (`docs/Ninjademy_ProjectPlan.pdf` §3.3, "Phase 1 QA + production launch"). Tracks the work between a green QA baseline and a live web + mobile release.
 
 Legend: ✅ done · 🟡 in progress · ⬜ pending · 👤 needs human (accounts/credentials/decision)
 
@@ -56,4 +56,4 @@ Optional debt carried from the design-audit milestone (decide if in-scope for la
 - ⬜ Quality gate green on the release commit
 - ⬜ Web prod smoke-test passed
 - ⬜ Mobile release build push + deep link verified
-- ⬜ Sign-off recorded; flip `PHASE1_STATUS.md` "Phase 1 QA + production launch" → ✅
+- ⬜ Sign-off recorded; flip `docs/PHASE1_STATUS.md` "Phase 1 QA + production launch" → ✅

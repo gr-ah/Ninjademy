@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Plan
 
-Full roadmap: `Ninjademy_ProjectPlan.pdf` (repo root). Read it with `pdftotext Ninjademy_ProjectPlan.pdf -` when planning features or checking phase scope.
+Full roadmap: `docs/Ninjademy_ProjectPlan.pdf`. Read it with `pdftotext docs/Ninjademy_ProjectPlan.pdf -` when planning features or checking phase scope.
 
 Three phases: Phase 1 — Core Platform (web + mobile), Phase 2 — Roblox Integration, Phase 3 — Virtual Merchandise.
 

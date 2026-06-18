@@ -8,6 +8,13 @@ Full roadmap: `docs/Ninjademy_ProjectPlan.pdf`. Read it with `pdftotext docs/Nin
 
 Three phases: Phase 1 — Core Platform (web + mobile), Phase 2 — Roblox Integration, Phase 3 — Virtual Merchandise.
 
+Phase milestone tracking and narrative detail:
+- `docs/PHASE1_STATUS.md`
+- `docs/PHASE2_STATUS.md`
+- `docs/PHASE3_STATUS.md`
+
+Launch checklist: `docs/LAUNCH.md`
+
 ## Project Overview
 
 A kids' online learning game platform that gamifies education based on knowledge level. Users progress through levels as they demonstrate mastery of educational content across five subjects: `math`, `reading`, `science`, `writing`, `coding`.

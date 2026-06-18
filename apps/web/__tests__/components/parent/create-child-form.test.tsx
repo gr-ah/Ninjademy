@@ -1,7 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach } from "vitest";
-import React from "react";
 import { CreateChildForm } from "@/components/parent/create-child-form";
 
 const { mockPush, mockCreateChildAccount } = vi.hoisted(() => ({
@@ -54,7 +53,7 @@ describe("CreateChildForm", () => {
     await userEvent.type(screen.getByLabelText("Password"), "securepass1");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
-    await React.act(async () => { resolve({ error: null }); });
+    resolve({ error: null });
   });
 
   it("shows an error message returned by the action", async () => {
@@ -89,6 +88,6 @@ describe("CreateChildForm", () => {
     expect(screen.getByLabelText("Name")).toBeDisabled();
     expect(screen.getByLabelText("Email")).toBeDisabled();
     expect(screen.getByLabelText("Password")).toBeDisabled();
-    await React.act(async () => { resolve({ error: null }); });
+    resolve({ error: null });
   });
 });

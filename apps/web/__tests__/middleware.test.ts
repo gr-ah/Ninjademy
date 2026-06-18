@@ -18,7 +18,7 @@ type SSROpts = { cookies: { setAll: (c: CookieEntry[]) => void } };
 
 function mockGetUser(user: object | null) {
   vi.mocked(createServerClient).mockImplementation(() => ({
-    auth: { getUser: async () => ({ data: { user }, error: null }) },
+    auth: { getUser: () => Promise.resolve({ data: { user }, error: null }) },
   }) as unknown as ReturnType<typeof createServerClient>);
 }
 
@@ -84,7 +84,7 @@ describe("authenticated user", () => {
 
 it("treats getUser() network errors as unauthenticated", async () => {
   vi.mocked(createServerClient).mockImplementation(() => ({
-    auth: { getUser: async () => { throw new Error("fetch failed"); } },
+    auth: { getUser: () => { throw new Error("fetch failed"); } },
   }) as unknown as ReturnType<typeof createServerClient>);
 
   const res = await middleware(req("/dashboard"));
@@ -97,11 +97,11 @@ it("treats getUser() network errors as unauthenticated", async () => {
 it("forwards cookies refreshed during getUser() onto the redirect response", async () => {
   vi.mocked(createServerClient).mockImplementation((_u, _k, opts: unknown) => ({
     auth: {
-      getUser: async () => {
+      getUser: () => {
         (opts as SSROpts).cookies.setAll([
           { name: "sb-refresh", value: "new-token", options: { httpOnly: true } },
         ]);
-        return { data: { user: null }, error: null };
+        return Promise.resolve({ data: { user: null }, error: null });
       },
     },
   }) as unknown as ReturnType<typeof createServerClient>);

@@ -30,6 +30,8 @@ export default [
         ecmaVersion: "latest",
         sourceType: "module",
         ecmaFeatures: { jsx: true },
+        project: true,
+        tsconfigRootDir: import.meta.dirname,
       },
     },
     rules: {
@@ -37,6 +39,30 @@ export default [
       ...pluginNext.configs["core-web-vitals"].rules,
       ...tsPlugin.configs.recommended.rules,
       ...jsxA11y.flatConfigs.recommended.rules,
+      // Type-aware promise rules — catch unawaited async calls and misused promises
+      "@typescript-eslint/no-floating-promises": "error",
+      // Allow async functions as JSX event handlers (onClick, onSubmit, etc.) — valid React pattern
+      "@typescript-eslint/no-misused-promises": ["error", { "checksVoidReturn": { "attributes": false } }],
+      "@typescript-eslint/await-thenable": "error",
+      "@typescript-eslint/require-await": "error",
+      // Close the any escape hatch
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unsafe-assignment": "error",
+      "@typescript-eslint/no-unsafe-member-access": "error",
+      "@typescript-eslint/no-unsafe-call": "error",
+      "@typescript-eslint/no-unsafe-return": "error",
+      "@typescript-eslint/no-unsafe-argument": "error",
+    },
+  },
+  // Test files: relax no-unsafe-* since mocks and expect matchers are inherently any-typed
+  {
+    files: ["__tests__/**/*.{ts,tsx}", "e2e/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-call": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+      "@typescript-eslint/no-unsafe-argument": "off",
     },
   },
 ];

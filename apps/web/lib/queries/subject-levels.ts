@@ -1,33 +1,40 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Subject } from "@kol/types";
 
+// Without generated Supabase DB types, any is required to accept all client variants
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DBClient = SupabaseClient<any, any>;
+
+type SubjectLevelData = { level: number; xp: number; consecutive_correct: number };
+type SubjectLevelRow = { subject: string; level: number; xp: number };
+
 export async function getSubjectLevel(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   userId: string,
   subject: Subject
-) {
+): Promise<SubjectLevelData | null> {
   const { data } = await supabase
     .from("subject_levels")
     .select("level, xp, consecutive_correct")
     .eq("user_id", userId)
     .eq("subject", subject)
     .single();
-  return data;
+  return data as SubjectLevelData | null;
 }
 
 export async function getAllSubjectLevels(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   userId: string
-) {
+): Promise<SubjectLevelRow[]> {
   const { data } = await supabase
     .from("subject_levels")
     .select("subject, level, xp")
     .eq("user_id", userId);
-  return data ?? [];
+  return (data ?? []) as SubjectLevelRow[];
 }
 
 export async function upsertSubjectLevel(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   userId: string,
   subject: Subject,
   level: number,
@@ -44,7 +51,7 @@ export async function upsertSubjectLevel(
 }
 
 export async function resetSubjectLevel(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   userId: string,
   subject: Subject
 ) {

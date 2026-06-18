@@ -8,7 +8,7 @@ loadEnv({ path: ".env.local" });
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
-  retries: process.env.CI ? 2 : 1,
+  retries: process.env["CI"] ? 2 : 1,
   reporter: "html",
   globalSetup: "./e2e/global-setup.ts",
   // Generous timeout: first run compiles all Next.js routes in dev mode which
@@ -33,6 +33,6 @@ export default defineConfig({
   webServer: {
     command: "npm run dev",
     port: 3000,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: !process.env["CI"],
   },
 });

@@ -23,11 +23,11 @@ export default async function DashboardPage() {
   const openIds = openSessions.map((s) => s.id);
   let resumableSessions = openSessions;
   if (openIds.length) {
-    const { data: answeredRows } = await supabase
+    const { data: answeredRows } = (await supabase
       .from("session_questions")
       .select("session_id")
       .in("session_id", openIds)
-      .not("answered_at", "is", null);
+      .not("answered_at", "is", null)) as { data: { session_id: string }[] | null };
     if (answeredRows !== null) {
       const answeredSessionIds = new Set(answeredRows.map((r) => r.session_id));
       resumableSessions = resumableSessions.filter((s) => answeredSessionIds.has(s.id));

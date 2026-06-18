@@ -25,17 +25,18 @@ export default async function ParentDashboardPage({
 
   const supabase = await createClient();
 
-  const { data: childRows } = await supabase
+  type ChildRow = { id: string; email: string | null; name: string | null; paused: boolean | null; created_at: string };
+  const { data: childRows } = (await supabase
     .from("users")
     .select("id, email, name, paused, created_at")
     .eq("parent_id", user.id)
-    .order("created_at", { ascending: true });
+    .order("created_at", { ascending: true })) as { data: ChildRow[] | null };
 
   const children: ChildProfile[] = (childRows ?? []).map((c) => ({
     id: c.id,
-    email: c.email,
-    name: c.name,
-    paused: c.paused,
+    email: c.email ?? "",
+    name: c.name ?? "",
+    paused: c.paused ?? false,
     createdAt: c.created_at,
   }));
 

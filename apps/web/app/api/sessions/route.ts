@@ -23,7 +23,7 @@ interface SessionResponse {
 export async function POST(req: Request) {
   let body: { subject?: string };
   try {
-    body = await req.json();
+    body = await req.json() as { subject?: string };
   } catch {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Invalid JSON" },

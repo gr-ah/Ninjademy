@@ -28,7 +28,7 @@ export async function POST(
 
   let body: { questionId?: string; answer?: string };
   try {
-    body = await request.json();
+    body = await request.json() as { questionId?: string; answer?: string };
   } catch {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Invalid JSON" },

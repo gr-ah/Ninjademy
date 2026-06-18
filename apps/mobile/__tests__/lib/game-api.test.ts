@@ -51,7 +51,7 @@ describe("error mapping", () => {
     fetchMock.mockResolvedValue(jsonResponse({ data: { ok: true }, error: null }));
     await submitAnswer("s1", "q1", "A");
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
-    expect((init.headers as Record<string, string>).authorization).toBe("Bearer test-token");
+    expect((init.headers as Record<string, string>)["authorization"]).toBe("Bearer test-token");
   });
 });
 

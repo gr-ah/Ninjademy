@@ -13,7 +13,7 @@ test.describe("Dashboard (unauthenticated)", () => {
 // These run against a real Supabase instance with test credentials.
 test.describe("Dashboard (authenticated)", () => {
   test.skip(
-    (!process.env.TEST_USER_EMAIL && !process.env.TEST_USER_EMAIL_MOBILE) || !process.env.SUPABASE_SERVICE_ROLE_KEY,
+    (!process.env["TEST_USER_EMAIL"] && !process.env["TEST_USER_EMAIL_MOBILE"]) || !process.env["SUPABASE_SERVICE_ROLE_KEY"],
     "Set TEST_USER_EMAIL / TEST_USER_EMAIL_MOBILE and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
   );
   // storageState is set per-project in playwright.config.ts

@@ -1,33 +1,40 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+// Without generated Supabase DB types, any is required to accept all client variants
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DBClient = SupabaseClient<any, any>;
+
+type QuestionRow = { answer: string; explanation: string | null; level: number };
+type AnswerRecord = { answered_at: string | null; correct: boolean | null };
+
 export async function getQuestion(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   questionId: string
-) {
+): Promise<QuestionRow | null> {
   const { data } = await supabase
     .from("questions")
     .select("answer, explanation, level")
     .eq("id", questionId)
     .single();
-  return data;
+  return data as QuestionRow | null;
 }
 
 export async function getAnswerRecord(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   sessionId: string,
   questionId: string
-) {
+): Promise<AnswerRecord | null> {
   const { data } = await supabase
     .from("session_questions")
     .select("answered_at, correct")
     .eq("session_id", sessionId)
     .eq("question_id", questionId)
     .single();
-  return data;
+  return data as AnswerRecord | null;
 }
 
 export async function recordAnswer(
-  supabase: SupabaseClient,
+  supabase: DBClient,
   sessionId: string,
   questionId: string,
   answer: string,

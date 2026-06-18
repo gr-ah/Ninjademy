@@ -45,7 +45,7 @@ test.describe("Play page (authenticated)", () => {
   // so running them concurrently within a project causes session state conflicts.
   test.describe.configure({ mode: "serial" });
   test.skip(
-    (!process.env.TEST_USER_EMAIL && !process.env.TEST_USER_EMAIL_MOBILE) || !process.env.SUPABASE_SERVICE_ROLE_KEY,
+    (!process.env["TEST_USER_EMAIL"] && !process.env["TEST_USER_EMAIL_MOBILE"]) || !process.env["SUPABASE_SERVICE_ROLE_KEY"],
     "Set TEST_USER_EMAIL / TEST_USER_EMAIL_MOBILE and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
   );
   // storageState is set per-project in playwright.config.ts; if the project's

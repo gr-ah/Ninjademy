@@ -16,10 +16,10 @@ export async function sendLevelUpPush(
 ): Promise<void> {
   try {
     const admin = createAdminClient();
-    const { data: tokens, error } = await admin
+    const { data: tokens, error } = (await admin
       .from("push_tokens")
       .select("token")
-      .eq("user_id", userId);
+      .eq("user_id", userId)) as { data: { token: string }[] | null; error: { message: string } | null };
     if (error || !tokens?.length) return;
 
     const messages = tokens.map(({ token }) => ({

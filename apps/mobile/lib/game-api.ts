@@ -2,7 +2,7 @@ import { supabase } from "./supabase";
 import type { Subject, ApiResponse } from "@kol/types";
 import type { ClientQuestion } from "./session-store";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
+const API_URL = process.env["EXPO_PUBLIC_API_URL"] ?? "http://localhost:3000";
 
 export class NetworkError extends Error {
   constructor() {

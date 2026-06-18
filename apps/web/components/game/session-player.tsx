@@ -82,7 +82,7 @@ export function SessionPlayer({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ questionId: questionSnapshot.id, answer: selectedAnswer }),
       });
-      const json: ApiResponse<AnswerResult> = await res.json();
+      const json = await res.json() as ApiResponse<AnswerResult>;
       if (json.error || !json.data) {
         setSubmitError(json.error ?? "Something went wrong.");
         return;

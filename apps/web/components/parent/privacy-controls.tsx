@@ -2,7 +2,7 @@
 
 import { useTransition, useRef, useState } from "react";
 import { pauseChild, resetSubjectProgress } from "@/app/(app)/parent/actions";
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 
 interface Props {

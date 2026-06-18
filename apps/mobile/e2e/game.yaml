@@ -1,4 +1,4 @@
-appId: com.kol.app
+appId: com.ninjademy.app
 ---
 # Requires auth: node apps/mobile/e2e/helpers/setup-auth.js
 - launchApp:

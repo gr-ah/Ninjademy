@@ -1,4 +1,4 @@
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 import { createAdminClient } from "./supabase-admin";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";

@@ -1,6 +1,6 @@
 import { MMKV } from "react-native-mmkv";
 
-export const storage = new MMKV({ id: "kol" });
+export const storage = new MMKV({ id: "ninjademy" });
 
 export function getJSON<T>(key: string): T | null {
   const raw = storage.getString(key);

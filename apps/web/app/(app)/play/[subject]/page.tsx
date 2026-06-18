@@ -2,7 +2,7 @@ import { getUser, getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 import { SessionPlayer } from "@/components/game/session-player";
 import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { ClientQuestion } from "@/lib/questions";

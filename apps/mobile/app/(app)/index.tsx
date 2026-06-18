@@ -12,7 +12,7 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
-import type { SubjectLevel } from "@kol/types";
+import type { SubjectLevel } from "@ninjademy/types";
 import { color } from "@/lib/theme";
 
 export default function DashboardScreen() {

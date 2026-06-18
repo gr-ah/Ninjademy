@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { QuestionType } from "@kol/types";
+import type { QuestionType } from "@ninjademy/types";
 
 export type ClientQuestion = {
   id: string;

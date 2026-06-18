@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { ApiResponse, PaginatedResponse, Subject, User } from "@kol/types";
+import type { ApiResponse, PaginatedResponse, Subject, User } from "@ninjademy/types";
 
 describe("ApiResponse", () => {
   it("accepts data with null error", () => {

@@ -11,7 +11,7 @@ export default function AppLayout() {
     <View style={styles.root}>
       <SafeAreaView edges={["top"]} style={styles.headerWrap}>
         <View style={styles.header}>
-          <Text style={styles.brand}>KOL</Text>
+          <Text style={styles.brand}>Ninjademy</Text>
           <Text style={styles.email}>{user?.email}</Text>
         </View>
       </SafeAreaView>

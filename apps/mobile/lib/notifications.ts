@@ -2,7 +2,7 @@ import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 import type { Router } from "expo-router";
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 import { supabase } from "./supabase";
 import { SUBJECTS } from "./subject-config";
 

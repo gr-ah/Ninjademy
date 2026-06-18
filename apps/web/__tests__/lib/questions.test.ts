@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { selectAdaptiveQuestions } from "@/lib/questions";
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 
 function makeQuestion(level: number, idx: number) {
   return {

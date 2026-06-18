@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Kids Online Learning",
-    "slug": "kids-online-learning",
+    "name": "Ninjademy",
+    "slug": "ninjademy",
     "version": "1.0.0",
-    "scheme": "kol",
+    "scheme": "ninjademy",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "splash": {
@@ -13,14 +13,14 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.kol.app"
+      "bundleIdentifier": "com.ninjademy.app"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0f0f0f"
       },
-      "package": "com.kol.app"
+      "package": "com.ninjademy.app"
     },
     "plugins": ["expo-router", "expo-notifications"]
   }

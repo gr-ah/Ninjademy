@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/path/to/KidsOnlineLearning/hooks/bash_hook.js"
+            "command": "/path/to/Ninjademy/hooks/bash_hook.js"
           }
         ]
       },
@@ -48,7 +48,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/path/to/KidsOnlineLearning/hooks/read_hook.js"
+            "command": "/path/to/Ninjademy/hooks/read_hook.js"
           }
         ]
       }
@@ -68,12 +68,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "/path/to/KidsOnlineLearning/hooks/lint_hook.sh",
+            "command": "/path/to/Ninjademy/hooks/lint_hook.sh",
             "statusMessage": "Linting..."
           },
           {
             "type": "command",
-            "command": "/path/to/KidsOnlineLearning/hooks/tsc_hook.js",
+            "command": "/path/to/Ninjademy/hooks/tsc_hook.js",
             "statusMessage": "Type checking..."
           }
         ]

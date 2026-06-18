@@ -1,6 +1,6 @@
 # Phase 1 — Launch Checklist
 
-Production go-live checklist for the final Phase 1 milestone (`KidsOnlineLearning_ProjectPlan.pdf` §3.3, "Phase 1 QA + production launch"). Tracks the work between a green QA baseline and a live web + mobile release.
+Production go-live checklist for the final Phase 1 milestone (`Ninjademy_ProjectPlan.pdf` §3.3, "Phase 1 QA + production launch"). Tracks the work between a green QA baseline and a live web + mobile release.
 
 Legend: ✅ done · 🟡 in progress · ⬜ pending · 👤 needs human (accounts/credentials/decision)
 
@@ -42,7 +42,7 @@ Optional debt carried from the design-audit milestone (decide if in-scope for la
 - 👤 APNs key/cert (iOS) and FCM credentials (Android) wired into Expo push
 - ⬜ Production env: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_API_URL` → prod web API
 - ⬜ Verify push end-to-end on a real build (level-up celebration + daily streak reminder)
-- ⬜ Verify `kol://game` deep link opens from a notification
+- ⬜ Verify `ninjademy://game` deep link opens from a notification
 - 👤 App Store / Play Store listings, submit for review
 
 ## 5. Observability & ops

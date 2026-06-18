@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { Subject } from "@kol/types";
-import type { ApiResponse } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
+import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";

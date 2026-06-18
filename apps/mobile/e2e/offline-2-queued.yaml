@@ -1,4 +1,4 @@
-appId: com.kol.app
+appId: com.ninjademy.app
 # Offline e2e — step 2 of 3 (web API DOWN).
 # Re-enters the game offline: createSession fails → the cached batch is
 # resumed from MMKV. Answering submits over a dead network, so the answer is

@@ -1,4 +1,4 @@
-appId: com.kol.app
+appId: com.ninjademy.app
 # Offline e2e — step 1 of 3 (web API UP).
 # Enters a game so a session is created online and the question batch is
 # cached in MMKV, then quits. The cached batch is what step 2 resumes offline.

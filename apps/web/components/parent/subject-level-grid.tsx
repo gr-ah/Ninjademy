@@ -1,4 +1,5 @@
 import { SUBJECTS, XP_PER_LEVEL, SUBJECT_CONFIG } from "@/lib/subject-config";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
 
 interface SubjectRow {
   subject: string;
@@ -18,6 +19,8 @@ export function SubjectLevelGrid({ levels }: { levels: SubjectRow[] }) {
         const xpProgress = xp % XP_PER_LEVEL;
         const config = SUBJECT_CONFIG[subject];
         const { Icon } = config;
+        const belt = getBeltForLevel(level);
+        const levelWithinBelt = getLevelWithinBelt(level);
         return (
           <div
             key={subject}
@@ -31,7 +34,10 @@ export function SubjectLevelGrid({ levels }: { levels: SubjectRow[] }) {
                 <Icon />
               </span>
             </div>
-            <span className="text-xl font-bold text-brand-400">Lv {level}</span>
+            <div>
+              <span className="text-lg font-bold text-brand-400">{belt.name}</span>
+              <span className="text-xs text-neutral-500 ml-2">Lv {levelWithinBelt}/{LEVELS_PER_BELT}</span>
+            </div>
             <div className="flex flex-col gap-0.5">
               <div className="h-1 w-full rounded-full bg-neutral-800">
                 <div

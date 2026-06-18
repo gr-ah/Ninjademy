@@ -5,7 +5,7 @@ import type { Subject } from "@ninjademy/types";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DBClient = SupabaseClient<any, any>;
 
-type SubjectLevelData = { level: number; xp: number; consecutive_correct: number };
+type SubjectLevelData = { level: number; xp: number };
 type SubjectLevelRow = { subject: string; level: number; xp: number };
 
 export async function getSubjectLevel(
@@ -15,7 +15,7 @@ export async function getSubjectLevel(
 ): Promise<SubjectLevelData | null> {
   const { data } = await supabase
     .from("subject_levels")
-    .select("level, xp, consecutive_correct")
+    .select("level, xp")
     .eq("user_id", userId)
     .eq("subject", subject)
     .single();
@@ -38,13 +38,12 @@ export async function upsertSubjectLevel(
   userId: string,
   subject: Subject,
   level: number,
-  xp: number,
-  consecutiveCorrect: number
+  xp: number
 ) {
   const { error } = await supabase
     .from("subject_levels")
     .upsert(
-      { user_id: userId, subject, level, xp, consecutive_correct: consecutiveCorrect },
+      { user_id: userId, subject, level, xp },
       { onConflict: "user_id,subject" }
     );
   return { error };
@@ -57,7 +56,7 @@ export async function resetSubjectLevel(
 ) {
   const { error } = await supabase
     .from("subject_levels")
-    .update({ level: 1, xp: 0, consecutive_correct: 0 })
+    .update({ level: 1, xp: 0 })
     .eq("user_id", userId)
     .eq("subject", subject);
   return { error };

@@ -21,7 +21,7 @@ const batch = {
   questions: [makeQ("a"), makeQ("b")],
   currentLevel: 2,
   currentXp: 120,
-  consecutiveCorrect: 1,
+  firstAttemptsAnswered: 1,
 };
 
 beforeEach(() => {

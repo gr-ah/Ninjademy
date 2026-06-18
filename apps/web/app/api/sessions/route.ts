@@ -4,6 +4,7 @@ import { authRequest } from "@/lib/api-auth";
 import { selectAdaptiveQuestions, type ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
+import { getBeltDifficulty, QUESTIONS_PER_LEVEL } from "@/lib/belts";
 import {
   getOpenSession,
   getUnansweredSessionQuestions,
@@ -17,7 +18,7 @@ interface SessionResponse {
   questions: ClientQuestion[];
   currentLevel: number;
   currentXp: number;
-  consecutiveCorrect: number;
+  firstAttemptsAnswered: number;
 }
 
 export async function POST(req: Request) {
@@ -55,10 +56,10 @@ export async function POST(req: Request) {
 
   const currentLevel = subjectLevel?.level ?? 1;
   const currentXp = subjectLevel?.xp ?? 0;
-  const consecutiveCorrect = subjectLevel?.consecutive_correct ?? 0;
 
   let sessionId: string;
   let questions: ClientQuestion[];
+  let firstAttemptsAnswered = 0;
 
   if (openSession) {
     questions = await getUnansweredSessionQuestions(supabase, openSession.id);
@@ -68,11 +69,16 @@ export async function POST(req: Request) {
     if (!questions.length) {
       await closeSession(supabase, openSession.id);
       sessionId = "";
+    } else {
+      // How many have already been answered in this resumed session
+      firstAttemptsAnswered = QUESTIONS_PER_LEVEL - questions.length;
     }
   }
 
   if (!openSession?.id || !sessionId!) {
-    questions = await selectAdaptiveQuestions(supabase, subject as Subject, currentLevel, 20);
+    // Pass belt difficulty (1–11) so question selection stays within the right pool
+    const beltDifficulty = getBeltDifficulty(currentLevel);
+    questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, 20);
 
     if (!questions.length) {
       return NextResponse.json<ApiResponse<null>>(
@@ -91,11 +97,12 @@ export async function POST(req: Request) {
     }
 
     sessionId = session.id;
+    firstAttemptsAnswered = 0;
     await insertSessionQuestions(supabase, sessionId, questions);
   }
 
   return NextResponse.json<ApiResponse<SessionResponse>>({
-    data: { sessionId: sessionId!, questions: questions!, currentLevel, currentXp, consecutiveCorrect },
+    data: { sessionId: sessionId!, questions: questions!, currentLevel, currentXp, firstAttemptsAnswered },
     error: null,
   });
 }

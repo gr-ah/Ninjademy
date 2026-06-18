@@ -5,6 +5,7 @@ import type { ApiResponse } from "@ninjademy/types";
 import type { Subject } from "@ninjademy/types";
 import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
+import { getBeltDifficulty } from "@/lib/belts";
 
 export async function GET(request: Request) {
   const auth = await authRequest(request);
@@ -37,7 +38,7 @@ export async function GET(request: Request) {
   const questions = await selectAdaptiveQuestions(
     auth.supabase,
     subject as Subject,
-    level
+    getBeltDifficulty(level)
   );
 
   return NextResponse.json<ApiResponse<ClientQuestion[]>>({

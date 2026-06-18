@@ -28,6 +28,7 @@ function chain(result: unknown) {
     select: () => self,
     eq: () => self,
     is: () => self,
+    not: () => self,
     update: () => self,
     single: () => Promise.resolve(result),
     then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
@@ -38,7 +39,7 @@ function chain(result: unknown) {
 
 const defaultSession = { subject: "math", user_id: "user-1", ended_at: null };
 const defaultQuestion = { answer: "4", explanation: "2+2=4", level: 5 };
-const defaultLevel = { xp: 100, level: 5, consecutive_correct: 1 };
+const defaultLevel = { xp: 100, level: 5 };
 
 function makeSupabase({
   session = { data: defaultSession as unknown },
@@ -47,7 +48,10 @@ function makeSupabase({
   existingAnswer = { data: null as unknown },
   recordUpdate = { error: null as unknown },
   levelUpsert = { error: null as unknown },
+  sessionAnsweredCount = 19,
+  sessionCorrectCount = 0,
 } = {}) {
+  let countCallIndex = 0;
   return {
     from: vi.fn((table: string) => {
       if (table === "game_sessions") return chain(session);
@@ -56,10 +60,23 @@ function makeSupabase({
         select: () => chain(subjectLevel),
         upsert: vi.fn().mockResolvedValue(levelUpsert),
       };
-      if (table === "session_questions") return {
-        select: () => chain(existingAnswer),
-        update: () => chain(recordUpdate),
-      };
+      if (table === "session_questions") {
+        return {
+          select: (_cols: string, opts?: { count: string; head: boolean }) => {
+            if (opts?.head) {
+              // Count query — first call returns answered count, second returns correct count
+              const isFirstCall = countCallIndex === 0;
+              countCallIndex++;
+              const countResult = isFirstCall
+                ? { count: sessionAnsweredCount }
+                : { count: sessionCorrectCount };
+              return chain(countResult);
+            }
+            return chain(existingAnswer);
+          },
+          update: () => chain(recordUpdate),
+        };
+      }
     }),
   };
 }
@@ -115,50 +132,54 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(res.status).toBe(404);
   });
 
-  it("correct answer earns 10 XP and increments consecutive streak", async () => {
+  it("correct answer earns 10 XP and returns firstAttemptsAnswered", async () => {
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
     expect(data.correct).toBe(true);
     expect(data.xpEarned).toBe(10);
-    expect(data.consecutiveCorrect).toBe(2); // was 1, now 2
+    expect(data.firstAttemptsAnswered).toBe(19);
+    expect(data.levelComplete).toBe(false);
     expect(data.leveledUp).toBe(false);
     expect(sendLevelUpPush).not.toHaveBeenCalled();
   });
 
-  it("wrong answer earns 0 XP and resets consecutive streak", async () => {
+  it("wrong answer earns 0 XP and does not level up", async () => {
     const res = await POST(postReq({ questionId: "q-1", answer: "wrong" }), routeParams);
     const { data } = await res.json();
     expect(data.correct).toBe(false);
     expect(data.xpEarned).toBe(0);
-    expect(data.consecutiveCorrect).toBe(0);
+    expect(data.leveledUp).toBe(false);
   });
 
-  it("5th consecutive correct at current level triggers level up with 35 XP total", async () => {
+  it("all 20 answered with 80%+ correct triggers level up with 35 XP total", async () => {
     vi.mocked(createClient).mockResolvedValue(
-      makeSupabase({ subjectLevel: { data: { xp: 100, level: 5, consecutive_correct: 4 } } }) as unknown as Awaited<ReturnType<typeof createClient>>
+      makeSupabase({
+        sessionAnsweredCount: 20,
+        sessionCorrectCount: 16,
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
     expect(data.leveledUp).toBe(true);
     expect(data.xpEarned).toBe(35); // 10 base + 25 bonus
     expect(data.newLevel).toBe(6);
-    expect(data.consecutiveCorrect).toBe(0);
+    expect(data.levelComplete).toBe(true);
     expect(sendLevelUpPush).toHaveBeenCalledWith("user-1", "math", 6);
   });
 
-  it("correct answer at a non-current level does not count toward streak", async () => {
+  it("all 20 answered with less than 80% correct does not level up", async () => {
     vi.mocked(createClient).mockResolvedValue(
       makeSupabase({
-        // Question is level 4 but user is level 5
-        question: { data: { answer: "4", explanation: null, level: 4 } },
-        subjectLevel: { data: { xp: 100, level: 5, consecutive_correct: 1 } },
+        sessionAnsweredCount: 20,
+        sessionCorrectCount: 15, // 75% — below threshold
       }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
-    expect(data.correct).toBe(true);
     expect(data.leveledUp).toBe(false);
-    expect(data.consecutiveCorrect).toBe(1); // unchanged
+    expect(data.levelComplete).toBe(true);
+    expect(data.newLevel).toBe(5); // unchanged
+    expect(sendLevelUpPush).not.toHaveBeenCalled();
   });
 
   it("replay guard returns stored result with xpEarned 0", async () => {

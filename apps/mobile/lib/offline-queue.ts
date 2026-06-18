@@ -13,7 +13,7 @@ export interface CachedBatch {
   questions: ClientQuestion[];
   currentLevel: number;
   currentXp: number;
-  consecutiveCorrect: number;
+  firstAttemptsAnswered: number;
   cachedAt: string;
 }
 

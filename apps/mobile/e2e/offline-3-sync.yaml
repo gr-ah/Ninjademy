@@ -1,4 +1,4 @@
-appId: com.kol.app
+appId: com.ninjademy.app
 # Offline e2e — step 3 of 3 (web API back UP).
 # Relaunching while online fires the NetInfo reachability listener, which
 # drains the queued answers to the server. The dashboard's pending-sync line

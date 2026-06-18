@@ -1,6 +1,6 @@
 {
   "env": {
-    "CLAUDE_CODE_TMPDIR": "/tmp/claude-kol"
+    "CLAUDE_CODE_TMPDIR": "/tmp/claude-ninjademy"
   },
   "permissions": {
     "deny": [

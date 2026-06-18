@@ -1,8 +1,8 @@
-appId: com.kol.app
+appId: com.ninjademy.app
 ---
 - launchApp:
     clearState: true
-- assertVisible: "KOL"
+- assertVisible: "Ninjademy"
 - assertVisible: "Sign in to continue learning"
 # OAuth buttons are Pressables whose accessibility text includes the leading
 # icon glyph, so match with wildcards.

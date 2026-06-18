@@ -5,7 +5,7 @@
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
-const FROM_EMAIL = Deno.env.get("FROM_EMAIL") ?? "reports@kidsonlinelearning.com";
+const FROM_EMAIL = Deno.env.get("FROM_EMAIL") ?? "reports@ninjademy.com";
 
 interface ReportRow {
   parent_email: string;
@@ -71,7 +71,7 @@ Deno.serve(async (_req) => {
         body: JSON.stringify({
           from: FROM_EMAIL,
           to: parentEmail,
-          subject: "Your KOL Weekly Report",
+          subject: "Your Ninjademy Weekly Report",
           html,
         }),
       });
@@ -129,13 +129,13 @@ function buildEmailHtml(
 <html>
 <head><meta charset="utf-8"></head>
 <body style="background:#0a0a0a;color:#e5e5e5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:32px;max-width:520px;margin:0 auto">
-  <h1 style="font-size:18px;font-weight:600;color:#4ade80;margin:0 0 4px">KOL Weekly Report</h1>
+  <h1 style="font-size:18px;font-weight:600;color:#4ade80;margin:0 0 4px">Ninjademy Weekly Report</h1>
   <p style="font-size:13px;color:#737373;margin:0 0 24px">Hi ${parentName}, here's what your kids learned this week.</p>
   <table style="width:100%;border-collapse:collapse">
     ${childSections}
   </table>
   <p style="font-size:12px;color:#525252;margin:24px 0 0">
-    View full progress at <a href="https://kidsonlinelearning.com/parent/dashboard" style="color:#4ade80">your parent dashboard</a>.
+    View full progress at <a href="https://ninjademy.com/parent/dashboard" style="color:#4ade80">your parent dashboard</a>.
   </p>
 </body>
 </html>`;

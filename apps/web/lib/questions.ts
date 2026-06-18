@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Subject, QuestionType } from "@kol/types";
+import type { Subject, QuestionType } from "@ninjademy/types";
 
 // Without generated Supabase DB types, any is required to accept all client variants
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

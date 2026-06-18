@@ -9,7 +9,7 @@ export default function SignInScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>KOL</Text>
+        <Text style={styles.title}>Ninjademy</Text>
         <Text style={styles.subtitle}>Sign in to continue learning</Text>
       </View>
       <View style={styles.buttons}>

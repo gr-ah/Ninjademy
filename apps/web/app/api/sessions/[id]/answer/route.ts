@@ -1,5 +1,5 @@
 import { NextResponse, after } from "next/server";
-import type { ApiResponse, Subject } from "@kol/types";
+import type { ApiResponse, Subject } from "@ninjademy/types";
 import { authRequest } from "@/lib/api-auth";
 import { sendLevelUpPush } from "@/lib/push";
 import { getSession } from "@/lib/queries/sessions";

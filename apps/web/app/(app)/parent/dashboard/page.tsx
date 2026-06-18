@@ -8,7 +8,7 @@ import { SubjectLevelGrid } from "@/components/parent/subject-level-grid";
 import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
-import type { ChildProfile, SessionSummary, WeeklyAccuracyPoint, Subject } from "@kol/types";
+import type { ChildProfile, SessionSummary, WeeklyAccuracyPoint, Subject } from "@ninjademy/types";
 
 const PAGE_SIZE = 20;
 

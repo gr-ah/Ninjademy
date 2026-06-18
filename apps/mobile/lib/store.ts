@@ -1,6 +1,6 @@
 import type { Session } from "@supabase/supabase-js";
 import { create } from "zustand";
-import type { User } from "@kol/types";
+import type { User } from "@ninjademy/types";
 
 interface AuthState {
   session: Session | null;

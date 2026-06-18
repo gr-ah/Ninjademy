@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Kids Online Learning",
+  title: "Ninjademy",
   description: "Adaptive learning game for kids",
 };
 

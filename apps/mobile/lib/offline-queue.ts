@@ -1,4 +1,4 @@
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 import { getJSON, setJSON, removeKey } from "./storage";
 import type { ClientQuestion } from "./session-store";
 

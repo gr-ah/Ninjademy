@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Plan
 
-Full roadmap: `KidsOnlineLearning_ProjectPlan.pdf` (repo root). Read it with `pdftotext KidsOnlineLearning_ProjectPlan.pdf -` when planning features or checking phase scope.
+Full roadmap: `Ninjademy_ProjectPlan.pdf` (repo root). Read it with `pdftotext Ninjademy_ProjectPlan.pdf -` when planning features or checking phase scope.
 
 Three phases: Phase 1 — Core Platform (web + mobile), Phase 2 — Roblox Integration, Phase 3 — Virtual Merchandise.
 
@@ -115,7 +115,7 @@ Key tables: `users`, `subject_levels` (one row per user per subject), `questions
 ### Test layout (`apps/web`)
 - Unit tests: `__tests__/lib/` and `__tests__/components/` — Vitest + jsdom + Testing Library
 - E2E: `e2e/` — Playwright (Chromium + iPhone 14)
-- Vitest alias `@` → repo root; `@kol/types` → `packages/types/src/index.ts`
+- Vitest alias `@` → repo root; `@ninjademy/types` → `packages/types/src/index.ts`
 
 ## Logs
 
@@ -152,7 +152,7 @@ Branch naming: `feat/`, `fix/`, `chore/`, `docs/`
 - Minimum code that solves the problem. Nothing speculative.
 - Touch only what you must. Clean up only your own mess.
 - Define success criteria. Loop until verified.
-- Always type API responses (use `ApiResponse<T>` from `@kol/types`)
+- Always type API responses (use `ApiResponse<T>` from `@ninjademy/types`)
 - Never expose `answer` or `explanation` fields to the client — use `ClientQuestion` from `lib/questions.ts`
 - Never push directly to `main` — always use a PR branch
 

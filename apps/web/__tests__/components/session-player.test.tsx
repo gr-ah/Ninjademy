@@ -5,7 +5,7 @@ import React from "react";
 import { SessionPlayer } from "@/components/game/session-player";
 import { useSessionStore } from "@/lib/store/session-store";
 import type { ClientQuestion } from "@/lib/questions";
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),

@@ -1,4 +1,4 @@
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 
 export const SUBJECTS: Subject[] = ["math", "reading", "science", "writing", "coding"];
 export const XP_PER_LEVEL = 100;

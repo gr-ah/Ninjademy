@@ -10,7 +10,7 @@
       "@/*": [
         "./*"
       ],
-      "@kol/types": [
+      "@ninjademy/types": [
         "../../packages/types/src/index.ts"
       ]
     },

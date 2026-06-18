@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 import type { ClientQuestion } from "@/lib/questions";
 
 // Without generated Supabase DB types, any is required to accept all client variants

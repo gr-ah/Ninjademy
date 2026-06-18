@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { SessionSummary } from "@kol/types";
+import type { SessionSummary } from "@ninjademy/types";
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;

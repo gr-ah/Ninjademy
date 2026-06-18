@@ -4,7 +4,7 @@
     "jsx": "react-native",
     "paths": {
       "@/*": ["./*"],
-      "@kol/types": ["../../packages/types/src/index.ts"]
+      "@ninjademy/types": ["../../packages/types/src/index.ts"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],

@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getUser, getProfile } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 import { verifyChildOwnership, setChildPaused } from "@/lib/queries/users";
 import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 

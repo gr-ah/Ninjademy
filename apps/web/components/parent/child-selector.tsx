@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import type { ChildProfile } from "@kol/types";
+import type { ChildProfile } from "@ninjademy/types";
 
 interface Props {
   children: ChildProfile[];

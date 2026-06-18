@@ -1,8 +1,8 @@
 import { authRequest } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { selectAdaptiveQuestions } from "@/lib/questions";
-import type { ApiResponse } from "@kol/types";
-import type { Subject } from "@kol/types";
+import type { ApiResponse } from "@ninjademy/types";
+import type { Subject } from "@ninjademy/types";
 import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 

@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: KidsOnlineLearning
+name: Ninjademy
 description: Dense, keyboard-first dark UI for an adaptive kids' learning game. Shared design system across web (Next.js + Tailwind v4) and mobile (Expo / React Native).
 colors:
   # Brand — green progress/identity scale (web @theme: apps/web/app/globals.css)
@@ -115,13 +115,13 @@ components:
     rounded: "{rounded.md}"
 ---
 
-# KidsOnlineLearning — DESIGN.md
+# Ninjademy — DESIGN.md
 
-A self-contained source of truth for the KidsOnlineLearning visual system. The YAML tokens above are normative; the prose below explains how to apply them. Web tokens live in `apps/web/app/globals.css` (`@theme`); mobile reads the same palette from `apps/mobile/lib/theme.ts` (`color.*`), with the per-subject palette in `apps/mobile/lib/subject-config.ts`. Treat this document as the canonical reference for both.
+A self-contained source of truth for the Ninjademy visual system. The YAML tokens above are normative; the prose below explains how to apply them. Web tokens live in `apps/web/app/globals.css` (`@theme`); mobile reads the same palette from `apps/mobile/lib/theme.ts` (`color.*`), with the per-subject palette in `apps/mobile/lib/subject-config.ts`. Treat this document as the canonical reference for both.
 
 ## Overview
 
-KidsOnlineLearning is an adaptive learning game that serves kids questions calibrated to their level across five subjects, with a parent dashboard for tracking progress. Two audiences: **students** in a fast, repeated answer-loop, and **parents** scanning progress data. The UI must feel **fast, dense, and keyboard-first** — information-rich and predictable, never a generic, spacious SaaS dashboard. It is **dark by default**: a near-black canvas with a single green that signals progress and a reserved amber for celebration.
+Ninjademy is an adaptive learning game that serves kids questions calibrated to their level across five subjects, with a parent dashboard for tracking progress. Two audiences: **students** in a fast, repeated answer-loop, and **parents** scanning progress data. The UI must feel **fast, dense, and keyboard-first** — information-rich and predictable, never a generic, spacious SaaS dashboard. It is **dark by default**: a near-black canvas with a single green that signals progress and a reserved amber for celebration.
 
 ## Colors
 

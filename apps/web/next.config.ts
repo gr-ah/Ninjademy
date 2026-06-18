@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@kol/types"],
+  transpilePackages: ["@ninjademy/types"],
 };
 
 export default nextConfig;

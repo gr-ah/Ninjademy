@@ -9,7 +9,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import type { WeeklyAccuracyPoint } from "@kol/types";
+import type { WeeklyAccuracyPoint } from "@ninjademy/types";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 
 function formatWeek(iso: string): string {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { abandonSession } from "@/app/(app)/actions";
-import type { Subject } from "@kol/types";
+import type { Subject } from "@ninjademy/types";
 
 interface OpenSession {
   id: string;

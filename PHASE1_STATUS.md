@@ -1,6 +1,6 @@
 # Phase 1 — Milestone Status
 
-Live status for the Phase 1 milestones in `KidsOnlineLearning_ProjectPlan.pdf` §3.3.
+Live status for the Phase 1 milestones in `Ninjademy_ProjectPlan.pdf` §3.3.
 The PDF is the narrative source-of-record; this file tracks current completion state.
 
 | Milestone | Owner | Target | Status |

@@ -1,5 +1,5 @@
 import { supabase } from "./supabase";
-import type { Subject, ApiResponse } from "@kol/types";
+import type { Subject, ApiResponse } from "@ninjademy/types";
 import type { ClientQuestion } from "./session-store";
 
 const API_URL = process.env["EXPO_PUBLIC_API_URL"] ?? "http://localhost:3000";

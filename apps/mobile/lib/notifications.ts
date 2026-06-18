@@ -30,9 +30,10 @@ export async function registerPushToken(userId: string): Promise<void> {
 
   let token: string;
   try {
-    ({ data: token } = await Notifications.getExpoPushTokenAsync({
-      projectId: Constants.expoConfig?.extra?.eas?.projectId,
-    }));
+    const projectId = Constants.expoConfig?.extra?.["eas"]?.["projectId"] as string | undefined;
+    ({ data: token } = await Notifications.getExpoPushTokenAsync(
+      projectId !== undefined ? { projectId } : {}
+    ));
   } catch (err) {
     // Simulators and builds without an EAS project ID can't get a push token.
     console.warn("Push token unavailable:", err);

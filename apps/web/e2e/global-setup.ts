@@ -77,11 +77,14 @@ export default async function globalSetup() {
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return;
 
-  // Realtime is never used here (auth-only), so no websocket transport is needed.
+  // Realtime is never used here (auth-only). Pass ws transport so the Supabase
+  // constructor doesn't throw on Node < 22 which lacks native WebSocket.
   const { createClient } = await import("@supabase/supabase-js");
+  const ws = await import("ws");
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { realtime: { transport: ws.default as unknown as typeof WebSocket } }
   );
 
   if (process.env.TEST_USER_EMAIL) {

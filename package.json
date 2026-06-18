@@ -2,7 +2,10 @@
   "name": "kids-online-learning",
   "private": true,
   "packageManager": "npm@11.13.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "postinstall": "node scripts/patch-expo-native-modules.js",
     "dev": "turbo dev --continue",
@@ -18,11 +21,12 @@
     "node": ">=18 <22"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^0.104.2",
     "ajv": "^8",
-    "turbo": "^2",
-    "typescript": "^5",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "turbo": "^2",
+    "typescript": "^5"
   },
   "overrides": {
     "ajv-formats": {

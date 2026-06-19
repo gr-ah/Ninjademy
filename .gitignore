@@ -13,3 +13,5 @@ test-results
 *.tsbuildinfo
 supabase/.temp
 .vscode
+.agents
+.claude/skills

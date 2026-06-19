@@ -8,4 +8,4 @@ Do the followings:
 4. code-review must pass before progressing to next task if it was run. Recommend any fix if errors are found.
 5. Commit codes
 6. Create a pull request on new working branch.
-7. Request review from user before merge codes.
+7. Watch the CI to pass before merging PR, query every 1 mins

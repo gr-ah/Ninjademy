@@ -1,6 +1,7 @@
 "use client";
 
 import type { ClientQuestion } from "@/lib/questions";
+import { AnswerTile } from "@/components/kid/answer-tile";
 export type { ClientQuestion } from "@/lib/questions";
 
 interface QuestionCardProps {
@@ -8,27 +9,32 @@ interface QuestionCardProps {
   selectedAnswer: string | null;
   onSelect: (answer: string) => void;
   disabled: boolean;
+  correctAnswer?: string | null;
 }
 
-export function QuestionCard({ question, selectedAnswer, onSelect, disabled }: QuestionCardProps) {
+export function QuestionCard({ question, selectedAnswer, onSelect, disabled, correctAnswer }: QuestionCardProps) {
   switch (question.type) {
     case "multiple-choice":
       return (
         <MultipleChoice
           options={question.options ?? []}
           selectedAnswer={selectedAnswer}
+          correctAnswer={correctAnswer ?? null}
           onSelect={onSelect}
           disabled={disabled}
         />
       );
     case "true-false":
       return (
-        <TrueFalse selectedAnswer={selectedAnswer} onSelect={onSelect} disabled={disabled} />
+        <TrueFalse
+          selectedAnswer={selectedAnswer}
+          correctAnswer={correctAnswer ?? null}
+          onSelect={onSelect}
+          disabled={disabled}
+        />
       );
     case "fill-in":
-      return (
-        <FillIn value={selectedAnswer ?? ""} onSelect={onSelect} disabled={disabled} />
-      );
+      return <FillIn value={selectedAnswer ?? ""} onSelect={onSelect} disabled={disabled} />;
     default:
       return null;
   }
@@ -37,86 +43,75 @@ export function QuestionCard({ question, selectedAnswer, onSelect, disabled }: Q
 function MultipleChoice({
   options,
   selectedAnswer,
+  correctAnswer,
   onSelect,
   disabled,
 }: {
   options: string[];
   selectedAnswer: string | null;
+  correctAnswer: string | null;
   onSelect: (a: string) => void;
   disabled: boolean;
 }) {
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
       <legend className="sr-only">Select an answer</legend>
-      {options.map((opt) => {
-        const selected = selectedAnswer === opt;
-        return (
-          <button
+      <div role="radiogroup" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {options.map((opt) => (
+          <AnswerTile
             key={opt}
             type="button"
             role="radio"
-            aria-checked={selected}
+            aria-checked={selectedAnswer === opt}
             disabled={disabled}
             onClick={() => onSelect(opt)}
-            className={`w-full text-left px-4 py-3 rounded-md border text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed ${
-              selected
-                ? "border-brand-400 bg-neutral-950 text-brand-400"
-                : "border-neutral-700 bg-neutral-900 text-neutral-100 hover:border-neutral-600"
-            }`}
+            selected={selectedAnswer === opt && !correctAnswer}
+            correct={!!correctAnswer && opt === correctAnswer}
           >
             {opt}
-          </button>
-        );
-      })}
+          </AnswerTile>
+        ))}
+      </div>
     </fieldset>
   );
 }
 
 function TrueFalse({
   selectedAnswer,
+  correctAnswer,
   onSelect,
   disabled,
 }: {
   selectedAnswer: string | null;
+  correctAnswer: string | null;
   onSelect: (a: string) => void;
   disabled: boolean;
 }) {
   return (
-    <fieldset className="flex gap-3">
+    <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
       <legend className="sr-only">Select an answer</legend>
-      {(["true", "false"] as const).map((val) => {
-        const selected = selectedAnswer === val;
-        return (
-          <button
+      <div role="radiogroup" style={{ display: "flex", gap: 10 }}>
+        {(["true", "false"] as const).map((val) => (
+          <AnswerTile
             key={val}
             type="button"
             role="radio"
-            aria-checked={selected}
+            aria-checked={selectedAnswer === val}
             disabled={disabled}
             onClick={() => onSelect(val)}
-            className={`flex-1 py-3 rounded-md border text-sm font-medium capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed ${
-              selected
-                ? "border-brand-400 bg-neutral-950 text-brand-400"
-                : "border-neutral-700 bg-neutral-900 text-neutral-100 hover:border-neutral-600"
-            }`}
+            selected={selectedAnswer === val && !correctAnswer}
+            correct={!!correctAnswer && val === correctAnswer}
+            style={{ flex: 1, textTransform: "capitalize" }}
           >
             {val}
-          </button>
-        );
-      })}
+          </AnswerTile>
+        ))}
+      </div>
     </fieldset>
   );
 }
 
-function FillIn({
-  value,
-  onSelect,
-  disabled,
-}: {
-  value: string;
-  onSelect: (a: string) => void;
-  disabled: boolean;
-}) {
+function FillIn({ value, onSelect, disabled }: { value: string; onSelect: (a: string) => void; disabled: boolean }) {
   return (
     <input
       type="text"
@@ -125,7 +120,19 @@ function FillIn({
       onChange={(e) => onSelect(e.target.value)}
       disabled={disabled}
       placeholder="Type your answer…"
-      className="w-full px-3 py-2.5 rounded-md bg-neutral-900 border border-neutral-700 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+      className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+      style={{
+        width: "100%",
+        padding: "14px 16px",
+        minHeight: 56,
+        fontFamily: "var(--font-kid)",
+        fontSize: 15,
+        fontWeight: 700,
+        color: "var(--color-kid-text)",
+        background: "var(--color-kid-surface-raised)",
+        border: "1px solid var(--kid-border)",
+        borderRadius: "var(--kid-radius-tile)",
+      }}
     />
   );
 }

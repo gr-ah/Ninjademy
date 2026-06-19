@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="256" height="256" role="img" aria-label="Ninjademy logo mark: Mochi the dog face with a yellow headband">
+<path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+<path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+<ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+<ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+<ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+<ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+<ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+<path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+</svg>

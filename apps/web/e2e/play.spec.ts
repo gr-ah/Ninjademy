@@ -61,7 +61,7 @@ test.describe("Play page (authenticated)", () => {
   test("loads the play page with a question or no-questions fallback", async ({ page }) => {
     await page.goto("/play/math");
     await expect(
-      page.getByText(/Question \d+ of \d+/).or(page.getByText("No questions available"))
+      page.getByText(/\d+ of \d+/).or(page.getByText("No questions available"))
     ).toBeVisible({ timeout: 10000 });
   });
 

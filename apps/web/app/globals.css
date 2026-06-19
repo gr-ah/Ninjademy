@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap');
 
 @theme {
   --color-brand-50: #f0fdf4;
@@ -12,17 +13,83 @@
   --color-brand-800: #166534;
   --color-brand-900: #14532d;
   --color-accent: #f59e0b;
+  --color-accent-bright: #fbbf24;
   --color-accent-dark: #b45309;
   --color-error: #f87171;
+
+  /* Kid Zone canvas */
+  --color-kid-bg: #181634;
+  --color-kid-surface: #242152;
+  --color-kid-surface-raised: #2e2a60;
+  --color-kid-surface-sunken: #1c1940;
+
+  /* Kid Zone text */
+  --color-kid-text: #f6f4ff;
+  --color-kid-text-secondary: #b7b2dc;
+  --color-kid-text-tertiary: #8a85b4;
+  --color-kid-text-tile: #c9c4ea;
+
+  /* Kid Zone action */
+  --color-kid-action: #16a34a;
+  --color-kid-action-hover: #15803d;
+
+  /* Subject tile fills */
+  --color-subject-math: #4ade80;
+  --color-subject-reading: #38bdf8;
+  --color-subject-science: #a78bfa;
+  --color-subject-writing: #fb7185;
+  --color-subject-coding: #fbbf24;
+
+  /* Subject on-tile text (darkest shade of each hue family) */
+  --color-subject-math-text: #14532d;
+  --color-subject-reading-text: #0c4a6e;
+  --color-subject-science-text: #4c1d95;
+  --color-subject-writing-text: #881337;
+  --color-subject-coding-text: #78350f;
+
+  /* Subject on-tile detail (slightly lighter dark) */
+  --color-subject-math-detail: #15803d;
+  --color-subject-reading-detail: #075985;
+  --color-subject-science-detail: #5b21b6;
+  --color-subject-writing-detail: #9f1239;
+  --color-subject-coding-detail: #92400e;
+
+  /* Belt path colors */
+  --color-belt-white: #e5e7eb;
+  --color-belt-yellow: #facc15;
+  --color-belt-orange: #fb923c;
+  --color-belt-green: #22c55e;
+  --color-belt-blue: #3b82f6;
+  --color-belt-purple: #a78bfa;
+  --color-belt-brown: #92400e;
+  --color-belt-black: #374151;
+
+  /* Kid Zone font */
+  --font-kid: 'Nunito', system-ui, -apple-system, sans-serif;
 }
 
 :root {
   --background: #0f0f0f;
   --foreground: #f5f5f5;
+
+  /* Kid Zone borders (rgba — not usable as Tailwind color tokens) */
+  --kid-border: rgba(255, 255, 255, 0.08);
+  --kid-border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Kid Zone radii */
+  --kid-radius-tile: 14px;
+  --kid-radius-card: 18px;
+  --kid-radius-modal: 24px;
+  --kid-radius-pill: 999px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: system-ui, -apple-system, sans-serif;
+}
+
+@keyframes kidPop {
+  from { transform: scale(.8); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
 }

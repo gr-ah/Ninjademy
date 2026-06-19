@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
+import { KidButton } from "@/components/kid/kid-button";
+import { StatChip } from "@/components/kid/stat-chip";
+import { BeltUpModal } from "@/components/kid/belt-up-modal";
 export type { ClientQuestion } from "@/lib/questions";
 
 interface AnswerResult {
@@ -45,14 +48,7 @@ export function SessionPlayer({
     useSessionStore.getState().initSession(sessionId, questions, initialXp);
   }, [sessionId]); // intentionally omit questions/initialXp — init runs once per session
 
-  const {
-    queue,
-    currentIndex,
-    sessionXP,
-    markAnswered,
-    requeueCurrent,
-    advance,
-  } = useSessionStore();
+  const { queue, currentIndex, sessionXP, markAnswered, requeueCurrent, advance } = useSessionStore();
 
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("question");
@@ -63,14 +59,16 @@ export function SessionPlayer({
   const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [currentLevel, setCurrentLevel] = useState(initialLevel);
-  const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(initialFirstAttemptsAnswered);
+  const [, setFirstAttemptsAnswered] = useState(initialFirstAttemptsAnswered);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
+  const [showBeltUp, setShowBeltUp] = useState(false);
 
   const question = queue[currentIndex];
-
   if (!question) return null;
 
   const progressPct = Math.round((currentIndex / queue.length) * 100);
+  const belt = getBeltForLevel(currentLevel);
+  const levelWithinBelt = getLevelWithinBelt(currentLevel);
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;
@@ -97,6 +95,11 @@ export function SessionPlayer({
       setFirstAttemptsAnswered(result.firstAttemptsAnswered);
       setSubmittedQuestion(questionSnapshot);
       setPhase("feedback");
+
+      // Detect belt change for celebration modal
+      if (result.leveledUp && getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name) {
+        setShowBeltUp(true);
+      }
     } catch {
       setSubmitError("Network error. Please try again.");
     } finally {
@@ -119,7 +122,6 @@ export function SessionPlayer({
   };
 
   const handleQuit = () => {
-    // keepalive ensures the POST completes even if the tab is closed during navigation.
     void fetch(`/api/sessions/${sessionId}/end`, { method: "POST", keepalive: true });
     router.push("/dashboard");
   };
@@ -140,109 +142,152 @@ export function SessionPlayer({
     );
   }
 
-  const belt = getBeltForLevel(currentLevel);
-  const levelWithinBelt = getLevelWithinBelt(currentLevel);
+  const displayQuestion = phase === "feedback" ? submittedQuestion : question;
+  const correctAnswer = phase === "feedback" && lastResult?.correct ? selectedAnswer : null;
 
   return (
-    <div className="max-w-xl flex flex-col gap-6">
-      {/* Progress */}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex justify-between text-xs text-neutral-500">
-          <span>Question {currentIndex + 1} of {queue.length}</span>
-          <span>{sessionXP} XP</span>
-        </div>
-        <div
-          role="progressbar"
-          aria-valuenow={progressPct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label="Question progress"
-          className="h-1.5 w-full rounded-full bg-neutral-800"
-        >
-          <div
-            className="h-1.5 rounded-full bg-brand-400 transition-all"
-            style={{ width: `${progressPct}%` }}
-          />
-        </div>
-        <div className="text-xs text-neutral-600">
-          {belt.name} · Level {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{QUESTIONS_PER_LEVEL} answered
+    <div style={{ maxWidth: 480, margin: "0 auto", padding: "16px 16px 32px", display: "flex", flexDirection: "column", gap: 16, minHeight: "100vh" }}>
+      {showBeltUp && lastResult && (
+        <BeltUpModal
+          beltName={getBeltForLevel(lastResult.newLevel).name}
+          xpEarned={lastResult.xpEarned}
+          onContinue={() => setShowBeltUp(false)}
+        />
+      )}
+
+      {/* Top bar */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 8 }}>
+        <StatChip tone="brand">{`${belt.name} · Lv ${levelWithinBelt}/${LEVELS_PER_BELT} · ${subject}`}</StatChip>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
+            {currentIndex + 1} of {queue.length}
+          </span>
+          <div style={{ width: 80, height: 6, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden" }}>
+            <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${progressPct}%`, transition: "width .3s ease" }} />
+          </div>
         </div>
       </div>
 
-      {/* Prompt */}
-      <p className="text-base text-neutral-100 leading-relaxed">
-        {(phase === "feedback" ? submittedQuestion : question)?.prompt}
-      </p>
+      {/* Question card */}
+      <div
+        style={{
+          background: "var(--color-kid-surface)",
+          border: "1px solid var(--kid-border)",
+          borderRadius: "var(--kid-radius-card)",
+          padding: "28px 24px",
+          textAlign: "center",
+        }}
+      >
+        <p
+          style={{
+            fontWeight: 800,
+            fontSize: "clamp(24px, 5vw, 40px)",
+            lineHeight: 1.15,
+            color: "var(--color-kid-text)",
+            marginBottom: 0,
+          }}
+        >
+          {displayQuestion?.prompt}
+        </p>
+      </div>
 
-      {/* Answer input */}
+      {/* Answer tiles */}
       <QuestionCard
         question={(phase === "feedback" ? submittedQuestion : question) ?? question}
         selectedAnswer={selectedAnswer}
         onSelect={setSelectedAnswer}
         disabled={phase === "feedback" || submitting}
+        correctAnswer={correctAnswer}
       />
 
-      {/* Submit error */}
       {submitError && (
-        <p role="alert" className="text-xs text-error">{submitError}</p>
+        <p role="alert" style={{ fontSize: 13, color: "var(--color-error)", textAlign: "center" }}>
+          {submitError}
+        </p>
       )}
 
       {/* Feedback banner */}
       {phase === "feedback" && lastResult && (
         <div
           role="alert"
-          className={`rounded-md border px-4 py-3 flex flex-col gap-1 ${
-            lastResult.correct
-              ? "bg-brand-400/10 border-brand-400 text-brand-400"
-              : "bg-error/10 border-error text-error"
-          }`}
+          style={{
+            background: lastResult.correct ? "rgba(34,197,94,.12)" : "rgba(183,178,220,.10)",
+            border: `1px solid ${lastResult.correct ? "rgba(74,222,128,.3)" : "var(--kid-border)"}`,
+            borderRadius: "var(--kid-radius-tile)",
+            padding: "12px 16px",
+            textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            gap: 4,
+          }}
         >
-          <span className="text-sm font-medium">
+          <p style={{ fontWeight: 800, fontSize: 14, color: lastResult.correct ? "#4ade80" : "var(--color-kid-text-secondary)", margin: 0 }}>
             {lastResult.correct ? "Correct!" : "Incorrect"}
-            {lastResult.correct && lastResult.xpEarned > 0 && (
-              <span className="ml-2 text-xs font-normal opacity-80">
-                +{lastResult.xpEarned} XP
-              </span>
-            )}
-          </span>
-          {lastResult.explanation && (
-            <p className="text-xs text-neutral-300">{lastResult.explanation}</p>
+          </p>
+          {lastResult.xpEarned > 0 && (
+            <p style={{ fontSize: 13, fontWeight: 700, color: "#fbbf24", margin: 0 }}>
+              {`+${lastResult.xpEarned} XP`}
+            </p>
           )}
-          {lastResult.leveledUp && (
-            <p className="text-xs font-semibold text-accent">
-              Level up! You&apos;re now {getBeltForLevel(lastResult.newLevel).name}, Level {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
+          {lastResult.explanation && (
+            <p style={{ fontSize: 13, color: "var(--color-kid-text-secondary)", margin: 0 }}>
+              {lastResult.explanation}
             </p>
           )}
         </div>
       )}
 
-      {/* Action buttons */}
-      <div className="flex gap-3">
+      {/* Inline level-up message */}
+      {phase === "feedback" && lastResult?.leveledUp && (
+        <div
+          style={{
+            background: "rgba(245,158,11,.12)",
+            border: "1px solid var(--color-accent)",
+            borderRadius: "var(--kid-radius-tile)",
+            padding: "10px 16px",
+            textAlign: "center",
+          }}
+        >
+          <p style={{ fontWeight: 800, fontSize: 14, color: "#fbbf24", margin: 0 }}>
+            Level up! You&apos;re now {getBeltForLevel(lastResult.newLevel).name}, Level {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
+          </p>
+        </div>
+      )}
+
+      {/* CTA row */}
+      <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
         {phase === "question" && (
-          <button
-            onClick={handleSubmit}
-            disabled={!selectedAnswer || submitting}
-            className="px-5 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <KidButton onClick={handleSubmit} disabled={!selectedAnswer || submitting} style={{ flex: 1 }}>
             {submitting ? "Checking…" : "Submit"}
-          </button>
+          </KidButton>
         )}
         {phase === "feedback" && (
-          <button
-            onClick={handleNext}
-            disabled={finishing}
-            className="px-5 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <KidButton onClick={handleNext} disabled={finishing} style={{ flex: 1 }}>
             {finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : "Next"}
-          </button>
+          </KidButton>
         )}
         <button
           onClick={handleQuit}
-          className="px-5 py-2.5 rounded-md border border-neutral-700 text-neutral-400 text-sm hover:border-neutral-600 hover:text-neutral-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          style={{
+            padding: "14px 20px",
+            borderRadius: "var(--kid-radius-pill)",
+            border: "1px solid var(--kid-border-strong)",
+            background: "transparent",
+            color: "var(--color-kid-text-secondary)",
+            fontFamily: "var(--font-kid)",
+            fontSize: 14,
+            fontWeight: 700,
+            cursor: "pointer",
+          }}
         >
           Quit
         </button>
       </div>
+
+      {/* XP indicator */}
+      <p style={{ textAlign: "center", fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: -8 }}>
+  {`${sessionXP} XP this session`}
+      </p>
     </div>
   );
 }
@@ -266,51 +311,96 @@ function Summary({
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
 
   return (
-    <div className="max-w-xl flex flex-col gap-6">
-      <div>
-        <h1 className="text-lg font-semibold capitalize">{subject} — session complete</h1>
-        <p className="mt-1 text-sm text-neutral-400">
-          {correctCount} of {total} correct
+    <div style={{ maxWidth: 480, margin: "0 auto", padding: "32px 16px", display: "flex", flexDirection: "column", gap: 20, minHeight: "100vh" }}>
+      <div style={{ textAlign: "center", paddingTop: 16 }}>
+        <p style={{ fontWeight: 800, fontSize: 26, lineHeight: 1.2, marginBottom: 4 }}>
+          Session complete
+        </p>
+        <p style={{ fontSize: 14, color: "var(--color-kid-text-secondary)", textTransform: "capitalize" }}>
+          {subject} training complete
         </p>
       </div>
 
-      <div className="rounded-md border border-neutral-800 p-4 flex flex-col gap-3">
-        <div className="flex justify-between text-sm">
-          <span className="text-neutral-400">Score</span>
-          <span className="text-neutral-100 font-medium">
-            {correctCount} / {total}
-          </span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-neutral-400">XP earned</span>
-          <span className="text-brand-400 font-medium">+{xpEarned} XP</span>
-        </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-neutral-400">Belt rank</span>
-          <span className="text-neutral-100 font-medium">{belt.name}, Level {levelWithinBelt}/{LEVELS_PER_BELT}</span>
-        </div>
+      <div
+        style={{
+          background: "var(--color-kid-surface)",
+          border: "1px solid var(--kid-border)",
+          borderRadius: "var(--kid-radius-card)",
+          padding: "20px 24px",
+          display: "flex",
+          flexDirection: "column",
+          gap: 14,
+        }}
+      >
+        {[
+          { label: "Score", value: `${correctCount} / ${total}`, color: "var(--color-kid-text)" },
+          { label: "XP earned", value: `+${xpEarned} XP`, color: "#fbbf24" },
+          { label: "Belt rank", value: `${belt.name}, Lv ${levelWithinBelt}/${LEVELS_PER_BELT}`, color: "var(--color-brand-400)" },
+        ].map(({ label, value, color }) => (
+          <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 14, color: "var(--color-kid-text-secondary)" }}>{label}</span>
+            <span style={{ fontSize: 14, fontWeight: 800, color }}>{value}</span>
+          </div>
+        ))}
       </div>
 
       {leveledUp && (
-        <div className="rounded-md border border-accent bg-accent/10 px-4 py-3">
-          <p className="text-sm font-semibold text-accent">
+        <div
+          style={{
+            background: "rgba(245,158,11,.12)",
+            border: "1px solid var(--color-accent)",
+            borderRadius: "var(--kid-radius-tile)",
+            padding: "12px 16px",
+            textAlign: "center",
+          }}
+        >
+          <p style={{ fontWeight: 800, fontSize: 14, color: "#fbbf24" }}>
             Level up! You&apos;re now {belt.name}, Level {levelWithinBelt}/{LEVELS_PER_BELT} in {subject}.
           </p>
         </div>
       )}
 
-      <div className="flex gap-3">
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto" }}>
         <Link
           href={`/play/${subject}`}
-          className="px-5 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontFamily: "var(--font-kid)",
+            fontSize: 16,
+            fontWeight: 700,
+            padding: "14px 32px",
+            minHeight: 56,
+            borderRadius: "var(--kid-radius-pill)",
+            background: "var(--color-kid-action, #16a34a)",
+            color: "#fff",
+            textDecoration: "none",
+            width: "100%",
+            boxSizing: "border-box" as const,
+          }}
         >
-          Play again
+          Train again
         </Link>
         <Link
           href="/dashboard"
-          className="px-5 py-2.5 rounded-md border border-neutral-700 text-neutral-400 text-sm hover:border-neutral-600 hover:text-neutral-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          style={{
+            display: "block",
+            padding: "14px 20px",
+            borderRadius: "var(--kid-radius-pill)",
+            border: "1px solid var(--kid-border-strong)",
+            background: "transparent",
+            color: "var(--color-kid-text-secondary)",
+            fontFamily: "var(--font-kid)",
+            fontSize: 14,
+            fontWeight: 700,
+            textDecoration: "none",
+            textAlign: "center",
+          }}
         >
-          Dashboard
+          Back to dojo
         </Link>
       </div>
     </div>

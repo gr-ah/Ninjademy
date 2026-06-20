@@ -65,4 +65,14 @@ export default [
       "@typescript-eslint/no-unsafe-argument": "off",
     },
   },
+  // Next.js config: relax no-unsafe-* for webpack callback — Next.js types the
+  // webpack config as `any` by design; there is no public typed alternative.
+  {
+    files: ["next.config.ts"],
+    rules: {
+      "@typescript-eslint/no-unsafe-assignment": "off",
+      "@typescript-eslint/no-unsafe-member-access": "off",
+      "@typescript-eslint/no-unsafe-return": "off",
+    },
+  },
 ];

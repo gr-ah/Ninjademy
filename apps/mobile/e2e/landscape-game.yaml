@@ -1,0 +1,53 @@
+appId: com.ninjademy.app
+---
+# Landscape layout game flow: runs on iPad Pro 13" (width > height → isLandscape = true)
+# Side-by-side: prompt on left panel, answer card on right panel
+# Requires auth: node apps/mobile/e2e/helpers/setup-auth.js
+- launchApp:
+    clearState: false
+- assertVisible: "Your Subjects"
+- tapOn: "MATH.*"
+- waitForAnimationToEnd
+
+# Game structural elements present in landscape
+- assertVisible: "Submit"
+- assertVisible: "Quit"
+
+# True/False question cycle in landscape
+- runFlow:
+    when:
+      visible: "True"
+    commands:
+      - tapOn: "True"
+      - tapOn: "Submit"
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: "Correct!"
+          commands:
+            - assertVisible: "Correct!"
+      - runFlow:
+          when:
+            visible: "Incorrect"
+          commands:
+            - assertVisible: "Incorrect"
+      - runFlow:
+          when:
+            visible: "Next"
+          commands:
+            - tapOn: "Next"
+            - assertVisible: "Submit"
+
+# Fill-in question in landscape
+- runFlow:
+    when:
+      visible: "Type your answer…"
+    commands:
+      - tapOn: "Type your answer…"
+      - inputText: "test"
+      - tapOn: "Submit"
+      - waitForAnimationToEnd
+      - assertVisible: "Incorrect"
+
+- tapOn: "Quit"
+- assertVisible: "Your Subjects"

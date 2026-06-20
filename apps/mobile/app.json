@@ -25,6 +25,6 @@
       },
       "package": "com.ninjademy.app"
     },
-    "plugins": ["expo-router", "expo-notifications", "./plugins/withFmtPatch"]
+    "plugins": ["expo-router", "expo-notifications", "./plugins/withFmtPatch", "./plugins/withOrientations"]
   }
 }

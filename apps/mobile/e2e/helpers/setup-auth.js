@@ -18,6 +18,18 @@ const { execSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 
+// Auto-load apps/web/.env.local so callers don't need to pass env vars manually
+const envLocalPath = path.resolve(__dirname, "../../../../apps/web/.env.local");
+if (fs.existsSync(envLocalPath)) {
+  for (const line of fs.readFileSync(envLocalPath, "utf8").split("\n")) {
+    const match = line.match(/^([^#=\s][^=]*)=(.*)$/);
+    if (match) {
+      const [, key, val] = match;
+      if (!process.env[key]) process.env[key] = val.trim();
+    }
+  }
+}
+
 const SUPABASE_URL = (
   process.env.EXPO_PUBLIC_SUPABASE_URL ||
   process.env.NEXT_PUBLIC_SUPABASE_URL ||
@@ -28,6 +40,9 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const TEST_EMAIL = process.env.TEST_USER_EMAIL_MOBILE || process.env.TEST_USER_EMAIL || "";
 const TEST_PASSWORD = process.env.TEST_USER_PASSWORD || "E2e-Test_Local#1!";
 const APP_BUNDLE_ID = "com.ninjademy.app";
+// Target the iPhone portrait simulator explicitly so this script works even
+// when an iPad simulator is also booted for landscape tests.
+const DEVICE_UDID = process.env.SIMULATOR_UDID || "738A0FE7-2CEE-4805-B6F1-FF172B322A5C";
 
 if (!SUPABASE_URL || !SERVICE_KEY || !TEST_EMAIL) {
   console.error(
@@ -105,16 +120,16 @@ async function main() {
   const storageKey = `sb-${projectRef}-auth-token`;
   const sessionJson = JSON.stringify(session);
 
-  // 4. Locate the booted simulator's app data container
+  // 4. Locate the simulator's app data container
   let appContainer;
   try {
     appContainer = execSync(
-      `xcrun simctl get_app_container booted ${APP_BUNDLE_ID} data`,
+      `xcrun simctl get_app_container ${DEVICE_UDID} ${APP_BUNDLE_ID} data`,
       { encoding: "utf8" }
     ).trim();
   } catch {
     console.error(
-      `Could not find ${APP_BUNDLE_ID} in the booted simulator.\n` +
+      `Could not find ${APP_BUNDLE_ID} in simulator ${DEVICE_UDID}.\n` +
         "Ensure the iOS Simulator is running and the app is installed:\n" +
         "  cd apps/mobile && npx expo start --ios"
     );
@@ -125,7 +140,7 @@ async function main() {
   // Terminate the app if running: RNCAsyncStorage keeps the manifest in memory
   // and rewrites it on its next write, which would clobber the injected key.
   try {
-    execSync(`xcrun simctl terminate booted ${APP_BUNDLE_ID}`, { stdio: "ignore" });
+    execSync(`xcrun simctl terminate ${DEVICE_UDID} ${APP_BUNDLE_ID}`, { stdio: "ignore" });
   } catch {
     // Not running — fine.
   }

@@ -22,6 +22,6 @@
       },
       "package": "com.ninjademy.app"
     },
-    "plugins": ["expo-router", "expo-notifications"]
+    "plugins": ["expo-router", "expo-notifications", "./plugins/withFmtPatch"]
   }
 }

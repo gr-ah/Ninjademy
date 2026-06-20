@@ -10,11 +10,11 @@ export const SUBJECT_CONFIG: Record<Subject, {
   barColor: string;
   chartColor: string;
 }> = {
-  math:    { label: "Math",    Icon: MathIcon,    textColor: "text-brand-400",  barColor: "bg-brand-400",  chartColor: "#4ade80" },
-  reading: { label: "Reading", Icon: ReadingIcon, textColor: "text-sky-400",    barColor: "bg-sky-400",    chartColor: "#38bdf8" },
-  science: { label: "Science", Icon: ScienceIcon, textColor: "text-violet-400", barColor: "bg-violet-400", chartColor: "#a78bfa" },
-  writing: { label: "Writing", Icon: WritingIcon, textColor: "text-rose-400",   barColor: "bg-rose-400",   chartColor: "#fb7185" },
-  coding:  { label: "Coding",  Icon: CodingIcon,  textColor: "text-amber-400",  barColor: "bg-amber-400",  chartColor: "#fbbf24" },
+  math:    { label: "Math",    Icon: MathIcon,    textColor: "text-subject-math",    barColor: "bg-subject-math",    chartColor: "#4ade80" },
+  reading: { label: "Reading", Icon: ReadingIcon, textColor: "text-subject-reading", barColor: "bg-subject-reading", chartColor: "#38bdf8" },
+  science: { label: "Science", Icon: ScienceIcon, textColor: "text-subject-science", barColor: "bg-subject-science", chartColor: "#a78bfa" },
+  writing: { label: "Writing", Icon: WritingIcon, textColor: "text-subject-writing", barColor: "bg-subject-writing", chartColor: "#fb7185" },
+  coding:  { label: "Coding",  Icon: CodingIcon,  textColor: "text-subject-coding",  barColor: "bg-subject-coding",  chartColor: "#fbbf24" },
 };
 
 function MathIcon() {

@@ -14,10 +14,10 @@ Legend: ✅ done · 🟡 in progress · ⬜ pending · 👤 needs human (account
 | Web E2E | `cd apps/web && npx playwright test` | ✅ |
 | Mobile E2E | `cd apps/mobile && npm run test:e2e` | ✅ |
 
-Optional debt carried from the design-audit milestone (decide if in-scope for launch):
-- ⬜ 4 web focus-ring fixes (`session-player` Quit, `resume-banner`, `privacy-controls` dialog, `session-history-table` pagination)
-- ⬜ Enable `jsx-a11y` lint enforcement in `apps/web/eslint.config.mjs`
-- ⬜ Web token-consistency sweep (`amber-400` → `accent`, etc.)
+Optional debt carried from the design-audit milestone:
+- ✅ 4 web focus-ring fixes (`session-player` Quit, `resume-banner`, `privacy-controls` dialog, `session-history-table` pagination)
+- ✅ Enable `jsx-a11y` lint enforcement in `apps/web/eslint.config.mjs`
+- ✅ Web token-consistency sweep — `subject-config.tsx` now uses `subject-*` design tokens instead of raw Tailwind colors
 
 ## 2. Web — Vercel deploy
 

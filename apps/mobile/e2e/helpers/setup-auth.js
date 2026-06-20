@@ -27,7 +27,7 @@ const SUPABASE_URL = (
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const TEST_EMAIL = process.env.TEST_USER_EMAIL_MOBILE || process.env.TEST_USER_EMAIL || "";
 const TEST_PASSWORD = process.env.TEST_USER_PASSWORD || "E2e-Test_Local#1!";
-const APP_BUNDLE_ID = "com.kol.app";
+const APP_BUNDLE_ID = "com.ninjademy.app";
 
 if (!SUPABASE_URL || !SERVICE_KEY || !TEST_EMAIL) {
   console.error(

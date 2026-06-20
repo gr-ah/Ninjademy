@@ -83,14 +83,14 @@ export default function DashboardScreen() {
                 onPress={() => router.push({ pathname: "/(game)/[subject]", params: { subject } })}
                 style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
               >
-                <Text style={styles.subjectLabel}>{config.label.toUpperCase()}</Text>
+                <Text style={[styles.subjectLabel, { color: config.color }]}>{config.label.toUpperCase()}</Text>
                 {(() => {
                   const level = lvl?.level ?? 1;
                   const belt = getBeltForLevel(level);
                   const levelWithinBelt = getLevelWithinBelt(level);
                   return (
                     <>
-                      <Text style={[styles.beltName, { color: config.color }]}>{belt.name}</Text>
+                      <Text style={[styles.beltName, { color: belt.hex }]}>{belt.name}</Text>
                       <Text style={styles.levelText}>Lv {levelWithinBelt}/{LEVELS_PER_BELT}</Text>
                     </>
                   );

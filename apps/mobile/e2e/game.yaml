@@ -7,7 +7,7 @@ appId: com.ninjademy.app
 # Subject cards are Pressables: RN flattens children into one accessibility
 # element ("MATH Lv 1 0 XP"). Anchor the match at "MATH" so it can't hit an
 # ancestor container whose flattened text also contains the word.
-- tapOn: "MATH Lv.*"
+- tapOn: "MATH.*"
 - waitForAnimationToEnd
 
 # Game screen structural elements always present

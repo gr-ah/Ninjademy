@@ -13,7 +13,10 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.ninjademy.app"
+      "bundleIdentifier": "com.ninjademy.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Use Face ID to unlock Ninjademy."
+      }
     },
     "android": {
       "adaptiveIcon": {

@@ -21,7 +21,7 @@ test.describe("Auth flow", () => {
 
   test("sign-in page shows app title", async ({ page }) => {
     await page.goto("/sign-in");
-    await expect(page.getByText("Kids Online Learning")).toBeVisible();
+    await expect(page.getByText("Ninjademy")).toBeVisible();
   });
 
   test("auth callback redirects to /sign-in on missing code", async ({ page }) => {

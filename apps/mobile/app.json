@@ -4,7 +4,7 @@
     "slug": "ninjademy",
     "version": "1.0.0",
     "scheme": "ninjademy",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
@@ -15,12 +15,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.ninjademy.app",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "Use Face ID to unlock Ninjademy.",
-        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
-        "UISupportedInterfaceOrientations~ipad": [
-          "UIInterfaceOrientationPortrait",
-          "UIInterfaceOrientationPortraitUpsideDown"
-        ]
+        "NSFaceIDUsageDescription": "Use Face ID to unlock Ninjademy."
       }
     },
     "android": {

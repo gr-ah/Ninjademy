@@ -3,6 +3,7 @@ import { useAuthStore } from "@/lib/store";
 import { registerPushToken, routeFromNotification } from "@/lib/notifications";
 import { syncOfflineQueue } from "@/lib/sync";
 import NetInfo from "@react-native-community/netinfo";
+import * as Linking from "expo-linking";
 import * as Notifications from "expo-notifications";
 import { Slot, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -33,6 +34,20 @@ export default function RootLayout() {
       SplashScreen.hideAsync().catch(() => {});
     }
   }
+
+  useEffect(() => {
+    // Handle magic link deep links: ninjademy://auth/callback?code=...
+    async function handleURL({ url }: { url: string }) {
+      const parsed = Linking.parse(url);
+      const code = parsed.queryParams?.["code"];
+      if (typeof code === "string") {
+        await supabase.auth.exchangeCodeForSession(code);
+      }
+    }
+    Linking.getInitialURL().then((url) => { if (url) handleURL({ url }); });
+    const linkSub = Linking.addEventListener("url", handleURL);
+    return () => linkSub.remove();
+  }, []);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(

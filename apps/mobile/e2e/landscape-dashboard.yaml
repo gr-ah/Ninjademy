@@ -1,0 +1,13 @@
+appId: com.ninjademy.app
+---
+# Landscape layout: runs on iPad Pro 13" (width > height → isLandscape = true)
+# Requires auth: node apps/mobile/e2e/helpers/setup-auth.js
+- launchApp:
+    clearState: false
+- assertVisible: "Your Subjects"
+- assertVisible: ".*MATH.*"
+- assertVisible: ".*READING.*"
+- assertVisible: ".*SCIENCE.*"
+- assertVisible: ".*WRITING.*"
+- assertVisible: ".*CODING.*"
+- assertVisible: ".*Lv.*"

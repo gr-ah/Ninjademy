@@ -3,11 +3,11 @@ import type { Subject } from "@ninjademy/types";
 import { SUBJECT_CONFIG } from "@/lib/subject-config";
 
 const STYLES = {
-  math:    { bg: "#4ade80", text: "#14532d", detail: "#15803d" },
-  reading: { bg: "#38bdf8", text: "#0c4a6e", detail: "#075985" },
-  science: { bg: "#a78bfa", text: "#4c1d95", detail: "#5b21b6" },
-  writing: { bg: "#fb7185", text: "#881337", detail: "#9f1239" },
-  coding:  { bg: "#fbbf24", text: "#78350f", detail: "#92400e" },
+  math:    { bg: "var(--color-subject-math)",    text: "var(--color-subject-math-text)",    detail: "var(--color-subject-math-detail)" },
+  reading: { bg: "var(--color-subject-reading)", text: "var(--color-subject-reading-text)", detail: "var(--color-subject-reading-detail)" },
+  science: { bg: "var(--color-subject-science)", text: "var(--color-subject-science-text)", detail: "var(--color-subject-science-detail)" },
+  writing: { bg: "var(--color-subject-writing)", text: "var(--color-subject-writing-text)", detail: "var(--color-subject-writing-detail)" },
+  coding:  { bg: "var(--color-subject-coding)",  text: "var(--color-subject-coding-text)",  detail: "var(--color-subject-coding-detail)" },
 } satisfies Record<Subject, { bg: string; text: string; detail: string }>;
 
 interface SubjectTileProps {

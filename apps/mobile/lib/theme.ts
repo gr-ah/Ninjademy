@@ -5,7 +5,8 @@
 export const color = {
   // Dark surface ramp
   bg: "#0f0f0f", // background canvas
-  surface: "#0a0a0a", // raised cards / inputs; also text on brand fills
+  surface: "#0a0a0a", // card / input fill; also text on brand fills
+  surfaceRaised: "#171717", // elevated option tiles, answer buttons
   border: "#262626", // neutral-800 hairline borders
   borderStrong: "#404040", // neutral-700
 

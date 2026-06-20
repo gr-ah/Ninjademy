@@ -5,7 +5,7 @@ appId: com.ninjademy.app
     clearState: false
 - assertVisible: "Your Subjects"
 # Subject cards are Pressables: RN flattens children into one accessibility
-# element ("MATH Lv 1 0 XP"), so match with wildcards.
+# element ("MATH White Belt Lv 1/10 0 XP"), so match with wildcards.
 - assertVisible: ".*MATH.*"
 - assertVisible: ".*READING.*"
 - assertVisible: ".*SCIENCE.*"

@@ -2,14 +2,16 @@ import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
 import { registerPushToken, routeFromNotification } from "@/lib/notifications";
 import { syncOfflineQueue } from "@/lib/sync";
+import { color } from "@/lib/theme";
 import NetInfo from "@react-native-community/netinfo";
 import * as Linking from "expo-linking";
+import * as LocalAuthentication from "expo-local-authentication";
 import * as Notifications from "expo-notifications";
 import { Slot, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef } from "react";
-import { AppState } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 SplashScreen.preventAutoHideAsync();
@@ -27,6 +29,10 @@ export default function RootLayout() {
   const segments = useSegments();
   // Fix: guard so SplashScreen.hideAsync() is only called once.
   const splashHidden = useRef(false);
+  // Biometric gate: true when we have a restored session that hasn't been
+  // confirmed by Face ID yet (cold-start only; new sign-ins skip the gate).
+  const [biometricPending, setBiometricPending] = useState(false);
+  const biometricTriggered = useRef(false);
 
   function hideSplash() {
     if (!splashHidden.current) {
@@ -34,6 +40,35 @@ export default function RootLayout() {
       SplashScreen.hideAsync().catch(() => {});
     }
   }
+
+  // Trigger Face ID once when a restored session is first detected.
+  useEffect(() => {
+    if (isLoading || !session || biometricTriggered.current) return;
+    biometricTriggered.current = true;
+
+    (async () => {
+      const hardware = await LocalAuthentication.hasHardwareAsync();
+      const enrolled = await LocalAuthentication.isEnrolledAsync();
+      if (!hardware || !enrolled) return; // device can't do biometrics — skip gate
+
+      setBiometricPending(true);
+      hideSplash();
+
+      const result = await LocalAuthentication.authenticateAsync({
+        promptMessage: "Unlock Ninjademy",
+        fallbackLabel: "Use Passcode",
+        cancelLabel: "Sign out",
+      });
+
+      if (result.success) {
+        setBiometricPending(false);
+      } else {
+        // User cancelled or failed — sign them out so they re-authenticate properly.
+        setBiometricPending(false);
+        await supabase.auth.signOut();
+      }
+    })();
+  }, [isLoading, session]);
 
   useEffect(() => {
     // Handle magic link deep links: ninjademy://auth/callback?code=...
@@ -158,7 +193,27 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <Slot />
+      {biometricPending ? (
+        <View style={styles.lockScreen}>
+          <Text style={styles.lockTitle}>Ninjademy</Text>
+          <ActivityIndicator color={color.brand} style={{ marginTop: 24 }} />
+          <Text style={styles.lockSub}>Waiting for Face ID…</Text>
+        </View>
+      ) : (
+        <Slot />
+      )}
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  lockScreen: {
+    flex: 1,
+    backgroundColor: color.bg,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  lockTitle: { fontSize: 32, fontWeight: "700", color: color.brand },
+  lockSub: { fontSize: 14, color: color.textMuted, marginTop: 8 },
+});

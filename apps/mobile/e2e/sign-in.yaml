@@ -4,6 +4,9 @@ appId: com.ninjademy.app
     clearState: true
 - assertVisible: "Ninjademy"
 - assertVisible: "Sign in to continue learning"
+# Magic link input and button
+- assertVisible: "Email address"
+- assertVisible: "Send magic link"
 # OAuth buttons are Pressables whose accessibility text includes the leading
 # icon glyph, so match with wildcards.
 - assertVisible: ".*Continue with Google.*"

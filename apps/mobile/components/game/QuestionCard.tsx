@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import type { ClientQuestion } from "@/lib/session-store";
+import { color } from "@/lib/theme";
 
 interface QuestionCardProps {
   question: ClientQuestion;
@@ -9,7 +10,7 @@ interface QuestionCardProps {
   accentColor?: string;
 }
 
-export function QuestionCard({ question, selectedAnswer, onSelect, disabled, accentColor = "#4ade80" }: QuestionCardProps) {
+export function QuestionCard({ question, selectedAnswer, onSelect, disabled, accentColor = color.brand }: QuestionCardProps) {
   switch (question.type) {
     case "multiple-choice":
       return (
@@ -63,7 +64,7 @@ function MultipleChoice({
             onPress={() => !disabled && onSelect(opt)}
             style={[
               styles.optionBtn,
-              selected && { borderColor: accentColor, backgroundColor: "#0a0a0a" },
+              selected && { borderColor: accentColor, backgroundColor: color.surface },
             ]}
           >
             <Text style={[styles.optionText, selected && { color: accentColor }]}>{opt}</Text>
@@ -95,7 +96,7 @@ function TrueFalse({
             onPress={() => !disabled && onSelect(val)}
             style={[
               styles.tfBtn,
-              selected && { borderColor: accentColor, backgroundColor: "#0a0a0a" },
+              selected && { borderColor: accentColor, backgroundColor: color.surface },
             ]}
           >
             <Text style={[styles.tfText, selected && { color: accentColor }]}>
@@ -125,8 +126,8 @@ function FillIn({
       onChangeText={onSelect}
       editable={!disabled}
       placeholder="Type your answer…"
-      placeholderTextColor="#525252"
-      style={[styles.fillIn, { borderColor: value ? accentColor : "#262626" }]}
+      placeholderTextColor={color.textFaint}
+      style={[styles.fillIn, { borderColor: value ? accentColor : color.border }]}
     />
   );
 }
@@ -137,28 +138,28 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#262626",
-    backgroundColor: "#141414",
+    borderColor: color.border,
+    backgroundColor: color.surfaceRaised,
   },
-  optionText: { fontSize: 14, color: "#f5f5f5" },
+  optionText: { fontSize: 14, color: color.text },
   tfRow: { flexDirection: "row", gap: 12 },
   tfBtn: {
     flex: 1,
     paddingVertical: 14,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#262626",
-    backgroundColor: "#141414",
+    borderColor: color.border,
+    backgroundColor: color.surfaceRaised,
     alignItems: "center",
   },
-  tfText: { fontSize: 14, fontWeight: "500", color: "#f5f5f5" },
+  tfText: { fontSize: 14, fontWeight: "500", color: color.text },
   fillIn: {
     borderWidth: 1,
     borderRadius: 8,
-    backgroundColor: "#141414",
+    backgroundColor: color.surfaceRaised,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
-    color: "#f5f5f5",
+    color: color.text,
   },
 });

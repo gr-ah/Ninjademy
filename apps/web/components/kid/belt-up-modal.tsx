@@ -4,15 +4,15 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 
 const BELT_COLORS: Record<string, string> = {
-  "Yellow Belt": "#facc15",
-  "Orange Belt": "#fb923c",
-  "Green Belt":  "#22c55e",
-  "Blue Belt":   "#3b82f6",
-  "Purple Belt": "#a78bfa",
-  "Brown Belt":  "#92400e",
-  "Black Tip Belt": "#374151",
-  "Recommended Black Belt": "#374151",
-  "1st Degree Black Belt": "#374151",
+  "Yellow Belt": "var(--color-belt-yellow)",
+  "Orange Belt": "var(--color-belt-orange)",
+  "Green Belt":  "var(--color-belt-green)",
+  "Blue Belt":   "var(--color-belt-blue)",
+  "Purple Belt": "var(--color-belt-purple)",
+  "Brown Belt":  "var(--color-belt-brown)",
+  "Black Tip Belt": "var(--color-belt-black)",
+  "Recommended Black Belt": "var(--color-belt-black)",
+  "1st Degree Black Belt": "var(--color-belt-black)",
 };
 
 const BELT_MOCHI: Record<string, string> = {
@@ -78,7 +78,7 @@ export function BeltUpModal({ beltName, xpEarned, onContinue }: BeltUpModalProps
             fontWeight: 800,
             fontSize: 30,
             lineHeight: 1.15,
-            color: "#fbbf24",
+            color: "var(--color-accent-bright)",
             marginBottom: 8,
           }}
         >
@@ -125,7 +125,7 @@ export function BeltUpModal({ beltName, xpEarned, onContinue }: BeltUpModalProps
             fontWeight: 800,
             fontSize: 32,
             lineHeight: 1,
-            color: "#fbbf24",
+            color: "var(--color-accent-bright)",
             marginBottom: 28,
           }}
         >
@@ -146,13 +146,13 @@ export function BeltUpModal({ beltName, xpEarned, onContinue }: BeltUpModalProps
             padding: "14px 36px",
             minHeight: 56,
             borderRadius: "var(--kid-radius-pill)",
-            background: "#16a34a",
+            background: "var(--color-kid-action)",
             color: "#fff",
             border: "none",
             cursor: "pointer",
           }}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#15803d"; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "#16a34a"; }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "var(--color-kid-action-hover)"; }}
+          onMouseLeave={(e) => { (e.currentTarget as HTMLButtonElement).style.background = "var(--color-kid-action)"; }}
         >
           Keep training
         </button>

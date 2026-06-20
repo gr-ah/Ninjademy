@@ -3,10 +3,10 @@ import type { CSSProperties } from "react";
 type Tone = "neutral" | "amber" | "brand" | "accent";
 
 const TONES: Record<Tone, { bg: string; color: string }> = {
-  neutral: { bg: "rgba(183,178,220,.12)", color: "#b7b2dc" },
-  amber:   { bg: "rgba(245,158,11,.14)",  color: "#fbbf24" },
-  brand:   { bg: "rgba(34,197,94,.14)",   color: "#4ade80" },
-  accent:  { bg: "rgba(251,113,133,.14)", color: "#fb7185" },
+  neutral: { bg: "rgba(183,178,220,.12)", color: "var(--color-kid-text-secondary)" },
+  amber:   { bg: "rgba(245,158,11,.14)",  color: "var(--color-accent-bright)" },
+  brand:   { bg: "rgba(34,197,94,.14)",   color: "var(--color-brand-400)" },
+  accent:  { bg: "rgba(251,113,133,.14)", color: "var(--color-subject-writing)" },
 };
 
 interface StatChipProps {

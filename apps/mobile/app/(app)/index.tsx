@@ -10,6 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -17,6 +18,8 @@ import type { SubjectLevel } from "@ninjademy/types";
 import { color } from "@/lib/theme";
 
 export default function DashboardScreen() {
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
   const [levels, setLevels] = useState<SubjectLevel[]>([]);
@@ -55,7 +58,7 @@ export default function DashboardScreen() {
   return (
     <ScrollView
       style={styles.scroll}
-      contentContainerStyle={styles.container}
+      contentContainerStyle={[styles.container, isLandscape && styles.containerLandscape]}
     >
       <Text style={styles.heading}>Your Subjects</Text>
       {pendingSync > 0 && (
@@ -108,6 +111,7 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: color.bg },
   container: { padding: 16, gap: 12 },
+  containerLandscape: { paddingHorizontal: 40 },
   heading: { fontSize: 16, fontWeight: "600", color: color.text, marginBottom: 4 },
   syncText: { fontSize: 11, color: color.textMuted },
   grid: {

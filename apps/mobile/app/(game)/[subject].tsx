@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import type { Subject } from "@ninjademy/types";
@@ -55,6 +55,8 @@ export default function GameScreen() {
   const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(0);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const sessionIdRef = useRef<string>("");
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
 
   const startSession = (isCancelled: () => boolean) => {
     createSession(subject as Subject)
@@ -251,6 +253,100 @@ export default function GameScreen() {
   const belt = getBeltForLevel(currentLevel);
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
 
+  const feedbackBanner = phase === "feedback" && lastResult ? (
+    isQueued(lastResult) ? (
+      <View style={[styles.banner, { borderColor: color.borderStrong }]}>
+        <Text style={[styles.bannerTitle, { color: color.textSecondary }]}>
+          Saved — will sync when you&apos;re back online
+        </Text>
+      </View>
+    ) : (
+      <View style={[
+        styles.banner,
+        lastResult.correct
+          ? { borderColor: config.color, backgroundColor: `${config.color}15` }
+          : { borderColor: color.error, backgroundColor: `${color.error}15` },
+      ]}>
+        <Text style={[styles.bannerTitle, { color: lastResult.correct ? config.color : color.error }]}>
+          {lastResult.correct ? "Correct!" : "Incorrect"}
+          {lastResult.correct && lastResult.xpEarned > 0 ? `  +${lastResult.xpEarned} XP` : ""}
+        </Text>
+        {lastResult.explanation ? (
+          <Text style={styles.bannerExplanation}>{lastResult.explanation}</Text>
+        ) : null}
+        {lastResult.leveledUp && (
+          <Text style={[styles.bannerTitle, { color: color.levelUp, marginTop: 4 }]}>
+            Level up! Now {getBeltForLevel(lastResult.newLevel).name}, Lv {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
+          </Text>
+        )}
+      </View>
+    )
+  ) : null;
+
+  const actionButtons = (
+    <View style={styles.actionRow}>
+      {phase === "question" && (
+        <Pressable
+          onPress={handleSubmit}
+          disabled={!selectedAnswer || submitting}
+          style={[
+            styles.btn,
+            { backgroundColor: config.color },
+            (!selectedAnswer || submitting) && styles.btnDisabled,
+          ]}
+        >
+          <Text style={[styles.btnText, { color: color.onBrand }]}>
+            {submitting ? "Checking…" : "Submit"}
+          </Text>
+        </Pressable>
+      )}
+      {phase === "feedback" && (
+        <Pressable onPress={handleNext} style={[styles.btn, { backgroundColor: config.color }]}>
+          <Text style={[styles.btnText, { color: color.onBrand }]}>
+            {currentIndex + 1 >= queue.length ? "See results" : "Next"}
+          </Text>
+        </Pressable>
+      )}
+      <Pressable onPress={handleQuit} style={styles.btnOutline}>
+        <Text style={styles.btnOutlineText}>Quit</Text>
+      </Pressable>
+    </View>
+  );
+
+  if (isLandscape) {
+    return (
+      <View style={styles.landscapeRoot}>
+        {/* Left: progress + prompt + actions */}
+        <ScrollView style={styles.landscapeLeft} contentContainerStyle={styles.landscapeLeftContent} keyboardShouldPersistTaps="handled">
+          <View style={styles.progressRow}>
+            <Text style={styles.progressText}>{currentIndex + 1} / {queue.length}</Text>
+            <Text style={[styles.progressText, { color: config.color }]}>{sessionXP} XP</Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${progressPct}%` as `${number}%`, backgroundColor: config.color }]} />
+          </View>
+          <Text style={styles.beltText}>
+            {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT}
+          </Text>
+          <Text style={styles.prompt}>{displayQuestion.prompt}</Text>
+          {submitError && <Text style={styles.errorText}>{submitError}</Text>}
+          {actionButtons}
+        </ScrollView>
+        {/* Right: answer choices + feedback */}
+        <ScrollView style={styles.landscapeRight} contentContainerStyle={styles.landscapeRightContent} keyboardShouldPersistTaps="handled">
+          <QuestionCard
+            question={displayQuestion}
+            selectedAnswer={selectedAnswer}
+            onSelect={setSelectedAnswer}
+            disabled={phase === "feedback" || submitting}
+            accentColor={config.color}
+          />
+          {feedbackBanner}
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       {/* Progress */}
@@ -283,64 +379,10 @@ export default function GameScreen() {
       {submitError && <Text style={styles.errorText}>{submitError}</Text>}
 
       {/* Feedback banner */}
-      {phase === "feedback" && lastResult && (
-        isQueued(lastResult) ? (
-          <View style={[styles.banner, { borderColor: color.borderStrong }]}>
-            <Text style={[styles.bannerTitle, { color: color.textSecondary }]}>
-              Saved — will sync when you&apos;re back online
-            </Text>
-          </View>
-        ) : (
-          <View style={[
-            styles.banner,
-            lastResult.correct
-              ? { borderColor: config.color, backgroundColor: `${config.color}15` }
-              : { borderColor: color.error, backgroundColor: `${color.error}15` },
-          ]}>
-            <Text style={[styles.bannerTitle, { color: lastResult.correct ? config.color : color.error }]}>
-              {lastResult.correct ? "Correct!" : "Incorrect"}
-              {lastResult.correct && lastResult.xpEarned > 0 ? `  +${lastResult.xpEarned} XP` : ""}
-            </Text>
-            {lastResult.explanation ? (
-              <Text style={styles.bannerExplanation}>{lastResult.explanation}</Text>
-            ) : null}
-            {lastResult.leveledUp && (
-              <Text style={[styles.bannerTitle, { color: color.levelUp, marginTop: 4 }]}>
-                Level up! Now {getBeltForLevel(lastResult.newLevel).name}, Lv {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
-              </Text>
-            )}
-          </View>
-        )
-      )}
+      {feedbackBanner}
 
       {/* Action buttons */}
-      <View style={styles.actionRow}>
-        {phase === "question" && (
-          <Pressable
-            onPress={handleSubmit}
-            disabled={!selectedAnswer || submitting}
-            style={[
-              styles.btn,
-              { backgroundColor: config.color },
-              (!selectedAnswer || submitting) && styles.btnDisabled,
-            ]}
-          >
-            <Text style={[styles.btnText, { color: color.onBrand }]}>
-              {submitting ? "Checking…" : "Submit"}
-            </Text>
-          </Pressable>
-        )}
-        {phase === "feedback" && (
-          <Pressable onPress={handleNext} style={[styles.btn, { backgroundColor: config.color }]}>
-            <Text style={[styles.btnText, { color: color.onBrand }]}>
-              {currentIndex + 1 >= queue.length ? "See results" : "Next"}
-            </Text>
-          </Pressable>
-        )}
-        <Pressable onPress={handleQuit} style={styles.btnOutline}>
-          <Text style={styles.btnOutlineText}>Quit</Text>
-        </Pressable>
-      </View>
+      {actionButtons}
     </ScrollView>
   );
 }
@@ -357,6 +399,11 @@ function StatRow({ label, value, valueColor }: { label: string; value: string; v
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: color.bg },
   container: { padding: 20, gap: 16, paddingBottom: 40 },
+  landscapeRoot: { flex: 1, flexDirection: "row", backgroundColor: color.bg },
+  landscapeLeft: { flex: 1, borderRightWidth: 1, borderRightColor: color.border },
+  landscapeLeftContent: { padding: 20, gap: 12, paddingBottom: 32 },
+  landscapeRight: { flex: 1 },
+  landscapeRightContent: { padding: 20, gap: 12, paddingBottom: 32 },
   center: { flex: 1, backgroundColor: color.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
   subjectLabel: { fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
   heading: { fontSize: 20, fontWeight: "700", color: color.text },

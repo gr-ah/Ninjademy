@@ -81,7 +81,9 @@ jobs:
         with:
           version: latest
       - name: Push migrations to prod
-        run: supabase db push --project-ref $SUPABASE_PROJECT_ID
+        run: |
+          supabase link --project-ref $SUPABASE_PROJECT_ID --password $SUPABASE_DB_PASSWORD
+          supabase db push
 
   # ── 4. Deploy Edge Functions to prod ──────────────────────────────────────
   deploy-functions-prod:

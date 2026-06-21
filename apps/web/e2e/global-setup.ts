@@ -40,6 +40,24 @@ async function signInAndSave(
     throw new Error(`[global-setup] signInWithPassword failed for ${email}: ${signInError?.message}`);
   }
 
+  // After a DB reset, public.users and subject_levels rows may be gone while
+  // the auth.users row survives — the trigger only fires on INSERT, not update.
+  // Upsert here so game session creation never fails a FK constraint.
+  const userId = signInData.session.user.id;
+  await supabase.from("users").upsert(
+    { id: userId, email, name: email.split("@")[0] },
+    { onConflict: "id", ignoreDuplicates: true }
+  );
+  await supabase.from("subject_levels").upsert(
+    ["math", "reading", "science", "writing", "coding"].map((subject) => ({
+      user_id: userId,
+      subject,
+      level: 1,
+      xp: 0,
+    })),
+    { onConflict: "user_id,subject", ignoreDuplicates: true }
+  );
+
   const session = signInData.session;
   const projectRef = new URL(process.env["NEXT_PUBLIC_SUPABASE_URL"]!).hostname.split(".")[0];
   // @supabase/ssr browser storage format: "base64-<base64(JSON.stringify(session))>"

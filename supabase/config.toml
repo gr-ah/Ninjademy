@@ -1,0 +1,92 @@
+# Supabase project config — project_id is overwritten by `supabase link` in CI.
+# Local dev values; the remote project is linked via SUPABASE_PROJECT_ID secret.
+project_id = ""
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[api.tls]
+enabled = false
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[db.pooler]
+enabled = false
+port = 54329
+pool_mode = "transaction"
+default_pool_size = 20
+max_client_conn = 100
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = false
+port = 54323
+api_url = "http://127.0.0.1"
+openai_api_key = ""
+
+[inbucket]
+enabled = false
+port = 54324
+smtp_port = 54325
+pop3_port = 54326
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[storage.image_transformation]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = []
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 6
+password_requirements = ""
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
+secure_password_change = false
+mailer_autoconfirm = false
+smtp_admin_email = "admin@email.com"
+smtp_host = "supabase-mail"
+smtp_port = 2500
+smtp_user = "fake_mail_user"
+smtp_pass = "fake_mail_password"
+smtp_sender_name = "fake_sender"
+
+[auth.sms]
+enable_signup = false
+enable_confirmations = false
+template = "Your code is {{ .Code }}"
+
+[auth.external.apple]
+enabled = false
+client_id = ""
+secret = ""
+
+[edge_runtime]
+enabled = true
+policy = "oneshot"
+inspector_port = 8083
+
+[analytics]
+enabled = false
+port = 54327
+backend = "postgres"

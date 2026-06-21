@@ -29,8 +29,10 @@ jobs:
       - name: Push migrations to dev
         run: |
           supabase link --project-ref $SUPABASE_PROJECT_ID --password $SUPABASE_DB_PASSWORD
-          supabase migration list 2>&1 || true
-          supabase db push --debug
+          # Remove spurious short-form entries (001, 002, 003, 004) left by the
+          # Supabase dashboard that have no matching local migration files.
+          supabase migration repair --status reverted 001 002 003 004
+          supabase db push
 
   deploy-functions-dev:
     name: Deploy Edge Functions (dev)

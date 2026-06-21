@@ -28,7 +28,11 @@ jobs:
     name: E2E smoke (dev Supabase)
     runs-on: ubuntu-latest
     needs: quality-gate
-    environment: dev
+    # "ci" environment: all-branches allowed, no approval gate, dev Supabase.
+    # Tags trigger this workflow from a ref that is not "main", so using "dev"
+    # (main-only) would block here — "ci" is the correct environment for all
+    # E2E runs regardless of the triggering ref.
+    environment: ci
     env:
       NEXT_PUBLIC_SUPABASE_URL:             ${{ secrets.NEXT_PUBLIC_SUPABASE_URL_DEV }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY_DEV }}

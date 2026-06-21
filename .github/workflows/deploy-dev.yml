@@ -29,26 +29,6 @@ jobs:
       - name: Push migrations to dev
         run: |
           supabase link --project-ref $SUPABASE_PROJECT_ID --password $SUPABASE_DB_PASSWORD
-
-          # Normalize migration history (one-time fix; idempotent on future runs).
-          #
-          # The Supabase dashboard stored full-name entries in schema_migrations
-          # (e.g. "001_initial_schema") but the CLI v2 compares only the numeric
-          # prefix extracted from local filenames (e.g. "001"). Remove full-name
-          # entries that can never match a local file, then add numeric-prefix
-          # entries for every migration already applied to the DB schema.
-          for v in \
-            001_initial_schema 002_add_coding_subject 002_fix_handle_new_user \
-            003_questions_admin_policy 004_seed_levels_on_signup 006_adaptive_engine \
-            007_grant_table_privileges 008_idle_session_cron 009_parent_dashboard \
-            010_parent_rpcs 011_session_question_position 012_backfill_subject_levels \
-            013_push_tokens 014_streak_reminder_rpc 016_questions_10k; do
-            supabase migration repair --status reverted "$v" 2>&1 || true
-          done
-          for v in 001 002 003 004 006 007 008 009 010 011 012 013 014 016; do
-            supabase migration repair --status applied "$v" 2>&1 || true
-          done
-
           supabase db push
 
   deploy-functions-dev:

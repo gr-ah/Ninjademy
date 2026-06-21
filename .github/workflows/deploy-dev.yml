@@ -27,7 +27,8 @@ jobs:
           version: latest
       - name: Push migrations to dev
         run: |
-          DB_URL="postgresql://postgres:${SUPABASE_DB_PASSWORD}@db.${SUPABASE_PROJECT_ID}.supabase.co:5432/postgres"
+          ENCODED_PW=$(printf '%s' "$SUPABASE_DB_PASSWORD" | python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read()))")
+          DB_URL="postgresql://postgres:${ENCODED_PW}@db.${SUPABASE_PROJECT_ID}.supabase.co:5432/postgres"
           supabase db push --db-url "$DB_URL"
 
   deploy-functions-dev:

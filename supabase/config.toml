@@ -1,5 +1,5 @@
-# Supabase project config — project_id is overwritten by `supabase link` in CI.
-# Local dev values; the remote project is linked via SUPABASE_PROJECT_ID secret.
+# Minimal Supabase project config for CLI v2.
+# project_id is overwritten by `supabase link` before each CI run.
 project_id = ""
 
 [api]
@@ -30,21 +30,14 @@ enabled = true
 [studio]
 enabled = false
 port = 54323
-api_url = "http://127.0.0.1"
-openai_api_key = ""
 
 [inbucket]
 enabled = false
 port = 54324
-smtp_port = 54325
-pop3_port = 54326
 
 [storage]
 enabled = true
 file_size_limit = "50MiB"
-
-[storage.image_transformation]
-enabled = false
 
 [auth]
 enabled = true
@@ -56,35 +49,20 @@ refresh_token_reuse_interval = 10
 enable_signup = true
 enable_anonymous_sign_ins = false
 minimum_password_length = 6
-password_requirements = ""
 
 [auth.email]
 enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
 secure_password_change = false
-mailer_autoconfirm = false
-smtp_admin_email = "admin@email.com"
-smtp_host = "supabase-mail"
-smtp_port = 2500
-smtp_user = "fake_mail_user"
-smtp_pass = "fake_mail_password"
-smtp_sender_name = "fake_sender"
 
 [auth.sms]
 enable_signup = false
 enable_confirmations = false
-template = "Your code is {{ .Code }}"
-
-[auth.external.apple]
-enabled = false
-client_id = ""
-secret = ""
 
 [edge_runtime]
 enabled = true
 policy = "oneshot"
-inspector_port = 8083
 
 [analytics]
 enabled = false

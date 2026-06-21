@@ -1,0 +1,69 @@
+name: Deploy → Dev
+
+on:
+  push:
+    branches: [main]
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+# Cancel superseded runs for the same ref
+concurrency:
+  group: deploy-dev-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  migrate-dev:
+    name: Supabase migrations (dev)
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_DEV }}
+      SUPABASE_DB_PASSWORD:  ${{ secrets.SUPABASE_DB_PASSWORD_DEV }}
+      SUPABASE_PROJECT_ID:   ${{ secrets.SUPABASE_PROJECT_ID_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Push migrations to dev
+        run: supabase db push --project-ref $SUPABASE_PROJECT_ID
+
+  deploy-functions-dev:
+    name: Deploy Edge Functions (dev)
+    runs-on: ubuntu-latest
+    needs: migrate-dev
+    environment: dev
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_DEV }}
+      SUPABASE_PROJECT_ID:   ${{ secrets.SUPABASE_PROJECT_ID_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy edge functions to dev
+        run: supabase functions deploy --project-ref $SUPABASE_PROJECT_ID
+
+  deploy-web-dev:
+    name: Vercel deploy (dev preview)
+    runs-on: ubuntu-latest
+    needs: migrate-dev
+    environment: dev
+    env:
+      VERCEL_TOKEN:      ${{ secrets.VERCEL_TOKEN_DEV }}
+      VERCEL_ORG_ID:     ${{ secrets.VERCEL_ORG_ID_DEV }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Pull Vercel environment (preview)
+        run: npx vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
+      - name: Build
+        run: npx vercel build --token=$VERCEL_TOKEN
+      - name: Deploy to Vercel preview
+        run: npx vercel deploy --prebuilt --token=$VERCEL_TOKEN

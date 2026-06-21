@@ -36,11 +36,11 @@ jobs:
     # secrets.* only resolves environment secrets when the job opts in here.
     environment: dev
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
-      TEST_USER_EMAIL_MOBILE: ${{ secrets.TEST_USER_EMAIL_MOBILE }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL_DEV }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY_DEV }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY_DEV }}
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL_DEV }}
+      TEST_USER_EMAIL_MOBILE: ${{ secrets.TEST_USER_EMAIL_MOBILE_DEV }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -1,6 +1,7 @@
 import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Sign in — Ninjademy" };
 
 export default function SignInPage() {

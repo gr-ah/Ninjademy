@@ -1,0 +1,169 @@
+name: Release → Production
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+env:
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  # ── 1. Quality gate ────────────────────────────────────────────────────────
+  quality-gate:
+    name: lint · typecheck · unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test
+
+  # ── 2. E2E smoke against dev Supabase ─────────────────────────────────────
+  e2e-smoke:
+    name: E2E smoke (dev Supabase)
+    runs-on: ubuntu-latest
+    needs: quality-gate
+    # "ci" environment: all-branches allowed, no approval gate, dev Supabase.
+    # Tags trigger this workflow from a ref that is not "main", so using "dev"
+    # (main-only) would block here — "ci" is the correct environment for all
+    # E2E runs regardless of the triggering ref.
+    environment: ci
+    env:
+      NEXT_PUBLIC_SUPABASE_URL:             ${{ secrets.NEXT_PUBLIC_SUPABASE_URL_DEV }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY_DEV }}
+      SUPABASE_SERVICE_ROLE_KEY:            ${{ secrets.SUPABASE_SERVICE_ROLE_KEY_DEV }}
+      TEST_USER_EMAIL:                      ${{ secrets.TEST_USER_EMAIL_DEV }}
+      TEST_USER_EMAIL_MOBILE:               ${{ secrets.TEST_USER_EMAIL_MOBILE_DEV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Playwright browsers
+        working-directory: apps/web
+        run: npx playwright install --with-deps chromium webkit
+      - name: Run web E2E
+        working-directory: apps/web
+        run: npm run test:e2e
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-release-${{ github.ref_name }}
+          path: apps/web/playwright-report/
+          retention-days: 14
+
+  # ── 3. Supabase prod migrations (requires approval) ────────────────────────
+  migrate-prod:
+    name: Supabase migrations (prod)
+    runs-on: ubuntu-latest
+    needs: e2e-smoke
+    environment: production          # ← triggers required-reviewer approval gate
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_PROD }}
+      SUPABASE_DB_PASSWORD:  ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+      SUPABASE_PROJECT_ID:   ${{ secrets.SUPABASE_PROJECT_ID_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Push migrations to prod
+        run: supabase db push --project-ref $SUPABASE_PROJECT_ID
+
+  # ── 4. Deploy Edge Functions to prod ──────────────────────────────────────
+  deploy-functions-prod:
+    name: Deploy Edge Functions (prod)
+    runs-on: ubuntu-latest
+    needs: migrate-prod
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_PROD }}
+      SUPABASE_PROJECT_ID:   ${{ secrets.SUPABASE_PROJECT_ID_PROD }}
+      RESEND_API_KEY:        ${{ secrets.RESEND_API_KEY_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy edge functions to prod
+        run: supabase functions deploy --project-ref $SUPABASE_PROJECT_ID
+
+  # ── 5. Web → Vercel production ─────────────────────────────────────────────
+  deploy-web-prod:
+    name: Vercel deploy (production)
+    runs-on: ubuntu-latest
+    needs: migrate-prod
+    environment: production
+    env:
+      VERCEL_TOKEN:      ${{ secrets.VERCEL_TOKEN_PROD }}
+      VERCEL_ORG_ID:     ${{ secrets.VERCEL_ORG_ID_PROD }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Pull Vercel environment (production)
+        run: npx vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+      - name: Build
+        run: npx vercel build --prod --token=$VERCEL_TOKEN
+      - name: Deploy to Vercel production
+        run: npx vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
+
+  # ── 6. EAS production build (iOS + Android) ────────────────────────────────
+  eas-build-prod:
+    name: EAS production build
+    runs-on: ubuntu-latest
+    needs: e2e-smoke                 # runs in parallel with migrate-prod
+    environment: production
+    env:
+      EXPO_TOKEN:                               ${{ secrets.EXPO_TOKEN_PROD }}
+      EXPO_PUBLIC_SUPABASE_URL:                 ${{ secrets.NEXT_PUBLIC_SUPABASE_URL_PROD }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY:     ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY_PROD }}
+      EXPO_PUBLIC_API_URL:                      ${{ secrets.EXPO_PUBLIC_API_URL_PROD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm install -g eas-cli
+      - name: Build iOS + Android (production)
+        working-directory: apps/mobile
+        run: eas build --platform all --profile production --non-interactive
+
+  # ── 7. GitHub Release ──────────────────────────────────────────────────────
+  github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [deploy-web-prod, deploy-functions-prod, eas-build-prod]
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create release with auto-generated notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create ${{ github.ref_name }} \
+            --title "Release ${{ github.ref_name }}" \
+            --generate-notes \
+            --latest

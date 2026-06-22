@@ -29,13 +29,20 @@ export async function selectAnswer(page: Page): Promise<void> {
 //   feedback  → Next / See results visible; or "Finishing…" while the
 //               end-session Supabase fetch runs after the last question
 //   summary   → "Session complete" text visible
+//
+// Anchored patterns (/^…$/) are required to avoid matching the Next.js Dev
+// Tools overlay button whose aria-label "Open Next.js Dev Tools" contains
+// the word "Next", causing a strict-mode violation when Submit is also visible.
+const NEXT_OR_SEE_RESULTS = /^(Next|See results)$/;
+const NEXT_OR_SEE_RESULTS_OR_FINISHING = /^(Next|See results|Finishing…)$/;
+
 export async function completeSession(page: Page): Promise<void> {
   for (let i = 0; i < 50; i++) {
     // Wait for any known phase indicator. 60 s covers the end-session fetch on
     // slow CI runners, which can take 30+ s on a cold Supabase connection.
     await expect(
       page.getByRole("button", { name: "Submit" })
-        .or(page.getByRole("button", { name: /Next|See results|Finishing/ }))
+        .or(page.getByRole("button", { name: NEXT_OR_SEE_RESULTS_OR_FINISHING }))
         .or(page.getByText("Session complete"))
     ).toBeVisible({ timeout: 60000 });
 
@@ -43,9 +50,9 @@ export async function completeSession(page: Page): Promise<void> {
 
     if (!(await page.getByRole("button", { name: "Submit" }).isVisible())) {
       // Feedback phase — advance if Next/See results is available.
-      // If "Finishing…" is the only button the end-session fetch is still
+      // If "Finishing…" is the only button, the end-session fetch is still
       // in flight; loop back so the 60 s wait catches "Session complete".
-      const nextBtn = page.getByRole("button", { name: /Next|See results/ });
+      const nextBtn = page.getByRole("button", { name: NEXT_OR_SEE_RESULTS });
       if (await nextBtn.isVisible()) await nextBtn.click();
       continue;
     }
@@ -55,9 +62,9 @@ export async function completeSession(page: Page): Promise<void> {
     // Wait for feedback phase. Include Finishing… so this doesn't time out
     // when React transitions "See results" → "Finishing…" before we check.
     await expect(
-      page.getByRole("button", { name: /Next|See results|Finishing/ })
+      page.getByRole("button", { name: NEXT_OR_SEE_RESULTS_OR_FINISHING })
     ).toBeVisible({ timeout: 20000 });
-    const afterSubmitBtn = page.getByRole("button", { name: /Next|See results/ });
+    const afterSubmitBtn = page.getByRole("button", { name: NEXT_OR_SEE_RESULTS });
     if (await afterSubmitBtn.isVisible()) await afterSubmitBtn.click();
     // If "Finishing…", the end-session fetch is running — loop back to wait.
   }

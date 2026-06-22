@@ -14,33 +14,32 @@ export async function waitForPlayPage(page: Page): Promise<boolean> {
 }
 
 // Selects the first available answer regardless of question type.
-// Waits for the radio to be enabled — after clicking Next, the QuestionCard
-// briefly re-renders with disabled=true (still in feedback phase) before
-// transitioning to the question phase with enabled inputs.
 export async function selectAnswer(page: Page): Promise<void> {
   const radio = page.getByRole("radio").first();
   if (await radio.isVisible()) {
-    await expect(radio).toBeEnabled({ timeout: 10000 });
     await radio.click();
   } else {
-    const fillIn = page.getByLabel("Your answer");
-    await expect(fillIn).toBeEnabled({ timeout: 10000 });
-    await fillIn.fill("test");
+    await page.getByLabel("Your answer").fill("test");
   }
 }
 
 // Drives a session to completion by clicking through all questions.
-// Stops when the "See results" button appears and clicks it.
-// Max 50 iterations to prevent infinite loops if re-queuing keeps extending the queue.
+// Each iteration waits for Submit (question phase) or "Session complete" (summary)
+// before acting — this avoids interacting with the disabled feedback-phase view,
+// which persists during the async /api/sessions/end fetch on the last question.
 export async function completeSession(page: Page): Promise<void> {
   for (let i = 0; i < 50; i++) {
-    const seeResults = page.getByRole("button", { name: "See results" });
-    if (await seeResults.isVisible()) {
-      await seeResults.click();
-      return;
-    }
+    // Wait for the page to settle into question phase or summary before each action.
+    await expect(
+      page.getByRole("button", { name: "Submit" })
+        .or(page.getByText("Session complete"))
+    ).toBeVisible({ timeout: 30000 });
+
+    if (await page.getByText("Session complete").isVisible()) return;
+
     await selectAnswer(page);
     await page.getByRole("button", { name: "Submit" }).click();
+    // Feedback phase: wait for Next (mid-session) or See results (last question)
     await expect(
       page.getByRole("button", { name: /Next|See results/ })
     ).toBeVisible({ timeout: 20000 });

@@ -72,8 +72,9 @@ jobs:
     needs: e2e-smoke
     environment: production          # ← triggers required-reviewer approval gate
     env:
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
-      SUPABASE_PROJECT_ID:  ${{ secrets.SUPABASE_PROJECT_ID_PROD }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_PROD }}
+      SUPABASE_DB_PASSWORD:  ${{ secrets.SUPABASE_DB_PASSWORD_PROD }}
+      SUPABASE_PROJECT_ID:   ${{ secrets.SUPABASE_PROJECT_ID_PROD }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
@@ -81,9 +82,8 @@ jobs:
           version: latest
       - name: Push migrations to prod
         run: |
-          ENCODED_PW=$(printf '%s' "$SUPABASE_DB_PASSWORD" | python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read()))")
-          DB_URL="postgresql://postgres:${ENCODED_PW}@db.${SUPABASE_PROJECT_ID}.supabase.co:5432/postgres"
-          supabase db push --db-url "$DB_URL"
+          supabase link --project-ref $SUPABASE_PROJECT_ID --password $SUPABASE_DB_PASSWORD
+          supabase db push
 
   # ── 4. Deploy Edge Functions to prod ──────────────────────────────────────
   deploy-functions-prod:

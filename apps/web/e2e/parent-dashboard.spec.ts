@@ -1,3 +1,4 @@
+// Parent dashboard E2E — requires TEST_USER_EMAIL_PARENT secret in CI
 import { test, expect } from "@playwright/test";
 import { AUTH_STATE_FILE_PARENT } from "./global-setup";
 

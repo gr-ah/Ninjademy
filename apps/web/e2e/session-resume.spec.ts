@@ -26,8 +26,10 @@ test.describe("Session resume card", () => {
     if (await waitForPlayPage(page)) test.skip();
     await selectAnswer(page);
     await page.getByRole("button", { name: "Submit" }).click();
+    // Anchored pattern avoids matching the Next.js Dev Tools overlay button
+    // whose aria-label "Open Next.js Dev Tools" contains the word "Next".
     await expect(
-      page.getByRole("button", { name: /Next|See results/ })
+      page.getByRole("button", { name: /^(Next|See results)$/ })
     ).toBeVisible({ timeout: 20000 });
     // Navigate away without clicking Next — session stays open (ended_at IS NULL)
     await page.goto("/dashboard");

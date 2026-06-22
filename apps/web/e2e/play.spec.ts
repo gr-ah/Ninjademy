@@ -74,7 +74,7 @@ test.describe("Play page (authenticated)", () => {
     await selectAnswer(page);
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(
-      page.getByRole("button", { name: /Next|See results/ })
+      page.getByRole("button", { name: /^(Next|See results)$/ })
     ).toBeVisible({ timeout: 20000 });
   });
 

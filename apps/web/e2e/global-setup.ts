@@ -44,9 +44,11 @@ async function signInAndSave(
   // the auth.users row survives — the trigger only fires on INSERT, not update.
   // Upsert here so game session creation never fails a FK constraint.
   const userId = signInData.session.user.id;
+  // Always reset role to student so the role-redirect in /dashboard
+  // doesn't send the test user to /parent/dashboard.
   await supabase.from("users").upsert(
-    { id: userId, email, name: email.split("@")[0] },
-    { onConflict: "id", ignoreDuplicates: true }
+    { id: userId, email, name: email.split("@")[0], role: "student" },
+    { onConflict: "id" }
   );
   await supabase.from("subject_levels").upsert(
     ["math", "reading", "science", "writing", "coding"].map((subject) => ({

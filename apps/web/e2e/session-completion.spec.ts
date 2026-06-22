@@ -13,6 +13,12 @@ test.describe("Session completion", () => {
   );
 
   test.beforeEach(async ({ context }) => {
+    // Playing through a full 20-question session takes 60-100 s on CI (3-5 s per
+    // Supabase round-trip). The default 60 s test timeout fires mid-session and
+    // surfaces as the pending toBeVisible() assertion timing out. Give each test
+    // 5 minutes so the session can complete even on slow CI runners.
+    test.setTimeout(5 * 60 * 1000);
+
     const cookies = await context.cookies("http://localhost:3000");
     if (!cookies.some((c) => c.name.includes("-auth-token"))) {
       test.skip();

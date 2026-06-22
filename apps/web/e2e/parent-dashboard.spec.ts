@@ -137,3 +137,108 @@ test.describe("Parent dashboard (authenticated as parent)", () => {
     await expect(page).toHaveURL(/\/parent\/settings/);
   });
 });
+
+// ── Child edit + privacy controls ────────────────────────────────────────────
+// Creates a child account, exercises the edit and privacy control flows, then
+// deletes the child. Serial so each step builds on the previous one's state.
+
+let childId = "";
+
+test.describe("Child edit flow", () => {
+  test.use({ storageState: AUTH_STATE_FILE_PARENT });
+  test.describe.configure({ mode: "serial" });
+  test.skip(
+    !process.env["TEST_USER_EMAIL_PARENT"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"],
+    "Set TEST_USER_EMAIL_PARENT and SUPABASE_SERVICE_ROLE_KEY to run parent-role tests"
+  );
+
+  test.beforeEach(async ({ context }) => {
+    const cookies = await context.cookies("http://localhost:3000");
+    if (!cookies.some((c) => c.name.includes("-auth-token"))) test.skip();
+  });
+
+  test("creates a child account and redirects to /parent/dashboard", async ({ page }) => {
+    await page.goto("/parent/children/new");
+    await page.waitForURL(/\/parent\/children\/new/, { timeout: 10000 });
+    await page.getByLabel("Name").fill("E2E Test Child");
+    await page.getByLabel("Email").fill(`e2e-child-${Date.now()}@test.invalid`);
+    await page.getByLabel("Password").fill("E2eChild123!");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 15000 });
+    await expect(page.getByRole("link", { name: /Edit E2E Test Child/ })).toBeVisible({ timeout: 10000 });
+  });
+
+  test("edit page pre-populates child name", async ({ page }) => {
+    await page.goto("/parent/dashboard");
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
+    await page.getByRole("link", { name: /Edit E2E Test Child/ }).click();
+    await page.waitForURL(/\/parent\/children\/.+/, { timeout: 10000 });
+    childId = page.url().split("/").at(-1) ?? "";
+    await expect(page.locator("input").first()).toHaveValue("E2E Test Child");
+  });
+
+  test("Save name shows success message", async ({ page }) => {
+    await page.goto(`/parent/children/${childId}`);
+    await page.waitForURL(/\/parent\/children\/.+/, { timeout: 10000 });
+    const nameInput = page.locator("input").first();
+    await nameInput.clear();
+    await nameInput.fill("E2E Updated Name");
+    await page.getByRole("button", { name: "Save name" }).click();
+    await expect(page.getByText("Name updated.")).toBeVisible({ timeout: 10000 });
+  });
+
+  test("Update password button gated on 8+ characters", async ({ page }) => {
+    await page.goto(`/parent/children/${childId}`);
+    await page.waitForURL(/\/parent\/children\/.+/, { timeout: 10000 });
+    const passwordInput = page.getByPlaceholder("New password");
+    const updateBtn = page.getByRole("button", { name: "Update password" });
+    await expect(updateBtn).toBeDisabled();
+    await passwordInput.fill("1234567");
+    await expect(updateBtn).toBeDisabled();
+    await passwordInput.fill("12345678");
+    await expect(updateBtn).toBeEnabled();
+  });
+
+  test("pause toggle changes account status", async ({ page }) => {
+    await page.goto("/parent/dashboard");
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
+    const toggleBtn = page.getByRole("button", { name: /Active|Paused/ });
+    await expect(toggleBtn).toBeVisible({ timeout: 8000 });
+    const initialText = await toggleBtn.textContent();
+    await toggleBtn.click();
+    // Server action + revalidatePath re-renders the page — wait for opposite state
+    const expectedAfter = initialText?.trim() === "Active" ? "Paused" : "Active";
+    await expect(toggleBtn).toHaveText(expectedAfter, { timeout: 12000 });
+    // Restore original state
+    await toggleBtn.click();
+    await expect(toggleBtn).toHaveText(initialText?.trim() ?? "Active", { timeout: 12000 });
+  });
+
+  test("reset subject dialog opens and can be cancelled", async ({ page }) => {
+    await page.goto("/parent/dashboard");
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
+    await page.getByRole("button", { name: "Reset Math" }).click();
+    await expect(page.getByText("Reset progress?")).toBeVisible({ timeout: 8000 });
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByText("Reset progress?")).not.toBeVisible({ timeout: 5000 });
+  });
+
+  test("reset subject dialog: confirm resets without error", async ({ page }) => {
+    await page.goto("/parent/dashboard");
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
+    await page.getByRole("button", { name: "Reset Math" }).click();
+    await expect(page.getByText("Reset progress?")).toBeVisible({ timeout: 8000 });
+    await page.getByRole("button", { name: "Reset" }).click();
+    await expect(page.getByText("Reset progress?")).not.toBeVisible({ timeout: 8000 });
+  });
+
+  test("cleanup: delete the test child account", async ({ page }) => {
+    await page.goto(`/parent/children/${childId}`);
+    await page.waitForURL(/\/parent\/children\/.+/, { timeout: 10000 });
+    await page.getByRole("button", { name: "Remove child" }).click();
+    await expect(page.getByRole("button", { name: "Delete account" })).toBeVisible({ timeout: 5000 });
+    await page.getByRole("button", { name: "Delete account" }).click();
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 15000 });
+    await expect(page.getByRole("link", { name: /Edit E2E/ })).not.toBeVisible({ timeout: 5000 });
+  });
+});

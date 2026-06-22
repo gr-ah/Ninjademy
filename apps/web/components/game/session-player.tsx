@@ -121,8 +121,10 @@ export function SessionPlayer({
     }
   };
 
-  const handleQuit = () => {
-    void fetch(`/api/sessions/${sessionId}/end`, { method: "POST", keepalive: true });
+  const handleQuit = async () => {
+    // Await so the session is closed before the dashboard renders — prevents a
+    // stale "Continue math" resume card from appearing after Quit.
+    await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" }).catch(() => {});
     router.push("/dashboard");
   };
 

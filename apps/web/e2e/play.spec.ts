@@ -1,26 +1,5 @@
 import { test, expect } from "@playwright/test";
-
-// Waits for the play page to settle into "has questions" or "no questions" state.
-// Returns true when no questions are available so callers can skip.
-// Handles multiple-choice/true-false (role="radio") and fill-in (label="Your answer").
-async function waitForPlayPage(page: import("@playwright/test").Page): Promise<boolean> {
-  await expect(
-    page.getByRole("radio").first()
-      .or(page.getByLabel("Your answer"))
-      .or(page.getByText("No questions available"))
-  ).toBeVisible({ timeout: 10000 });
-  return page.getByText("No questions available").isVisible();
-}
-
-// Selects the first available answer regardless of question type.
-async function selectAnswer(page: import("@playwright/test").Page): Promise<void> {
-  const radio = page.getByRole("radio").first();
-  if (await radio.isVisible()) {
-    await radio.click();
-  } else {
-    await page.getByLabel("Your answer").fill("test");
-  }
-}
+import { waitForPlayPage, selectAnswer } from "./helpers/game";
 
 // ── unauthenticated ────────────────────────────────────────────────────────
 
@@ -95,7 +74,7 @@ test.describe("Play page (authenticated)", () => {
     await selectAnswer(page);
     await page.getByRole("button", { name: "Submit" }).click();
     await expect(
-      page.getByRole("button", { name: /Next|See results/ })
+      page.getByRole("button", { name: /^(Next|See results)$/ })
     ).toBeVisible({ timeout: 20000 });
   });
 

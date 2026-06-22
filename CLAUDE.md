@@ -6,6 +6,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Full roadmap: `docs/Ninjademy_ProjectPlan.pdf`. Read it with `pdftotext docs/Ninjademy_ProjectPlan.pdf -` when planning features or checking phase scope.
 
+### Plan file naming
+
+When writing a plan file via `/plan` or plan mode, name the file after the feature or task being planned — not the auto-generated slug. Use kebab-case and make it descriptive enough to identify the plan later (e.g., `e2e-coverage-expansion.md`, `parent-settings-save.md`). Store it in `~/.claude/plans/`.
+
 Three phases: Phase 1 — Core Platform (web + mobile), Phase 2 — Roblox Integration, Phase 3 — Virtual Merchandise.
 
 Phase milestone tracking and narrative detail:

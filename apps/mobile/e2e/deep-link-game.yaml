@@ -1,0 +1,24 @@
+appId: com.ninjademy.app
+# Prerequisite: node apps/mobile/e2e/helpers/setup-auth.js
+# Tests ninjademy://game?subject=math → game screen, and invalid subject → dashboard.
+---
+- launchApp:
+    clearState: false
+- assertVisible: "Your Subjects"
+
+# Valid subject deep link → game screen
+- openLink: "ninjademy://game?subject=math"
+- waitForAnimationToEnd
+- assertVisible: "Submit"
+- assertVisible: "Quit"
+- assertNotVisible: "Your Subjects"
+
+# Quit returns to dashboard
+- tapOn: "Quit"
+- waitForAnimationToEnd
+- assertVisible: "Your Subjects"
+
+# Invalid subject deep link → stays on dashboard (Redirect to /(app)/)
+- openLink: "ninjademy://game?subject=invalid"
+- waitForAnimationToEnd
+- assertVisible: "Your Subjects"

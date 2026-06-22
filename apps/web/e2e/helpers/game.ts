@@ -14,12 +14,18 @@ export async function waitForPlayPage(page: Page): Promise<boolean> {
 }
 
 // Selects the first available answer regardless of question type.
+// Waits for the radio to be enabled — after clicking Next, the QuestionCard
+// briefly re-renders with disabled=true (still in feedback phase) before
+// transitioning to the question phase with enabled inputs.
 export async function selectAnswer(page: Page): Promise<void> {
   const radio = page.getByRole("radio").first();
   if (await radio.isVisible()) {
+    await expect(radio).toBeEnabled({ timeout: 10000 });
     await radio.click();
   } else {
-    await page.getByLabel("Your answer").fill("test");
+    const fillIn = page.getByLabel("Your answer");
+    await expect(fillIn).toBeEnabled({ timeout: 10000 });
+    await fillIn.fill("test");
   }
 }
 

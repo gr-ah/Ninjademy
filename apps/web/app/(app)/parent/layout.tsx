@@ -30,6 +30,12 @@ export default async function ParentLayout({ children }: { children: React.React
         >
           Add child
         </Link>
+        <Link
+          href="/parent/settings"
+          className="text-neutral-400 hover:text-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+        >
+          Settings
+        </Link>
       </nav>
       {children}
     </div>

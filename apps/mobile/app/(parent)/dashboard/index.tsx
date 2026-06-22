@@ -1,0 +1,280 @@
+import { useAuthStore } from "@/lib/store";
+import { SUBJECT_CONFIG, SUBJECTS } from "@/lib/subject-config";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
+import { getChildren, getChildSubjectLevels, getChildRecentSessions } from "@/lib/queries/parent";
+import type { ChildRow, SubjectLevelRow, SessionRow } from "@/lib/queries/parent";
+import { apiFetch, getAuthHeader } from "@/lib/game-api";
+import { useEffect, useState, useCallback } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
+import { color } from "@/lib/theme";
+import type { Subject } from "@ninjademy/types";
+
+function formatAccuracy(count: number, total: number): string {
+  if (!total) return "—";
+  return `${Math.round((count / total) * 100)}%`;
+}
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export default function ParentDashboardScreen() {
+  const user = useAuthStore((s) => s.user);
+  const [children, setChildren] = useState<ChildRow[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [levels, setLevels] = useState<SubjectLevelRow[]>([]);
+  const [sessions, setSessions] = useState<SessionRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [pausePending, setPausePending] = useState(false);
+  const [error, setError] = useState("");
+
+  const selectedChild = children.find((c) => c.id === selectedId) ?? null;
+  const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
+
+  const loadChildren = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    setError("");
+    const rows = await getChildren(user.id);
+    setChildren(rows);
+    if (rows.length && !selectedId) setSelectedId(rows[0]!.id);
+    setLoading(false);
+  }, [user?.id]);
+
+  const loadChildDetail = useCallback(async (childId: string) => {
+    setDetailLoading(true);
+    const [lvls, sess] = await Promise.all([
+      getChildSubjectLevels(childId),
+      getChildRecentSessions(childId),
+    ]);
+    setLevels(lvls);
+    setSessions(sess);
+    setDetailLoading(false);
+  }, []);
+
+  useEffect(() => { loadChildren(); }, [loadChildren]);
+  useEffect(() => {
+    if (selectedId) loadChildDetail(selectedId);
+  }, [selectedId, loadChildDetail]);
+
+  async function togglePause() {
+    if (!selectedId || !selectedChild || pausePending) return;
+    setPausePending(true);
+    const next = !selectedChild.paused;
+    setChildren((prev) =>
+      prev.map((c) => (c.id === selectedId ? { ...c, paused: next } : c))
+    );
+    try {
+      const authorization = await getAuthHeader();
+      await apiFetch<{ ok: true }>("/api/parent/pause-child", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", authorization },
+        body: JSON.stringify({ childId: selectedId, paused: next }),
+      });
+    } catch {
+      setChildren((prev) =>
+        prev.map((c) => (c.id === selectedId ? { ...c, paused: !next } : c))
+      );
+    } finally {
+      setPausePending(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={color.brand} />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.errorText}>{error}</Text>
+        <Pressable onPress={loadChildren} style={styles.retryBtn}>
+          <Text style={styles.retryText}>Retry</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  if (!children.length) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.emptyText}>No children linked yet.</Text>
+        <Text style={styles.emptySubtext}>Add a child from the web dashboard.</Text>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
+      {/* Child selector */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+        {children.map((child) => (
+          <Pressable
+            key={child.id}
+            onPress={() => setSelectedId(child.id)}
+            style={[styles.chip, child.id === selectedId && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, child.id === selectedId && styles.chipTextActive]}>
+              {child.name}
+            </Text>
+            {child.paused && <Text style={styles.pausedDot}> ·</Text>}
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      {selectedChild && (
+        <>
+          {/* Pause toggle */}
+          <View style={styles.row}>
+            <Text style={styles.sectionLabel}>
+              {selectedChild.paused ? "Paused" : "Active"}
+            </Text>
+            <Switch
+              value={selectedChild.paused}
+              onValueChange={togglePause}
+              disabled={pausePending}
+              trackColor={{ false: color.border, true: color.brand }}
+              thumbColor={color.text}
+            />
+          </View>
+
+          {/* Subject levels */}
+          <Text style={styles.sectionHeading}>Progress</Text>
+          {detailLoading ? (
+            <ActivityIndicator color={color.brand} style={{ marginVertical: 16 }} />
+          ) : (
+            <View style={styles.grid}>
+              {SUBJECTS.map((subject) => {
+                const lvl = levelMap[subject as Subject];
+                const level = lvl?.level ?? 1;
+                const xp = lvl?.xp ?? 0;
+                const belt = getBeltForLevel(level);
+                const levelWithinBelt = getLevelWithinBelt(level);
+                const config = SUBJECT_CONFIG[subject as Subject];
+                return (
+                  <View key={subject} style={styles.card}>
+                    <Text style={[styles.subjectLabel, { color: config.color }]}>
+                      {config.label.toUpperCase()}
+                    </Text>
+                    <Text style={[styles.beltName, { color: belt.hex }]}>{belt.name}</Text>
+                    <Text style={styles.levelText}>
+                      Lv {levelWithinBelt}/{LEVELS_PER_BELT}
+                    </Text>
+                    <Text style={styles.xpText}>{xp} XP</Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          {/* Recent sessions */}
+          {!detailLoading && sessions.length > 0 && (
+            <>
+              <Text style={styles.sectionHeading}>Recent Sessions</Text>
+              {sessions.map((s) => {
+                const config = SUBJECT_CONFIG[s.subject];
+                const accuracy = formatAccuracy(s.correct_count, s.question_count);
+                return (
+                  <View key={s.id} style={styles.sessionRow}>
+                    <Text style={[styles.sessionSubject, { color: config.color }]}>
+                      {config.label}
+                    </Text>
+                    <Text style={styles.sessionDate}>{formatDate(s.started_at)}</Text>
+                    <Text style={styles.sessionAccuracy}>{accuracy}</Text>
+                  </View>
+                );
+              })}
+            </>
+          )}
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: color.bg },
+  container: { padding: 16, gap: 12 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
+  errorText: { color: color.error, fontSize: 13, textAlign: "center" },
+  emptyText: { color: color.text, fontSize: 14, fontWeight: "600" },
+  emptySubtext: { color: color.textMuted, fontSize: 12 },
+  retryBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: color.borderStrong,
+  },
+  retryText: { fontSize: 13, color: color.text },
+  chipRow: { marginBottom: 4 },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: color.border,
+    marginRight: 8,
+  },
+  chipActive: { backgroundColor: color.brand, borderColor: color.brand },
+  chipText: { fontSize: 13, color: color.textSecondary },
+  chipTextActive: { color: color.onBrand, fontWeight: "600" },
+  pausedDot: { color: color.error, fontSize: 13 },
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: color.border,
+  },
+  sectionLabel: { fontSize: 13, color: color.textSecondary },
+  sectionHeading: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    color: color.textMuted,
+    marginTop: 8,
+  },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  card: {
+    width: "47%",
+    backgroundColor: color.surface,
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: 8,
+    padding: 12,
+    gap: 3,
+  },
+  subjectLabel: { fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase" },
+  beltName: { fontSize: 14, fontWeight: "700" },
+  levelText: { fontSize: 11, color: color.textMuted },
+  xpText: { fontSize: 11, color: color.textMuted },
+  sessionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: color.border,
+  },
+  sessionSubject: { fontSize: 13, fontWeight: "600", flex: 1 },
+  sessionDate: { fontSize: 12, color: color.textMuted, marginRight: 12 },
+  sessionAccuracy: { fontSize: 12, color: color.textSecondary, width: 40, textAlign: "right" },
+});

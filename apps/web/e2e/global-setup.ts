@@ -2,8 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import * as fs from "fs";
 import * as path from "path";
 
-export const AUTH_STATE_FILE = path.join(__dirname, "../playwright/.auth/user.json");
+export const AUTH_STATE_FILE        = path.join(__dirname, "../playwright/.auth/user.json");
 export const AUTH_STATE_FILE_MOBILE = path.join(__dirname, "../playwright/.auth/user-mobile.json");
+export const AUTH_STATE_FILE_PARENT = path.join(__dirname, "../playwright/.auth/user-parent.json");
 
 const TEST_PASSWORD = process.env["TEST_USER_PASSWORD"] ?? "E2e-Test_Local#1!";
 
@@ -11,7 +12,8 @@ async function signInAndSave(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: SupabaseClient<any, any, any>,
   email: string,
-  statePath: string
+  statePath: string,
+  role: "student" | "parent" = "student"
 ): Promise<void> {
   // Create user — falls back to listUsers+update if already exists.
   const { data: newUser } = await supabase.auth.admin.createUser({
@@ -42,11 +44,11 @@ async function signInAndSave(
 
   // After a DB reset, public.users and subject_levels rows may be gone while
   // the auth.users row survives — the trigger only fires on INSERT, not update.
-  // Upsert here so game session creation never fails a FK constraint.
+  // Always set role explicitly so role-based redirects see the correct value.
   const userId = signInData.session.user.id;
   await supabase.from("users").upsert(
-    { id: userId, email, name: email.split("@")[0] },
-    { onConflict: "id", ignoreDuplicates: true }
+    { id: userId, email, name: email.split("@")[0], role },
+    { onConflict: "id" }
   );
   await supabase.from("subject_levels").upsert(
     ["math", "reading", "science", "writing", "coding"].map((subject) => ({
@@ -84,9 +86,9 @@ async function signInAndSave(
 }
 
 export default async function globalSetup() {
-  // Ensure both auth state files always exist so Playwright never crashes on a
+  // Ensure all auth state files always exist so Playwright never crashes on a
   // missing storageState path. Real credentials below will overwrite these.
-  for (const statePath of [AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE]) {
+  for (const statePath of [AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE, AUTH_STATE_FILE_PARENT]) {
     if (!fs.existsSync(statePath)) {
       fs.mkdirSync(path.dirname(statePath), { recursive: true });
       fs.writeFileSync(statePath, JSON.stringify({ cookies: [], origins: [] }, null, 2));
@@ -106,9 +108,12 @@ export default async function globalSetup() {
   );
 
   if (process.env["TEST_USER_EMAIL"]) {
-    await signInAndSave(supabase, process.env["TEST_USER_EMAIL"], AUTH_STATE_FILE);
+    await signInAndSave(supabase, process.env["TEST_USER_EMAIL"], AUTH_STATE_FILE, "student");
   }
   if (process.env["TEST_USER_EMAIL_MOBILE"]) {
-    await signInAndSave(supabase, process.env["TEST_USER_EMAIL_MOBILE"], AUTH_STATE_FILE_MOBILE);
+    await signInAndSave(supabase, process.env["TEST_USER_EMAIL_MOBILE"], AUTH_STATE_FILE_MOBILE, "student");
+  }
+  if (process.env["TEST_USER_EMAIL_PARENT"]) {
+    await signInAndSave(supabase, process.env["TEST_USER_EMAIL_PARENT"], AUTH_STATE_FILE_PARENT, "parent");
   }
 }

@@ -27,6 +27,7 @@ export default function RootLayout() {
   const updateUserRole = useAuthStore((s) => s.updateUserRole);
   const router = useRouter();
   const segments = useSegments();
+  const role = useAuthStore((s) => s.user?.role);
   // Fix: guard so SplashScreen.hideAsync() is only called once.
   const splashHidden = useRef(false);
   // Biometric gate: true when we have a restored session that hasn't been
@@ -189,6 +190,13 @@ export default function RootLayout() {
     }
     hideSplash(); // Fix: ref guard ensures this only hides once.
   }, [isLoading, session, segments]);
+
+  // Route parents to their own dashboard once the async role fetch resolves.
+  useEffect(() => {
+    if (isLoading || !session || role !== "parent") return;
+    const inParent = segments[0] === "(parent)";
+    if (!inParent) router.replace("/(parent)/dashboard");
+  }, [role, isLoading, session, segments]);
 
   return (
     <SafeAreaProvider>

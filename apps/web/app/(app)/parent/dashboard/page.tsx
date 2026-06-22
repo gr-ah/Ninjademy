@@ -102,12 +102,20 @@ export default async function ParentDashboardPage({
         <React.Suspense fallback={<div className="h-8" />}>
           <ChildSelector children={children} selectedChildId={childId} />
         </React.Suspense>
-        <Link
-          href="/parent/children/new"
-          className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-        >
-          + Add child
-        </Link>
+        <div className="flex gap-3 items-center">
+          <Link
+            href={`/parent/children/${childId}`}
+            className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Edit {selectedChild.name}
+          </Link>
+          <Link
+            href="/parent/children/new"
+            className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            + Add child
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

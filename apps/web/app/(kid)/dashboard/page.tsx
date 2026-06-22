@@ -13,6 +13,7 @@ import { StatChip } from "@/components/kid/stat-chip";
 export default async function KidDashboardPage() {
   const profile = await getProfile();
   if (!profile) redirect("/sign-in");
+  if (profile.role === "parent") redirect("/parent/dashboard");
   if (profile.paused) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 p-6">

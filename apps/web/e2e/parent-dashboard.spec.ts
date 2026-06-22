@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { AUTH_STATE_FILE_PARENT } from "./global-setup";
 
 // ── Unauthenticated ──────────────────────────────────────────────────────────
 
@@ -14,98 +15,59 @@ test.describe("Parent dashboard (unauthenticated)", () => {
     await page.goto("/parent/children/new");
     await expect(page).toHaveURL(/\/sign-in/, { timeout: 10000 });
   });
+
+  test("redirects /parent/settings to /sign-in", async ({ page }) => {
+    await page.goto("/parent/settings");
+    await expect(page).toHaveURL(/\/sign-in/, { timeout: 10000 });
+  });
 });
 
-// ── Authenticated ────────────────────────────────────────────────────────────
+// ── Authenticated as parent ──────────────────────────────────────────────────
+// All tests here use the dedicated parent test user (TEST_USER_EMAIL_PARENT,
+// role=parent). Role is guaranteed by global-setup — never mutated during tests.
 
-test.describe("Parent dashboard (authenticated)", () => {
+test.describe("Parent dashboard (authenticated as parent)", () => {
+  test.use({ storageState: AUTH_STATE_FILE_PARENT });
   test.skip(
-    !process.env["TEST_USER_EMAIL"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"],
-    "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
+    !process.env["TEST_USER_EMAIL_PARENT"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"],
+    "Set TEST_USER_EMAIL_PARENT and SUPABASE_SERVICE_ROLE_KEY to run parent-role tests"
   );
 
   test.beforeEach(async ({ context }) => {
     const cookies = await context.cookies("http://localhost:3000");
-    if (!cookies.some((c) => c.name.includes("-auth-token"))) {
-      test.skip();
-    }
+    if (!cookies.some((c) => c.name.includes("-auth-token"))) test.skip();
   });
 
-  test("renders without error — shows role-gate banner or parent dashboard", async ({ page }) => {
+  // Overview ─────────────────────────────────────────────────────────────────
+
+  test("shows nav: Overview, Add child, Settings", async ({ page }) => {
     await page.goto("/parent/dashboard");
     await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
-
-    // Either the upgrade prompt (non-parent) or the parent nav must be visible
-    const upgradeBtn = page.getByRole("button", { name: "Set up parent account" });
-    const parentNav  = page.getByRole("link",   { name: "Overview" });
-    await expect(upgradeBtn.or(parentNav)).toBeVisible({ timeout: 8000 });
-  });
-
-  test("role-gate banner: shows heading and all feature bullets", async ({ page }) => {
-    await page.goto("/parent/dashboard");
-    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
-
-    const isRoleGate = await page
-      .getByRole("button", { name: "Set up parent account" })
-      .isVisible()
-      .catch(() => false);
-    if (!isRoleGate) { test.skip(); return; }
-
-    await expect(page.getByText("Parent Dashboard")).toBeVisible();
-    await expect(page.getByText(/View subject levels/)).toBeVisible();
-    await expect(page.getByText(/session history/i)).toBeVisible();
-    await expect(page.getByText(/Pause accounts/i)).toBeVisible();
-    await expect(page.getByText(/Weekly email/i)).toBeVisible();
-  });
-
-  test("role-gate banner: clicking upgrade promotes user and shows parent nav", async ({ page }) => {
-    await page.goto("/parent/dashboard");
-    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
-
-    const isRoleGate = await page
-      .getByRole("button", { name: "Set up parent account" })
-      .isVisible()
-      .catch(() => false);
-    if (!isRoleGate) { test.skip(); return; }
-
-    await page.getByRole("button", { name: "Set up parent account" }).click();
-    // After upgrade the page revalidates — parent nav should appear
-    await expect(page.getByRole("link", { name: "Overview" })).toBeVisible({ timeout: 10000 });
-    await expect(page.getByRole("link", { name: "Add child" })).toBeVisible();
-  });
-
-  test("parent dashboard: shows nav links and child CTA when no children exist", async ({ page }) => {
-    await page.goto("/parent/dashboard");
-    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
-
-    // Skip if still showing role-gate
-    const isParent = await page.getByRole("link", { name: "Overview" }).isVisible().catch(() => false);
-    if (!isParent) { test.skip(); return; }
-
     await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Add child" })).toBeVisible();
-
-    // If no children yet, the page shows the Add first child CTA
-    const noChildren = await page.getByText("No children yet").isVisible().catch(() => false);
-    if (noChildren) {
-      await expect(page.getByRole("link", { name: "Add first child" })).toBeVisible();
-    }
+    await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
   });
 
-  test("parent dashboard: shows subject grid and session history for selected child", async ({ page }) => {
+  test("shows Add first child CTA when no children", async ({ page }) => {
     await page.goto("/parent/dashboard");
     await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
 
-    const isParent = await page.getByRole("link", { name: "Overview" }).isVisible().catch(() => false);
-    if (!isParent) { test.skip(); return; }
+    const hasNoChildren = await page.getByText("No children yet").isVisible().catch(() => false);
+    if (!hasNoChildren) { test.skip(); return; }
+
+    await expect(page.getByRole("link", { name: "Add first child" })).toBeVisible();
+  });
+
+  test("shows subject grid and session history when children exist", async ({ page }) => {
+    await page.goto("/parent/dashboard");
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
 
     const hasChildren = await page.getByText("No children yet").isVisible()
       .then((v) => !v)
       .catch(() => false);
     if (!hasChildren) { test.skip(); return; }
 
-    // Subject level grid headings
-    for (const subject of ["Math", "Reading", "Science", "Writing"]) {
+    for (const subject of ["Math", "Reading", "Science", "Writing", "Coding"]) {
       await expect(page.getByText(subject).first()).toBeVisible();
     }
     await expect(page.getByText(/Lv \d+/).first()).toBeVisible();
@@ -113,38 +75,64 @@ test.describe("Parent dashboard (authenticated)", () => {
     await expect(page.getByText("Weekly Accuracy")).toBeVisible();
   });
 
-  test("/parent/children/new: shows create-child form when authenticated as parent", async ({ page }) => {
-    // Navigate via the parent dashboard first to confirm parent role
+  test("shows Edit child link and + Add child link when children exist", async ({ page }) => {
     await page.goto("/parent/dashboard");
     await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
 
-    const isParent = await page.getByRole("link", { name: "Add child" }).isVisible().catch(() => false);
-    if (!isParent) { test.skip(); return; }
+    const hasChildren = await page.getByText("No children yet").isVisible()
+      .then((v) => !v)
+      .catch(() => false);
+    if (!hasChildren) { test.skip(); return; }
 
-    await page.getByRole("link", { name: "Add child" }).click();
+    await expect(page.getByRole("link", { name: /Edit .+/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "+ Add child" })).toBeVisible();
+  });
+
+  // Add child ────────────────────────────────────────────────────────────────
+
+  test("/parent/children/new shows create-child form", async ({ page }) => {
+    await page.goto("/parent/children/new");
     await page.waitForURL(/\/parent\/children\/new/, { timeout: 10000 });
-
     await expect(page.getByLabel("Name")).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create account" })).toBeVisible();
   });
 
-  test("/parent/children/new: shows validation for empty submission", async ({ page }) => {
-    await page.goto("/parent/dashboard");
-    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
-
-    const isParent = await page.getByRole("link", { name: "Add child" }).isVisible().catch(() => false);
-    if (!isParent) { test.skip(); return; }
-
+  test("/parent/children/new: empty submission does not navigate away", async ({ page }) => {
     await page.goto("/parent/children/new");
     await page.waitForURL(/\/parent\/children\/new/, { timeout: 10000 });
-
     await page.getByRole("button", { name: "Create account" }).click();
-    // Browser native validation prevents submission — Name field should be focused/invalid
-    const nameInput = page.getByLabel("Name");
-    await expect(nameInput).toBeVisible();
-    // Page should not have navigated away
     await expect(page).toHaveURL(/\/parent\/children\/new/);
+  });
+
+  // Edit child ───────────────────────────────────────────────────────────────
+
+  test("/parent/children/[invalid-id] redirects to /parent/dashboard", async ({ page }) => {
+    await page.goto("/parent/children/00000000-0000-0000-0000-000000000000");
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/parent\/dashboard/);
+  });
+
+  // Settings ─────────────────────────────────────────────────────────────────
+
+  test("/parent/settings shows name, email, and password forms", async ({ page }) => {
+    await page.goto("/parent/settings");
+    await page.waitForURL(/\/parent\/settings/, { timeout: 10000 });
+    await expect(page.getByRole("heading", { name: "Account settings" })).toBeVisible();
+    await expect(page.getByText("Display name")).toBeVisible();
+    await expect(page.getByText("Email address")).toBeVisible();
+    await expect(page.getByText("New password")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Update email" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Update password" })).toBeVisible();
+  });
+
+  test("/parent/settings Settings nav link navigates correctly", async ({ page }) => {
+    await page.goto("/parent/dashboard");
+    await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });
+    await page.getByRole("link", { name: "Settings" }).click();
+    await page.waitForURL(/\/parent\/settings/, { timeout: 8000 });
+    await expect(page).toHaveURL(/\/parent\/settings/);
   });
 });

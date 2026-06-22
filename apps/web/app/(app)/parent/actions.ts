@@ -94,3 +94,96 @@ export async function resetSubjectProgress(childId: string, subject: Subject) {
 
   revalidatePath("/parent/dashboard");
 }
+
+export async function updateChildName(
+  childId: string,
+  name: string
+): Promise<{ error: string | null }> {
+  const user = await getUser();
+  if (!user) return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const owned = await verifyChildOwnership(supabase, childId, user.id);
+  if (!owned) return { error: "Not your child" };
+  const { error } = await supabase.from("users").update({ name }).eq("id", childId);
+  if (error) return { error: error.message };
+  revalidatePath("/parent/dashboard");
+  revalidatePath(`/parent/children/${childId}`);
+  return { error: null };
+}
+
+export async function updateChildPassword(
+  childId: string,
+  password: string
+): Promise<{ error: string | null }> {
+  const user = await getUser();
+  if (!user) return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const owned = await verifyChildOwnership(supabase, childId, user.id);
+  if (!owned) return { error: "Not your child" };
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.updateUserById(childId, { password });
+  if (error) return { error: error.message };
+  return { error: null };
+}
+
+export async function removeChild(
+  childId: string,
+  hard: boolean
+): Promise<{ error: string | null }> {
+  const user = await getUser();
+  if (!user) return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const owned = await verifyChildOwnership(supabase, childId, user.id);
+  if (!owned) return { error: "Not your child" };
+  const admin = createAdminClient();
+  if (hard) {
+    const { error } = await admin.auth.admin.deleteUser(childId);
+    if (error) return { error: error.message };
+  } else {
+    // Use admin client: RLS WITH CHECK (parent_id = auth.uid()) rejects setting
+    // parent_id to null because the new row no longer satisfies the predicate.
+    const { error } = await admin
+      .from("users")
+      .update({ parent_id: null })
+      .eq("id", childId)
+      .eq("parent_id", user.id);
+    if (error) return { error: error.message };
+  }
+  revalidatePath("/parent/dashboard");
+  return { error: null };
+}
+
+export async function updateParentName(
+  name: string
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const { error } = await supabase.from("users").update({ name }).eq("id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/parent/dashboard");
+  revalidatePath("/parent/settings");
+  return { error: null };
+}
+
+export async function updateParentEmail(
+  email: string
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ email });
+  if (error) return { error: error.message };
+  return { error: null };
+}
+
+export async function updateParentPassword(
+  password: string
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
+  return { error: null };
+}

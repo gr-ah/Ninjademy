@@ -1,3 +1,4 @@
+import { AuthErrorBanner } from "@/components/auth/auth-error-banner";
 import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
@@ -8,6 +9,8 @@ export default function SignInPage() {
   return (
     <div className="flex flex-col gap-6 w-full max-w-sm">
       <h1 className="text-xl font-semibold text-brand-400">Ninjademy</h1>
+
+      <AuthErrorBanner />
 
       <div className="flex flex-col gap-2">
         <p className="text-xs text-neutral-500 font-medium">Sign in with magic link</p>

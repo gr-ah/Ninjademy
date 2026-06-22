@@ -20,13 +20,13 @@ export class ApiError extends Error {
   }
 }
 
-async function getAuthHeader(): Promise<string> {
+export async function getAuthHeader(): Promise<string> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.access_token) throw new Error("Not authenticated");
   return `Bearer ${session.access_token}`;
 }
 
-async function apiFetch<T>(path: string, init: RequestInit): Promise<T> {
+export async function apiFetch<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, init);

@@ -1,0 +1,12 @@
+appId: com.ninjademy.app
+# Prerequisite: node apps/mobile/e2e/helpers/setup-auth-parent.js
+# Requires: TEST_USER_EMAIL_PARENT, SUPABASE_SERVICE_ROLE_KEY in apps/web/.env.local
+---
+- launchApp:
+    clearState: false
+# Parent layout header (from (parent)/_layout.tsx)
+- assertVisible: "Ninjademy"
+- assertVisible: "Parent"
+# No-children state (parent test user has no children linked)
+- assertVisible: "No children linked yet."
+- assertVisible: "Add a child from the web dashboard."

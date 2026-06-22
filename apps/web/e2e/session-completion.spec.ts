@@ -1,0 +1,58 @@
+import { test, expect } from "@playwright/test";
+import { waitForPlayPage, completeSession } from "./helpers/game";
+import { AUTH_STATE_FILE } from "./global-setup";
+
+// Tests the session summary screen that appears after all questions are answered.
+// Serial because running /play/math changes the student's XP/level state.
+test.describe("Session completion", () => {
+  test.use({ storageState: AUTH_STATE_FILE });
+  test.describe.configure({ mode: "serial" });
+  test.skip(
+    !process.env["TEST_USER_EMAIL"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"],
+    "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
+  );
+
+  test.beforeEach(async ({ context }) => {
+    const cookies = await context.cookies("http://localhost:3000");
+    if (!cookies.some((c) => c.name.includes("-auth-token"))) {
+      test.skip();
+    }
+  });
+
+  // The summary is client-side phase state — all assertions must happen in the same
+  // page session as the completion, so they live in one test.
+  test("summary screen shows score, XP, belt rank, and CTA links", async ({ page }) => {
+    await page.goto("/play/math");
+    if (await waitForPlayPage(page)) test.skip();
+
+    await completeSession(page);
+
+    await expect(page.getByText("Session complete")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText("math training complete")).toBeVisible();
+    await expect(page.getByText("Score")).toBeVisible();
+    await expect(page.getByText(/\d+ \/ \d+/)).toBeVisible();
+    await expect(page.getByText("XP earned")).toBeVisible();
+    await expect(page.getByText(/\+\d+ XP/)).toBeVisible();
+    await expect(page.getByText("Belt rank")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Train again" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back to dojo" })).toBeVisible();
+  });
+
+  test("Train again link returns to /play/math", async ({ page }) => {
+    await page.goto("/play/math");
+    if (await waitForPlayPage(page)) test.skip();
+    await completeSession(page);
+    await expect(page.getByText("Session complete")).toBeVisible({ timeout: 15000 });
+    await page.getByRole("link", { name: "Train again" }).click();
+    await expect(page).toHaveURL(/\/play\/math/, { timeout: 10000 });
+  });
+
+  test("Back to dojo link returns to /dashboard", async ({ page }) => {
+    await page.goto("/play/math");
+    if (await waitForPlayPage(page)) test.skip();
+    await completeSession(page);
+    await expect(page.getByText("Session complete")).toBeVisible({ timeout: 15000 });
+    await page.getByRole("link", { name: "Back to dojo" }).click();
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 10000 });
+  });
+});

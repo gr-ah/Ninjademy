@@ -1,0 +1,53 @@
+import { test, expect } from "@playwright/test";
+import { waitForPlayPage, selectAnswer } from "./helpers/game";
+import { AUTH_STATE_FILE } from "./global-setup";
+
+// Tests the resume card on the student dashboard.
+// Creates open session state organically by navigating away mid-session.
+// Cleanup test abandons the open session via Quit so the next run starts clean.
+test.describe("Session resume card", () => {
+  test.use({ storageState: AUTH_STATE_FILE });
+  test.describe.configure({ mode: "serial" });
+  test.skip(
+    !process.env["TEST_USER_EMAIL"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"],
+    "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
+  );
+
+  test.beforeEach(async ({ context }) => {
+    const cookies = await context.cookies("http://localhost:3000");
+    if (!cookies.some((c) => c.name.includes("-auth-token"))) {
+      test.skip();
+    }
+  });
+
+  test("resume card appears on dashboard after abandoning a session mid-play", async ({ page }) => {
+    // Start a session, answer one question, navigate away without ending it.
+    await page.goto("/play/math");
+    if (await waitForPlayPage(page)) test.skip();
+    await selectAnswer(page);
+    await page.getByRole("button", { name: "Submit" }).click();
+    await expect(
+      page.getByRole("button", { name: /Next|See results/ })
+    ).toBeVisible({ timeout: 20000 });
+    // Navigate away without clicking Next — session stays open (ended_at IS NULL)
+    await page.goto("/dashboard");
+    await expect(page.getByText("Continue math")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("Pick up where you left off")).toBeVisible();
+  });
+
+  test("clicking resume card navigates to the play page", async ({ page }) => {
+    await page.goto("/dashboard");
+    const resumeCard = page.getByText("Continue math");
+    if (!(await resumeCard.isVisible())) test.skip();
+    await resumeCard.click();
+    await expect(page).toHaveURL(/\/play\/math/, { timeout: 10000 });
+  });
+
+  test("cleanup: quit the open session so next run starts clean", async ({ page }) => {
+    await page.goto("/play/math");
+    if (await waitForPlayPage(page)) return; // no questions — nothing to clean up
+    await page.getByRole("button", { name: "Quit" }).click();
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 10000 });
+    await expect(page.getByText("Continue math")).not.toBeVisible({ timeout: 5000 });
+  });
+});

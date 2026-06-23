@@ -8,10 +8,33 @@ env:
   TURBO_TELEMETRY_DISABLED: 1
 
 jobs:
+  # ── 0. Dev deploy gate ─────────────────────────────────────────────────────
+  check-dev-deploy:
+    name: Verify dev deploy succeeded
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check latest Deploy → Dev run on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CONCLUSION=$(gh run list \
+            --repo ${{ github.repository }} \
+            --workflow=deploy-dev.yml \
+            --branch=main \
+            --limit=1 \
+            --json conclusion \
+            --jq '.[0].conclusion')
+          echo "Latest deploy-dev conclusion: $CONCLUSION"
+          if [ "$CONCLUSION" != "success" ]; then
+            echo "Dev deploy has not succeeded — blocking production release."
+            exit 1
+          fi
+
   # ── 1. Quality gate ────────────────────────────────────────────────────────
   quality-gate:
     name: lint · typecheck · unit tests
     runs-on: ubuntu-latest
+    needs: check-dev-deploy
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

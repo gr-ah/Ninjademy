@@ -127,7 +127,8 @@ jobs:
       - name: Deploy to Vercel production
         run: npx vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
 
-  # ── 6. EAS production build (iOS + Android) ────────────────────────────────
+  # ── 6. EAS production build (Android) ─────────────────────────────────────
+  # iOS excluded until Apple Developer Program enrollment + eas credentials.
   eas-build-prod:
     name: EAS production build
     runs-on: ubuntu-latest
@@ -146,9 +147,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm install -g eas-cli
-      - name: Build iOS + Android (production)
+      - name: Build Android (production)
         working-directory: apps/mobile
-        run: eas build --platform all --profile production --non-interactive
+        run: eas build --platform android --profile production --non-interactive
 
   # ── 7. GitHub Release ──────────────────────────────────────────────────────
   github-release:

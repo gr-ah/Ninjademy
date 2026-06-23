@@ -68,12 +68,13 @@ export async function createSession(
 export async function closeSession(
   supabase: DBClient,
   sessionId: string
-) {
-  await supabase
+): Promise<void> {
+  const { error } = await supabase
     .from("game_sessions")
     .update({ ended_at: new Date().toISOString() })
     .eq("id", sessionId)
     .is("ended_at", null);
+  if (error) throw error;
 }
 
 export async function getUnansweredSessionQuestions(

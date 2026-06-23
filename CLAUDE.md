@@ -80,6 +80,8 @@ npm run build
 - **TypeScript** — strict mode, always type API responses
 - **Supabase** — Postgres + RLS + auth via `@supabase/ssr`
 - **Zustand v5** — ephemeral client state for active game sessions only
+- **`@vercel/analytics`** — page-view tracking; `<Analytics />` in `app/layout.tsx`
+- **`@vercel/speed-insights`** — Core Web Vitals (LCP, INP, CLS); `<SpeedInsights />` in `app/layout.tsx`
 
 ### Mobile (`apps/mobile`)
 - **Expo SDK 52** with **Expo Router** — file-based routing

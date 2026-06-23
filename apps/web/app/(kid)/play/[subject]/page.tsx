@@ -53,7 +53,7 @@ export default async function PlayPage({
 
     // All questions already answered but session not closed — close and start fresh
     if (!questions.length) {
-      await closeSession(supabase, openSession.id);
+      await closeSession(supabase, openSession.id).catch(() => {});
       openSession.id = "";
     } else {
       initialFirstAttemptsAnswered = 20 - questions.length;

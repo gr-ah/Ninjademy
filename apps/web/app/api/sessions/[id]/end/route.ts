@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { ApiResponse } from "@ninjademy/types";
 import { authRequest } from "@/lib/api-auth";
-import { getSession, closeSession } from "@/lib/queries/sessions";
+import { closeSession } from "@/lib/queries/sessions";
 
 export async function POST(
   request: Request,
@@ -16,22 +16,20 @@ export async function POST(
       { status: 401 }
     );
   }
-  const { userId, supabase } = auth;
 
-  const session = await getSession(supabase, sessionId);
-
-  if (!session || session.user_id !== userId) {
+  // RLS-scoped client: can only close sessions owned by the authenticated user.
+  // No need for an explicit getSession() ownership check — the DB policy enforces it.
+  try {
+    await closeSession(auth.supabase, sessionId);
+  } catch {
     return NextResponse.json<ApiResponse<null>>(
-      { data: null, error: "Session not found" },
-      { status: 404 }
+      { data: null, error: "Failed to close session" },
+      { status: 500 }
     );
   }
 
-  const endedAt = new Date().toISOString();
-  await closeSession(supabase, sessionId);
-
   return NextResponse.json<ApiResponse<{ endedAt: string }>>({
-    data: { endedAt },
+    data: { endedAt: new Date().toISOString() },
     error: null,
   });
 }

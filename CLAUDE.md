@@ -105,13 +105,18 @@ All changes must go through a PR — never push directly to `main`.
 
 Branch naming: `feat/`, `fix/`, `chore/`, `docs/`
 
-## Rules & Principles
+## Hard Rules
+- Don’t assume. Don’t hide confusion. Surface tradeoffs.
+- Minimum code that solves the problem. Nothing speculative.
+- Touch only what you must. Clean up only your own mess.
+- Define success criteria. Loop until verified.
+- Always type API responses (use `ApiResponse<T>` from `@ninjademy/types`)
+- Never expose `answer` or `explanation` fields to the client — use `ClientQuestion` from `lib/questions.ts`
+- Never push directly to `main` — always use a PR branch
 
-- Don't assume. Surface tradeoffs. Define success criteria before starting.
-- Minimum code that solves the problem — nothing speculative.
-- Touch only what you must. Don't refactor unrelated files.
-- Always type API responses (`ApiResponse<T>` from `@ninjademy/types`)
-- Never expose `answer` or `explanation` fields to the client — use `ClientQuestion`
+
+## Guidelines and Principles
+
 - Never introduce new dependencies without approval
 - Never create generic marketing copy or placeholder lorem ipsum
 - Prefer concise naming and composition over inheritance

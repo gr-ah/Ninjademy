@@ -7,6 +7,9 @@ import { AUTH_STATE_FILE } from "./global-setup";
 test.describe("Session completion", () => {
   test.use({ storageState: AUTH_STATE_FILE });
   test.describe.configure({ mode: "serial" });
+  // Only run on chromium — session state is tied to AUTH_STATE_FILE (chromium user).
+  // Running concurrently on the mobile project corrupts the shared session queue.
+  test.skip(({ browserName }) => browserName !== "chromium");
   test.skip(
     !process.env["TEST_USER_EMAIL"] || !process.env["SUPABASE_SERVICE_ROLE_KEY"],
     "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"

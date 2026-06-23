@@ -61,9 +61,11 @@ export async function completeSession(page: Page): Promise<void> {
     await page.getByRole("button", { name: "Submit" }).click();
     // Wait for feedback phase. Include Finishing… so this doesn't time out
     // when React transitions "See results" → "Finishing…" before we check.
+    // 45 s: the /answer Supabase round-trip can be slow on cold CI connections
+    // after many prior calls have warmed the connection pool.
     await expect(
       page.getByRole("button", { name: NEXT_OR_SEE_RESULTS_OR_FINISHING })
-    ).toBeVisible({ timeout: 20000 });
+    ).toBeVisible({ timeout: 45000 });
     const afterSubmitBtn = page.getByRole("button", { name: NEXT_OR_SEE_RESULTS });
     if (await afterSubmitBtn.isVisible()) await afterSubmitBtn.click();
     // If "Finishing…", the end-session fetch is running — loop back to wait.

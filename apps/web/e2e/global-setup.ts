@@ -60,6 +60,14 @@ async function signInAndSave(
     { onConflict: "user_id,subject", ignoreDuplicates: true }
   );
 
+  // Close any open game sessions left from previous CI runs so session tests
+  // don't pick up stale state and corrupt the queue.
+  await supabase
+    .from("game_sessions")
+    .update({ ended_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .is("ended_at", null);
+
   const session = signInData.session;
   const projectRef = new URL(process.env["NEXT_PUBLIC_SUPABASE_URL"]!).hostname.split(".")[0];
   // @supabase/ssr browser storage format: "base64-<base64(JSON.stringify(session))>"

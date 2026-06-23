@@ -12,6 +12,8 @@ jobs:
   check-dev-deploy:
     name: Verify dev deploy succeeded
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
       - name: Check latest Deploy → Dev run on main
         env:

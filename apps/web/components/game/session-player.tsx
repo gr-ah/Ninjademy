@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
@@ -50,11 +49,11 @@ export function SessionPlayer({
 
   const { queue, currentIndex, sessionXP, markAnswered, requeueCurrent, advance } = useSessionStore();
 
-  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("question");
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const [quitting, setQuitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
   const [results, setResults] = useState<AnswerResult[]>([]);
@@ -110,7 +109,11 @@ export function SessionPlayer({
   const handleNext = async () => {
     if (currentIndex + 1 >= queue.length) {
       setFinishing(true);
-      await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
+      try {
+        await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
+      } catch {
+        // best-effort — idle-session cron closes leaked sessions after 24 h
+      }
       setPhase("summary");
     } else {
       advance();
@@ -122,10 +125,13 @@ export function SessionPlayer({
   };
 
   const handleQuit = async () => {
-    // Await so the session is closed before the dashboard renders — prevents a
-    // stale "Continue math" resume card from appearing after Quit.
-    await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" }).catch(() => {});
-    router.push("/dashboard");
+    setQuitting(true);
+    try {
+      await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
+    } catch {
+      // network error — cron handles it after 24 h
+    }
+    window.location.assign("/dashboard");
   };
 
   if (phase === "summary") {
@@ -270,6 +276,7 @@ export function SessionPlayer({
         )}
         <button
           onClick={handleQuit}
+          disabled={finishing || quitting}
           style={{
             padding: "14px 20px",
             borderRadius: "var(--kid-radius-pill)",
@@ -279,10 +286,11 @@ export function SessionPlayer({
             fontFamily: "var(--font-kid)",
             fontSize: 14,
             fontWeight: 700,
-            cursor: "pointer",
+            cursor: finishing || quitting ? "default" : "pointer",
+            opacity: finishing || quitting ? 0.5 : 1,
           }}
         >
-          Quit
+          {quitting ? "Quitting…" : "Quit"}
         </button>
       </div>
 

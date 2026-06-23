@@ -67,7 +67,7 @@ export async function POST(req: Request) {
 
     // All answered but not closed — close it and start fresh
     if (!questions.length) {
-      await closeSession(supabase, openSession.id);
+      await closeSession(supabase, openSession.id).catch(() => {});
       sessionId = "";
     } else {
       // How many have already been answered in this resumed session

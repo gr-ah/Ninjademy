@@ -4,6 +4,8 @@ import { StarField } from "@/components/landing/StarField";
 import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Ninjademy — Learn like a ninja. Level up for real.",
   description:

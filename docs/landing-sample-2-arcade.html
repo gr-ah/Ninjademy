@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ninjademy — Sample 2: Arcade</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand-400: #4ade80;
+      --brand-500: #22c55e;
+      --brand-600: #16a34a;
+      --accent: #f59e0b;
+      --accent-bright: #fbbf24;
+      --kid-bg: #0f0e1a;
+      --kid-surface: #1a1833;
+      --kid-surface-raised: #232148;
+      --kid-text: #f6f4ff;
+      --kid-text-secondary: #b7b2dc;
+      --kid-text-tertiary: #8a85b4;
+      --kid-border: rgba(255,255,255,0.07);
+      --kid-border-strong: rgba(255,255,255,0.12);
+      --radius-tile: 14px;
+      --radius-card: 18px;
+      --radius-pill: 999px;
+    }
+
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      background: var(--kid-bg);
+      color: var(--kid-text);
+      overflow-x: hidden;
+    }
+
+    /* ── STAR BACKGROUND ── */
+    .starfield {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .star {
+      position: absolute;
+      width: 2px;
+      height: 2px;
+      background: #fff;
+      border-radius: 50%;
+      opacity: 0;
+      animation: twinkle var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0; transform: scale(0.8); }
+      50% { opacity: var(--max-op, 0.5); transform: scale(1.2); }
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 48px;
+      background: rgba(10, 9, 22, 0.8);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--kid-border);
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--brand-400);
+      text-shadow: 0 0 20px rgba(74,222,128,0.4);
+    }
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--kid-text-secondary);
+      font-size: 14px;
+      font-weight: 700;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--kid-text); }
+    .nav-right { display: flex; gap: 10px; align-items: center; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--kid-text);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 18px;
+      border: 1px solid var(--kid-border-strong);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .btn-ghost:hover { border-color: var(--brand-400); color: var(--brand-400); }
+    .btn-glow {
+      background: var(--brand-500);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(34,197,94,0.4);
+      transition: box-shadow 0.2s, transform 0.1s;
+    }
+    .btn-glow:hover { box-shadow: 0 0 32px rgba(34,197,94,0.6); transform: translateY(-1px); }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 24px 80px;
+    }
+
+    .live-ticker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(34,197,94,0.08);
+      border: 1px solid rgba(34,197,94,0.25);
+      border-radius: var(--radius-pill);
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-400);
+      margin-bottom: 28px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brand-400);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .hero-mascot {
+      width: 90px;
+      height: 90px;
+      margin: 0 auto 24px;
+      filter: drop-shadow(0 0 24px rgba(232,146,74,0.5));
+      animation: floatMochi 4s ease-in-out infinite;
+    }
+    @keyframes floatMochi {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-10px) rotate(2deg); }
+    }
+
+    .hero h1 {
+      font-size: clamp(40px, 6vw, 72px);
+      font-weight: 900;
+      line-height: 1.05;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+    }
+    .hero h1 .line1 { display: block; color: var(--kid-text); }
+    .hero h1 .line2 {
+      display: block;
+      background: linear-gradient(135deg, var(--brand-400), #38bdf8, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: 18px;
+      color: var(--kid-text-secondary);
+      max-width: 520px;
+      line-height: 1.6;
+      margin-bottom: 40px;
+    }
+    .hero-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 56px; }
+    .btn-hero {
+      background: var(--brand-500);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 900;
+      font-size: 17px;
+      padding: 18px 36px;
+      border: none;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      box-shadow: 0 4px 32px rgba(34,197,94,0.45);
+      transition: all 0.2s;
+      letter-spacing: -0.01em;
+    }
+    .btn-hero:hover { transform: translateY(-2px); box-shadow: 0 8px 48px rgba(34,197,94,0.6); }
+    .btn-hero-outline {
+      background: transparent;
+      color: var(--kid-text);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 16px;
+      padding: 18px 28px;
+      border: 1px solid var(--kid-border-strong);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .btn-hero-outline:hover { border-color: var(--brand-400); color: var(--brand-400); }
+
+    /* ── FLOATING SUBJECT TILES ── */
+    .orbit-container {
+      position: relative;
+      width: 100%;
+      max-width: 800px;
+      height: 200px;
+      margin: 0 auto;
+    }
+    .orbit-tile {
+      position: absolute;
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      white-space: nowrap;
+      animation: orbitFloat var(--dur) ease-in-out var(--delay) infinite;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    @keyframes orbitFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+    .orbit-tile .tile-icon {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.85);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px;
+    }
+    .xp-pop {
+      position: absolute;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--accent-bright);
+      background: rgba(251,191,36,0.12);
+      border: 1px solid rgba(251,191,36,0.3);
+      border-radius: var(--radius-pill);
+      padding: 4px 12px;
+      animation: orbitFloat 3.5s ease-in-out 0.8s infinite;
+    }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      position: relative;
+      z-index: 1;
+      background: var(--kid-surface);
+      border-top: 1px solid var(--kid-border);
+      border-bottom: 1px solid var(--kid-border);
+    }
+    .stats-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 40px 40px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+    .stat-block {
+      text-align: center;
+      padding: 0 32px;
+      border-right: 1px solid var(--kid-border);
+    }
+    .stat-block:last-child { border-right: none; }
+    .stat-number {
+      font-size: 48px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--brand-400);
+      margin-bottom: 4px;
+    }
+    .stat-label { font-size: 13px; color: var(--kid-text-secondary); font-weight: 700; }
+
+    /* ── HOW IT WORKS ── */
+    .how-section {
+      position: relative;
+      z-index: 1;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 96px 40px;
+    }
+    .section-eyebrow {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--brand-400);
+      margin-bottom: 12px;
+    }
+    .section-h2 {
+      text-align: center;
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 900;
+      margin-bottom: 64px;
+      line-height: 1.15;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .step {
+      background: var(--kid-surface);
+      border: 1px solid var(--kid-border);
+      border-radius: var(--radius-card);
+      padding: 32px 28px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .step:hover { border-color: var(--kid-border-strong); transform: translateY(-4px); }
+    .step-number {
+      font-size: 64px;
+      font-weight: 900;
+      line-height: 1;
+      color: rgba(255,255,255,0.05);
+      position: absolute;
+      top: 12px;
+      right: 16px;
+    }
+    .step-emoji { font-size: 32px; margin-bottom: 16px; }
+    .step h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+    .step p { font-size: 14px; color: var(--kid-text-secondary); line-height: 1.55; }
+    .step-highlight {
+      display: inline-block;
+      background: rgba(34,197,94,0.1);
+      color: var(--brand-400);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      margin-top: 14px;
+    }
+
+    /* ── SUBJECTS GRID ── */
+    .subjects-section {
+      position: relative;
+      z-index: 1;
+      background: var(--kid-surface);
+      border-top: 1px solid var(--kid-border);
+    }
+    .subjects-inner {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 80px 40px;
+    }
+    .subject-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .subject-card-arcade {
+      flex: 1;
+      border-radius: var(--radius-card);
+      padding: 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      cursor: default;
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .subject-card-arcade:hover { transform: scale(1.02); filter: brightness(1.05); }
+    .subject-icon-circle {
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.88);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .subject-card-name { font-size: 17px; font-weight: 900; margin-bottom: 4px; }
+    .subject-card-desc { font-size: 12px; line-height: 1.45; opacity: 0.8; }
+    .subject-xp-badge {
+      margin-top: 10px;
+      display: inline-block;
+      background: rgba(0,0,0,0.2);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+    }
+
+    /* ── CTA ── */
+    .cta-section {
+      position: relative;
+      z-index: 1;
+      padding: 96px 40px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .cta-glow {
+      position: absolute;
+      width: 600px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(34,197,94,0.12) 0%, transparent 70%);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+    .cta-section h2 { font-size: clamp(30px, 4vw, 48px); font-weight: 900; margin-bottom: 16px; }
+    .cta-section p { font-size: 17px; color: var(--kid-text-secondary); margin-bottom: 36px; }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      border-top: 1px solid var(--kid-border);
+      padding: 24px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--kid-text-tertiary);
+    }
+
+    @media (max-width: 768px) {
+      nav { padding: 14px 20px; }
+      .nav-links { display: none; }
+      .steps { grid-template-columns: 1fr; }
+      .stats-inner { grid-template-columns: 1fr; gap: 24px; }
+      .stat-block { border-right: none; border-bottom: 1px solid var(--kid-border); padding-bottom: 24px; }
+      .stat-block:last-child { border-bottom: none; }
+      .subject-row { flex-direction: column; }
+      .how-section, .cta-section { padding: 60px 20px; }
+      .subjects-inner { padding: 48px 20px; }
+      footer { flex-direction: column; gap: 8px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- STARFIELD -->
+<div class="starfield" id="stars"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+      <path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+      <ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+      <ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+      <ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+      <ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+      <ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+      <path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+    </svg>
+    Ninjademy
+  </div>
+  <ul class="nav-links">
+    <li><a href="#">How it works</a></li>
+    <li><a href="#">Subjects</a></li>
+    <li><a href="#">For parents</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="btn-ghost">Sign in</button>
+    <button class="btn-glow">Start free</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="live-ticker">
+    <span class="live-dot"></span>
+    Kids training right now
+  </div>
+
+  <svg class="hero-mascot" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+    <path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+    <ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+    <ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+    <ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+    <ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+    <ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+    <path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+  </svg>
+
+  <h1>
+    <span class="line1">Learn like a ninja.</span>
+    <span class="line2">Level up for real.</span>
+  </h1>
+  <p class="hero-sub">5 subjects. 8 belt levels. Endless questions that adapt to your child's pace. This isn't homework — it's a dojo.</p>
+  <div class="hero-ctas">
+    <button class="btn-hero">Start training free →</button>
+    <button class="btn-hero-outline">Watch demo</button>
+  </div>
+
+  <!-- Floating subject tiles -->
+  <div class="orbit-container">
+    <div class="orbit-tile" style="background:#4ade80;color:#14532d;left:0;top:40px;--dur:3.6s;--delay:0s;">
+      <div class="tile-icon">🔢</div> Math
+    </div>
+    <div class="orbit-tile" style="background:#38bdf8;color:#0c4a6e;left:18%;top:90px;--dur:4.1s;--delay:0.5s;">
+      <div class="tile-icon">📖</div> Reading
+    </div>
+    <div class="orbit-tile" style="background:#a78bfa;color:#4c1d95;left:37%;top:20px;--dur:3.2s;--delay:1s;">
+      <div class="tile-icon">🔬</div> Science
+    </div>
+    <div class="orbit-tile" style="background:#fb7185;color:#881337;left:56%;top:100px;--dur:4.4s;--delay:0.3s;">
+      <div class="tile-icon">✏️</div> Writing
+    </div>
+    <div class="orbit-tile" style="background:#fbbf24;color:#78350f;left:74%;top:35px;--dur:3.8s;--delay:0.8s;">
+      <div class="tile-icon">💻</div> Coding
+    </div>
+    <div class="xp-pop" style="right:4%;top:140px;">+25 XP ✨</div>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat-block">
+      <div class="stat-number">5</div>
+      <div class="stat-label">Core subjects covered</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-number">8</div>
+      <div class="stat-label">Belt levels to earn</div>
+    </div>
+    <div class="stat-block">
+      <div class="stat-number">∞</div>
+      <div class="stat-label">Adaptive questions</div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<section class="how-section">
+  <p class="section-eyebrow">How it works</p>
+  <h2 class="section-h2">Three steps to becoming a ninja</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-number">1</div>
+      <div class="step-emoji">🎯</div>
+      <h3>Pick your dojo</h3>
+      <p>Choose a subject and jump straight into adaptive questions calibrated to your child's knowledge level.</p>
+      <span class="step-highlight">Auto-calibrated</span>
+    </div>
+    <div class="step">
+      <div class="step-number">2</div>
+      <div class="step-emoji">⚡</div>
+      <h3>Earn XP</h3>
+      <p>Every correct answer earns XP. Hit enough XP and you level up — building real skills along the way.</p>
+      <span class="step-highlight">Instant rewards</span>
+    </div>
+    <div class="step">
+      <div class="step-number">3</div>
+      <div class="step-emoji">🥋</div>
+      <h3>Belt up</h3>
+      <p>Level through White, Yellow, Orange, Green and beyond. Eight belts per subject. Concrete, visible progress.</p>
+      <span class="step-highlight">Real milestones</span>
+    </div>
+  </div>
+</section>
+
+<!-- SUBJECTS -->
+<section class="subjects-section">
+  <div class="subjects-inner">
+    <p class="section-eyebrow">5 dojos</p>
+    <h2 class="section-h2">One platform, every subject</h2>
+    <div class="subject-row">
+      <div class="subject-card-arcade" style="background:#4ade80;color:#14532d;flex:1.3;">
+        <div class="subject-icon-circle">🔢</div>
+        <div>
+          <div class="subject-card-name">Math</div>
+          <div class="subject-card-desc">Number sense, arithmetic, fractions, and early algebra — always at the right level.</div>
+          <div class="subject-xp-badge">50 XP / level</div>
+        </div>
+      </div>
+      <div class="subject-card-arcade" style="background:#38bdf8;color:#0c4a6e;">
+        <div class="subject-icon-circle">📖</div>
+        <div>
+          <div class="subject-card-name">Reading</div>
+          <div class="subject-card-desc">Comprehension, vocabulary, and fluency built question by question.</div>
+          <div class="subject-xp-badge">50 XP / level</div>
+        </div>
+      </div>
+    </div>
+    <div class="subject-row">
+      <div class="subject-card-arcade" style="background:#a78bfa;color:#4c1d95;">
+        <div class="subject-icon-circle">🔬</div>
+        <div>
+          <div class="subject-card-name">Science</div>
+          <div class="subject-card-desc">Curiosity-driven exploration of the world around us.</div>
+          <div class="subject-xp-badge">50 XP / level</div>
+        </div>
+      </div>
+      <div class="subject-card-arcade" style="background:#fb7185;color:#881337;">
+        <div class="subject-icon-circle">✏️</div>
+        <div>
+          <div class="subject-card-name">Writing</div>
+          <div class="subject-card-desc">Grammar, sentence structure, and expression trained to mastery.</div>
+          <div class="subject-xp-badge">50 XP / level</div>
+        </div>
+      </div>
+      <div class="subject-card-arcade" style="background:#fbbf24;color:#78350f;">
+        <div class="subject-icon-circle">💻</div>
+        <div>
+          <div class="subject-card-name">Coding</div>
+          <div class="subject-card-desc">Logic and problem-solving that builds future-ready thinkers.</div>
+          <div class="subject-xp-badge">50 XP / level</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-glow"></div>
+  <h2>Your child's first belt is waiting.</h2>
+  <p>Sign up free. Works on web and mobile. No credit card required.</p>
+  <button class="btn-hero" style="font-size:18px;padding:20px 44px;">Begin the journey →</button>
+</section>
+
+<footer>
+  <span>© 2025 Ninjademy</span>
+  <span>Built for curious kids everywhere 🥋</span>
+</footer>
+
+<script>
+  // Generate starfield
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = Math.random() * 100 + '%';
+    s.style.setProperty('--dur', (2 + Math.random() * 3) + 's');
+    s.style.setProperty('--delay', (Math.random() * 4) + 's');
+    s.style.setProperty('--max-op', (0.2 + Math.random() * 0.5).toString());
+    s.style.width = s.style.height = (1 + Math.random() * 2) + 'px';
+    container.appendChild(s);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ninjademy — Sample 1: Dojo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand-400: #4ade80;
+      --brand-500: #22c55e;
+      --brand-600: #16a34a;
+      --accent: #f59e0b;
+      --accent-bright: #fbbf24;
+      --kid-bg: #181634;
+      --kid-surface: #242152;
+      --kid-surface-raised: #2e2a60;
+      --kid-text: #f6f4ff;
+      --kid-text-secondary: #b7b2dc;
+      --kid-text-tertiary: #8a85b4;
+      --kid-border: rgba(255,255,255,0.08);
+      --kid-border-strong: rgba(255,255,255,0.14);
+      --radius-tile: 14px;
+      --radius-card: 18px;
+      --radius-pill: 999px;
+      --subject-math: #4ade80;
+      --subject-reading: #38bdf8;
+      --subject-science: #a78bfa;
+      --subject-writing: #fb7185;
+      --subject-coding: #fbbf24;
+      --belt-yellow: #facc15;
+      --belt-orange: #fb923c;
+      --belt-green: #22c55e;
+      --belt-blue: #3b82f6;
+      --belt-purple: #a78bfa;
+    }
+
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      background: var(--kid-bg);
+      color: var(--kid-text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--kid-border);
+      position: sticky;
+      top: 0;
+      background: rgba(24, 22, 52, 0.92);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+    }
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--brand-400);
+      text-decoration: none;
+    }
+    .nav-cta {
+      background: var(--brand-500);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 14px;
+      padding: 10px 22px;
+      border: none;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .nav-cta:hover { background: var(--brand-600); }
+
+    /* ── HERO ── */
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 48px;
+      align-items: center;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 40px 60px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      color: var(--accent-bright);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(36px, 5vw, 56px);
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 20px;
+      color: var(--kid-text);
+    }
+    .hero h1 span { color: var(--brand-400); }
+    .hero p {
+      font-size: 17px;
+      font-weight: 400;
+      color: var(--kid-text-secondary);
+      line-height: 1.6;
+      margin-bottom: 36px;
+      max-width: 420px;
+    }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .btn-primary {
+      background: var(--brand-500);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 16px;
+      padding: 16px 32px;
+      border: none;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn-primary:hover { background: var(--brand-600); transform: translateY(-1px); }
+    .btn-secondary {
+      background: transparent;
+      color: var(--kid-text);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 16px 24px;
+      border: 1px solid var(--kid-border-strong);
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .btn-secondary:hover { border-color: var(--brand-400); color: var(--brand-400); }
+
+    /* ── HERO VISUAL ── */
+    .hero-visual {
+      position: relative;
+      display: flex;
+      justify-content: center;
+    }
+    .phone-frame {
+      width: 260px;
+      background: var(--kid-surface);
+      border-radius: 32px;
+      border: 1px solid var(--kid-border-strong);
+      padding: 24px 20px;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.5);
+    }
+    .phone-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .phone-avatar {
+      width: 36px;
+      height: 36px;
+    }
+    .phone-greeting { font-weight: 800; font-size: 13px; color: var(--kid-text); }
+    .phone-sub { font-size: 10px; color: var(--kid-text-secondary); }
+    .stat-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .stat-chip {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--kid-border);
+      border-radius: var(--radius-pill);
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .stat-chip.amber { color: var(--accent-bright); border-color: rgba(251,191,36,0.3); }
+    .stat-chip.green { color: var(--brand-400); border-color: rgba(74,222,128,0.3); }
+    .subject-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .subject-tile {
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .subject-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .subject-label { font-weight: 800; font-size: 12px; margin-bottom: 4px; }
+    .subject-progress-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(0,0,0,0.2);
+      overflow: hidden;
+      margin-bottom: 3px;
+    }
+    .subject-progress-fill { height: 100%; border-radius: 2px; }
+    .subject-belt { font-weight: 700; font-size: 9px; }
+
+    /* floating decorations */
+    .float-badge {
+      position: absolute;
+      background: var(--kid-surface-raised);
+      border: 1px solid var(--kid-border-strong);
+      border-radius: var(--radius-card);
+      padding: 10px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      animation: floatY 3s ease-in-out infinite;
+    }
+    .float-badge.top-right {
+      top: -12px;
+      right: -24px;
+      animation-delay: 0.5s;
+    }
+    .float-badge.bottom-left {
+      bottom: 20px;
+      left: -32px;
+      animation-delay: 1.2s;
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    /* ── BELT STRIP ── */
+    .belt-strip {
+      border-top: 1px solid var(--kid-border);
+      border-bottom: 1px solid var(--kid-border);
+      padding: 32px 40px;
+      overflow: hidden;
+    }
+    .belt-strip-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .belt-strip p {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--kid-text-tertiary);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .belt-track {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .belt-node {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .belt-swatch {
+      width: 40px;
+      height: 22px;
+      border-radius: 3px;
+      position: relative;
+    }
+    .belt-swatch::after {
+      content: '';
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%,-50%);
+      width: 10px; height: 6px;
+      background: rgba(0,0,0,0.25);
+      border-radius: 50%;
+    }
+    .belt-name { font-size: 9px; font-weight: 700; color: var(--kid-text-tertiary); }
+    .belt-arrow { font-size: 14px; color: var(--kid-border-strong); margin-bottom: 14px; }
+
+    /* ── FEATURES ── */
+    .features {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 40px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--kid-text-tertiary);
+      text-align: center;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: clamp(28px, 4vw, 38px);
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 48px;
+      line-height: 1.2;
+    }
+    .section-title span { color: var(--brand-400); }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .feature-card {
+      background: var(--kid-surface);
+      border: 1px solid var(--kid-border);
+      border-radius: var(--radius-card);
+      padding: 28px 24px;
+      transition: border-color 0.2s;
+    }
+    .feature-card:hover { border-color: var(--kid-border-strong); }
+    .feature-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(34,197,94,0.12);
+      border: 1px solid rgba(34,197,94,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 16px;
+    }
+    .feature-card h3 { font-size: 16px; font-weight: 800; margin-bottom: 8px; }
+    .feature-card p { font-size: 14px; color: var(--kid-text-secondary); line-height: 1.5; }
+
+    /* ── SUBJECTS ── */
+    .subjects-section {
+      background: var(--kid-surface);
+      border-top: 1px solid var(--kid-border);
+      border-bottom: 1px solid var(--kid-border);
+    }
+    .subjects-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 80px 40px;
+    }
+    .subject-showcase {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    .subject-big {
+      border-radius: var(--radius-card);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: default;
+      transition: transform 0.15s;
+    }
+    .subject-big:hover { transform: translateY(-3px); }
+    .subject-big-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .subject-big-name { font-size: 18px; font-weight: 900; }
+    .subject-big-desc { font-size: 12px; line-height: 1.4; opacity: 0.75; }
+
+    /* ── CTA ── */
+    .cta-section {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 80px 40px;
+      text-align: center;
+    }
+    .cta-section h2 { font-size: clamp(28px, 4vw, 40px); font-weight: 900; margin-bottom: 16px; }
+    .cta-section h2 span { color: var(--brand-400); }
+    .cta-section p { font-size: 16px; color: var(--kid-text-secondary); margin-bottom: 36px; line-height: 1.5; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--kid-border);
+      padding: 24px 40px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--kid-text-tertiary);
+    }
+
+    @media (max-width: 768px) {
+      .hero { grid-template-columns: 1fr; padding: 40px 20px; }
+      .hero-visual { display: none; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .subject-showcase { grid-template-columns: repeat(2, 1fr); }
+      nav { padding: 16px 20px; }
+      .belt-strip { padding: 24px 20px; }
+      .features { padding: 48px 20px; }
+      .subjects-inner { padding: 48px 20px; }
+      .cta-section { padding: 48px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">
+    <svg width="28" height="28" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+      <path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+      <ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+      <ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+      <ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+      <ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+      <ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+      <path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+    </svg>
+    Ninjademy
+  </a>
+  <button class="nav-cta">Start training →</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div>
+    <div class="hero-badge">🥋 Learning that levels up</div>
+    <h1>Master every subject.<br /><span>Earn every belt.</span></h1>
+    <p>Ninjademy turns math, reading, science, writing, and coding into a dojo where kids level up through questions — just like karate.</p>
+    <div class="hero-actions">
+      <button class="btn-primary">Start free →</button>
+      <button class="btn-secondary">See how it works</button>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <!-- floating badges -->
+    <div class="float-badge top-right">🏆 +50 XP earned!</div>
+    <div class="float-badge bottom-left">🟡 Yellow Belt unlocked</div>
+
+    <!-- phone mockup -->
+    <div class="phone-frame">
+      <div class="phone-header">
+        <svg class="phone-avatar" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+          <path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+          <ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+          <ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+          <ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+          <ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+          <ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+          <path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+        </svg>
+        <div>
+          <div class="phone-greeting">Welcome back, Alex!</div>
+          <div class="phone-sub">Ready to train?</div>
+        </div>
+      </div>
+      <div class="stat-row">
+        <span class="stat-chip amber">1,240 XP</span>
+        <span class="stat-chip green">Green Belt</span>
+      </div>
+      <div style="font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#8a85b4;margin-bottom:10px;">Choose your dojo</div>
+      <div class="subject-grid">
+        <div class="subject-tile" style="background:#4ade80;">
+          <div class="subject-icon" style="color:#15803d;">🔢</div>
+          <div>
+            <div class="subject-label" style="color:#14532d;">Math</div>
+            <div class="subject-progress-bar"><div class="subject-progress-fill" style="width:72%;background:#15803d;"></div></div>
+            <div class="subject-belt" style="color:#15803d;">Green · Lv 3/5</div>
+          </div>
+        </div>
+        <div class="subject-tile" style="background:#38bdf8;">
+          <div class="subject-icon" style="color:#075985;">📖</div>
+          <div>
+            <div class="subject-label" style="color:#0c4a6e;">Reading</div>
+            <div class="subject-progress-bar"><div class="subject-progress-fill" style="width:45%;background:#075985;"></div></div>
+            <div class="subject-belt" style="color:#075985;">Yellow · Lv 2/5</div>
+          </div>
+        </div>
+        <div class="subject-tile" style="background:#a78bfa;">
+          <div class="subject-icon" style="color:#5b21b6;">🔬</div>
+          <div>
+            <div class="subject-label" style="color:#4c1d95;">Science</div>
+            <div class="subject-progress-bar"><div class="subject-progress-fill" style="width:30%;background:#5b21b6;"></div></div>
+            <div class="subject-belt" style="color:#5b21b6;">White · Lv 1/5</div>
+          </div>
+        </div>
+        <div class="subject-tile" style="background:#fbbf24;">
+          <div class="subject-icon" style="color:#92400e;">💻</div>
+          <div>
+            <div class="subject-label" style="color:#78350f;">Coding</div>
+            <div class="subject-progress-bar"><div class="subject-progress-fill" style="width:55%;background:#92400e;"></div></div>
+            <div class="subject-belt" style="color:#92400e;">Orange · Lv 3/5</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BELT PROGRESSION -->
+<section class="belt-strip">
+  <div class="belt-strip-inner">
+    <p>Progress through 8 belts — just like a real dojo</p>
+    <div class="belt-track">
+      <div class="belt-node">
+        <div class="belt-swatch" style="background:#e5e7eb;"></div>
+        <span class="belt-name">White</span>
+      </div>
+      <div class="belt-arrow">›</div>
+      <div class="belt-node">
+        <div class="belt-swatch" style="background:#facc15;"></div>
+        <span class="belt-name">Yellow</span>
+      </div>
+      <div class="belt-arrow">›</div>
+      <div class="belt-node">
+        <div class="belt-swatch" style="background:#fb923c;"></div>
+        <span class="belt-name">Orange</span>
+      </div>
+      <div class="belt-arrow">›</div>
+      <div class="belt-node">
+        <div class="belt-swatch" style="background:#22c55e;"></div>
+        <span class="belt-name">Green</span>
+      </div>
+      <div class="belt-arrow">›</div>
+      <div class="belt-node">
+        <div class="belt-swatch" style="background:#3b82f6;"></div>
+        <span class="belt-name">Blue</span>
+      </div>
+      <div class="belt-arrow">›</div>
+      <div class="belt-node">
+        <div class="belt-swatch" style="background:#a78bfa;"></div>
+        <span class="belt-name">Purple</span>
+      </div>
+      <div class="belt-arrow">›</div>
+      <div class="belt-node">
+        <div class="belt-swatch" style="background:#92400e;"></div>
+        <span class="belt-name">Brown</span>
+      </div>
+      <div class="belt-arrow">›</div>
+      <div class="belt-node">
+        <div class="belt-swatch" style="background:#374151;"></div>
+        <span class="belt-name">Black</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features">
+  <p class="section-label">Why Ninjademy</p>
+  <h2 class="section-title">Learning that <span>actually sticks</span></h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">🎯</div>
+      <h3>Adaptive questions</h3>
+      <p>Questions adjust to each child's level in real time — never too easy, never discouraging.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🥋</div>
+      <h3>Belt progression</h3>
+      <p>Earn XP and rank up through 8 belt levels per subject. Tangible milestones keep kids motivated.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">👨‍👩‍👧</div>
+      <h3>Parent dashboard</h3>
+      <p>Track accuracy, session history, and subject progress. Full control without hovering.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SUBJECTS -->
+<section class="subjects-section">
+  <div class="subjects-inner">
+    <p class="section-label">5 dojos to master</p>
+    <h2 class="section-title">Every subject, <span>one platform</span></h2>
+    <div class="subject-showcase">
+      <div class="subject-big" style="background:#4ade80;color:#14532d;">
+        <div class="subject-big-icon">🔢</div>
+        <div class="subject-big-name">Math</div>
+        <div class="subject-big-desc">Arithmetic to algebra — build number sense that lasts.</div>
+      </div>
+      <div class="subject-big" style="background:#38bdf8;color:#0c4a6e;">
+        <div class="subject-big-icon">📖</div>
+        <div class="subject-big-name">Reading</div>
+        <div class="subject-big-desc">Comprehension, vocabulary, and speed — all in one dojo.</div>
+      </div>
+      <div class="subject-big" style="background:#a78bfa;color:#4c1d95;">
+        <div class="subject-big-icon">🔬</div>
+        <div class="subject-big-name">Science</div>
+        <div class="subject-big-desc">Explore the natural world through questions that spark curiosity.</div>
+      </div>
+      <div class="subject-big" style="background:#fb7185;color:#881337;">
+        <div class="subject-big-icon">✏️</div>
+        <div class="subject-big-name">Writing</div>
+        <div class="subject-big-desc">Grammar, structure, and expression — the full toolkit.</div>
+      </div>
+      <div class="subject-big" style="background:#fbbf24;color:#78350f;">
+        <div class="subject-big-icon">💻</div>
+        <div class="subject-big-name">Coding</div>
+        <div class="subject-big-desc">Logic and problem-solving skills that transfer everywhere.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <svg width="56" height="56" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="margin:0 auto 20px;display:block;">
+    <path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+    <path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+    <ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+    <ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+    <ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+    <ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+    <ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+    <path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+  </svg>
+  <h2>Ready to <span>start training?</span></h2>
+  <p>Sign up free. No credit card needed. Your child's first belt is waiting.</p>
+  <button class="btn-primary" style="font-size:17px;padding:18px 40px;">Begin your child's journey →</button>
+</section>
+
+<footer>
+  © 2025 Ninjademy · Built for curious kids everywhere
+</footer>
+
+</body>
+</html>

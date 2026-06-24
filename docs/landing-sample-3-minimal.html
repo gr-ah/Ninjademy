@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ninjademy — Sample 3: Minimal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand-400: #4ade80;
+      --brand-500: #22c55e;
+      --brand-600: #16a34a;
+      --accent-bright: #fbbf24;
+      --bg: #0f0f0f;
+      --surface: #161616;
+      --surface-raised: #1e1e1e;
+      --text: #f5f5f5;
+      --text-secondary: #a3a3a3;
+      --text-tertiary: #525252;
+      --border: rgba(255,255,255,0.08);
+      --border-strong: rgba(255,255,255,0.14);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+    }
+
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1;
+    }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1040px; margin: 0 auto; padding: 0 32px; }
+
+    /* ── NAV ── */
+    nav {
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      position: sticky;
+      top: 0;
+      background: rgba(15,15,15,0.9);
+      backdrop-filter: blur(12px);
+      z-index: 50;
+    }
+    .nav-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .logo span { color: var(--brand-400); }
+    .nav-right { display: flex; gap: 8px; }
+    .btn-sm {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-sm-ghost { background: transparent; color: var(--text-secondary); border: none; }
+    .btn-sm-ghost:hover { color: var(--text); }
+    .btn-sm-solid { background: var(--brand-500); color: #fff; border: none; }
+    .btn-sm-solid:hover { background: var(--brand-600); }
+
+    /* ── HERO ── */
+    .hero {
+      padding: 96px 32px 72px;
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--brand-400);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .kicker-line {
+      width: 24px;
+      height: 2px;
+      background: var(--brand-400);
+      border-radius: 1px;
+    }
+    .hero h1 {
+      font-size: clamp(44px, 6vw, 80px);
+      font-weight: 900;
+      line-height: 1.0;
+      letter-spacing: -0.03em;
+      max-width: 720px;
+      margin-bottom: 24px;
+    }
+    .hero h1 em {
+      font-style: normal;
+      color: var(--brand-400);
+    }
+    .hero-desc {
+      font-size: 18px;
+      color: var(--text-secondary);
+      max-width: 480px;
+      line-height: 1.6;
+      margin-bottom: 40px;
+      font-weight: 400;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-lg {
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 15px;
+      padding: 14px 28px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: all 0.15s;
+      border: none;
+    }
+    .btn-lg-primary { background: var(--brand-500); color: #fff; }
+    .btn-lg-primary:hover { background: var(--brand-600); transform: translateY(-1px); }
+    .btn-lg-link {
+      background: none;
+      color: var(--text-secondary);
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0;
+    }
+    .btn-lg-link:hover { color: var(--text); }
+
+    /* ── DIVIDER ── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── SUBJECT STRIP ── */
+    .subject-strip {
+      padding: 32px 32px;
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .subject-strip::-webkit-scrollbar { display: none; }
+    .strip-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-tertiary);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding-right: 8px;
+    }
+    .subject-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ── FEATURE LIST ── */
+    .feature-section {
+      padding: 80px 32px;
+      max-width: 1040px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: start;
+    }
+    .feature-left h2 {
+      font-size: clamp(28px, 3.5vw, 40px);
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+    .feature-left h2 em { font-style: normal; color: var(--brand-400); }
+    .feature-left p {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+      max-width: 380px;
+      margin-bottom: 32px;
+      font-weight: 400;
+    }
+    .feature-list { display: flex; flex-direction: column; gap: 16px; }
+    .feature-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .feature-check {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(34,197,94,0.12);
+      border: 1px solid rgba(34,197,94,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .feature-check svg { width: 11px; height: 11px; color: var(--brand-400); }
+    .feature-item-text { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.5; }
+    .feature-item-sub { font-size: 13px; font-weight: 400; color: var(--text-secondary); line-height: 1.5; }
+
+    /* ── BELT VISUAL ── */
+    .belt-visual {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+    .belt-header {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 20px;
+    }
+    .belt-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .belt-entry {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      transition: background 0.15s;
+    }
+    .belt-entry.active {
+      border: 1px solid rgba(34,197,94,0.3);
+      background: rgba(34,197,94,0.06);
+    }
+    .belt-swatch {
+      width: 32px;
+      height: 18px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .belt-swatch::after {
+      content: '';
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%,-50%);
+      width: 8px; height: 5px;
+      background: rgba(0,0,0,0.25);
+      border-radius: 50%;
+    }
+    .belt-entry-name { font-size: 13px; font-weight: 800; flex: 1; }
+    .belt-entry-xp { font-size: 11px; color: var(--text-tertiary); font-weight: 700; }
+    .belt-entry-badge {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--brand-400);
+      background: rgba(34,197,94,0.1);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+    }
+    .belt-progress {
+      margin-top: 20px;
+      background: var(--surface-raised);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .belt-progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text-secondary);
+    }
+    .progress-track {
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--brand-500);
+      border-radius: 3px;
+      width: 64%;
+      box-shadow: 0 0 8px rgba(34,197,94,0.5);
+    }
+
+    /* ── ROLE SECTION ── */
+    .role-section {
+      padding: 0 32px 80px;
+      max-width: 1040px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .role-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      transition: border-color 0.15s;
+    }
+    .role-card:hover { border-color: var(--border-strong); }
+    .role-emoji { font-size: 28px; margin-bottom: 14px; }
+    .role-title { font-size: 17px; font-weight: 900; margin-bottom: 8px; }
+    .role-desc { font-size: 14px; color: var(--text-secondary); line-height: 1.6; font-weight: 400; margin-bottom: 20px; }
+    .role-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .role-list-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+    .role-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--brand-400);
+      flex-shrink: 0;
+    }
+
+    /* ── CTA ── */
+    .cta-section {
+      border-top: 1px solid var(--border);
+      padding: 80px 32px;
+    }
+    .cta-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .cta-mascot {
+      width: 52px;
+      height: 52px;
+      margin: 0 auto 20px;
+    }
+    .cta-section h2 {
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+      line-height: 1.1;
+    }
+    .cta-section h2 em { font-style: normal; color: var(--brand-400); }
+    .cta-section p { font-size: 15px; color: var(--text-secondary); margin-bottom: 32px; line-height: 1.6; font-weight: 400; }
+    .cta-email-row {
+      display: flex;
+      gap: 8px;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .cta-input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 14px;
+      padding: 13px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-pill);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .cta-input:focus { border-color: var(--brand-400); }
+    .cta-input::placeholder { color: var(--text-tertiary); }
+    .btn-cta-submit {
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 13px 22px;
+      background: var(--brand-500);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .btn-cta-submit:hover { background: var(--brand-600); }
+    .cta-fine {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-top: 12px;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px 32px;
+    }
+    .footer-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    @media (max-width: 768px) {
+      .feature-section { grid-template-columns: 1fr; gap: 40px; padding: 48px 20px; }
+      .role-section { grid-template-columns: 1fr; padding: 0 20px 48px; }
+      .hero { padding: 60px 20px 48px; }
+      .cta-email-row { flex-direction: column; }
+      .container { padding: 0 20px; }
+      footer .footer-inner { flex-direction: column; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="logo">
+      <svg width="24" height="24" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+        <path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+        <ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+        <ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+        <ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+        <ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+        <ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+        <path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+      </svg>
+      <span>Ninja</span>demy
+    </a>
+    <div class="nav-right">
+      <button class="btn-sm btn-sm-ghost">Sign in</button>
+      <button class="btn-sm btn-sm-solid">Get started</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-kicker">
+    <span class="kicker-line"></span>
+    Gamified learning for kids
+  </div>
+  <h1>The dojo where<br /><em>learning levels up.</em></h1>
+  <p class="hero-desc">Ninjademy adapts to your child's level across 5 subjects and rewards real progress with XP and belts — not just stars.</p>
+  <div class="hero-actions">
+    <button class="btn-lg btn-lg-primary">Start free →</button>
+    <button class="btn-lg-link">See how belts work ›</button>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- SUBJECT STRIP -->
+<div class="subject-strip">
+  <span class="strip-label">5 dojos</span>
+  <span class="subject-pill" style="background:#4ade80;color:#14532d;">🔢 Math</span>
+  <span class="subject-pill" style="background:#38bdf8;color:#0c4a6e;">📖 Reading</span>
+  <span class="subject-pill" style="background:#a78bfa;color:#4c1d95;">🔬 Science</span>
+  <span class="subject-pill" style="background:#fb7185;color:#881337;">✏️ Writing</span>
+  <span class="subject-pill" style="background:#fbbf24;color:#78350f;">💻 Coding</span>
+</div>
+
+<hr class="divider" />
+
+<!-- FEATURE + BELT VISUAL -->
+<section class="feature-section">
+  <div class="feature-left">
+    <h2>Questions that<br /><em>grow with them.</em></h2>
+    <p>Every session adapts in real time — harder when they're flying, easier when they need it. Progress is always visible, always meaningful.</p>
+    <div class="feature-list">
+      <div class="feature-item">
+        <div class="feature-check">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2,6 5,9 10,3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="feature-item-text">Adaptive difficulty</div>
+          <div class="feature-item-sub">Questions calibrate automatically to the child's current level.</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-check">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2,6 5,9 10,3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="feature-item-text">XP and belt milestones</div>
+          <div class="feature-item-sub">8 belt levels per subject. Kids know exactly where they stand.</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-check">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2,6 5,9 10,3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="feature-item-text">Parent visibility</div>
+          <div class="feature-item-sub">Accuracy charts, session history, and per-subject level tracking.</div>
+        </div>
+      </div>
+      <div class="feature-item">
+        <div class="feature-check">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="2,6 5,9 10,3"/>
+          </svg>
+        </div>
+        <div>
+          <div class="feature-item-text">Web and mobile</div>
+          <div class="feature-item-sub">Seamless across devices — pick up exactly where you left off.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="belt-visual">
+      <div class="belt-header">Math dojo — belt progress</div>
+      <div class="belt-row">
+        <div class="belt-entry">
+          <div class="belt-swatch" style="background:#e5e7eb;"></div>
+          <span class="belt-entry-name">White Belt</span>
+          <span class="belt-entry-xp">0–249 XP</span>
+        </div>
+        <div class="belt-entry">
+          <div class="belt-swatch" style="background:#facc15;"></div>
+          <span class="belt-entry-name">Yellow Belt</span>
+          <span class="belt-entry-xp">250–499 XP</span>
+        </div>
+        <div class="belt-entry">
+          <div class="belt-swatch" style="background:#fb923c;"></div>
+          <span class="belt-entry-name">Orange Belt</span>
+          <span class="belt-entry-xp">500–749 XP</span>
+        </div>
+        <div class="belt-entry active">
+          <div class="belt-swatch" style="background:#22c55e;"></div>
+          <span class="belt-entry-name">Green Belt</span>
+          <span class="belt-entry-xp" style="flex:1">750–999 XP</span>
+          <span class="belt-entry-badge">Current</span>
+        </div>
+        <div class="belt-entry">
+          <div class="belt-swatch" style="background:#3b82f6;"></div>
+          <span class="belt-entry-name">Blue Belt</span>
+          <span class="belt-entry-xp">1000–1249 XP</span>
+        </div>
+      </div>
+      <div class="belt-progress">
+        <div class="belt-progress-label">
+          <span>Green Belt · Lv 3/5</span>
+          <span>800 / 1000 XP</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- ROLES -->
+<section class="role-section" style="padding-top:64px;">
+  <div class="role-card">
+    <div class="role-emoji">🧒</div>
+    <div class="role-title">For your child</div>
+    <p class="role-desc">A game that actually teaches. Pick a subject, answer questions, earn XP, and watch the belts pile up.</p>
+    <div class="role-list">
+      <div class="role-list-item"><span class="role-dot"></span>5 subjects to master</div>
+      <div class="role-list-item"><span class="role-dot"></span>Questions that adapt in real time</div>
+      <div class="role-list-item"><span class="role-dot"></span>Belt milestones that feel real</div>
+      <div class="role-list-item"><span class="role-dot"></span>Resume any session instantly</div>
+    </div>
+  </div>
+  <div class="role-card">
+    <div class="role-emoji">👨‍👩‍👧</div>
+    <div class="role-title">For parents</div>
+    <p class="role-desc">Full visibility without hovering. See exactly how your child is progressing — subject by subject, session by session.</p>
+    <div class="role-list">
+      <div class="role-list-item"><span class="role-dot"></span>Per-subject level and belt tracking</div>
+      <div class="role-list-item"><span class="role-dot"></span>Accuracy charts over time</div>
+      <div class="role-list-item"><span class="role-dot"></span>Pause or reset any subject</div>
+      <div class="role-list-item"><span class="role-dot"></span>Weekly progress reports</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <div class="cta-inner">
+    <svg class="cta-mascot" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+      <path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+      <ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+      <ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+      <ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+      <ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+      <ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+      <path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+    </svg>
+    <h2>Start your child's<br /><em>first session today.</em></h2>
+    <p>Free to get started. No credit card required. First belt earned in under 10 minutes.</p>
+    <div class="cta-email-row">
+      <input type="email" class="cta-input" placeholder="you@example.com" />
+      <button class="btn-cta-submit">Send magic link</button>
+    </div>
+    <p class="cta-fine">Or sign in with Google or Apple</p>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <span>© 2025 Ninjademy</span>
+    <span>Made for curious kids</span>
+  </div>
+</footer>
+
+</body>
+</html>

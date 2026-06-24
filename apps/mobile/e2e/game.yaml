@@ -3,6 +3,14 @@ appId: com.ninjademy.app
 # Requires auth: node apps/mobile/e2e/helpers/setup-auth.js
 - launchApp:
     clearState: false
+- waitForAnimationToEnd
+# Dismiss any iOS system permission dialogs (e.g. push notifications) on first launch.
+- runFlow:
+    when:
+      visible: "Don't Allow"
+    commands:
+      - tapOn: "Don't Allow"
+- waitForAnimationToEnd
 - assertVisible: "Your Subjects"
 # Subject cards are Pressables: RN flattens children into one accessibility
 # element ("MATH Lv 1 0 XP"). Anchor the match at "MATH" so it can't hit an

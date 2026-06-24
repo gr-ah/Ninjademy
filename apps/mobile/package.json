@@ -9,12 +9,12 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "node e2e/helpers/setup-auth.js && maestro test e2e/dashboard.yaml e2e/game.yaml e2e/auth-guard.yaml e2e/sign-in.yaml",
-    "test:e2e:auth": "node e2e/helpers/setup-auth.js && maestro test e2e/dashboard.yaml e2e/game.yaml",
+    "test:e2e": "node e2e/helpers/setup-auth.js && maestro --udid 738A0FE7-2CEE-4805-B6F1-FF172B322A5C test e2e/dashboard.yaml e2e/game.yaml e2e/auth-guard.yaml e2e/sign-in.yaml",
+    "test:e2e:auth": "node e2e/helpers/setup-auth.js && maestro --udid 738A0FE7-2CEE-4805-B6F1-FF172B322A5C test e2e/dashboard.yaml e2e/game.yaml",
     "test:e2e:landscape": "node e2e/helpers/setup-auth-ipad.js && maestro --udid C273BFCF-BDEA-4438-8B08-3D9E10516112 test e2e/landscape-dashboard.yaml e2e/landscape-game.yaml",
-    "test:e2e:parent": "node e2e/helpers/setup-auth-parent.js && maestro test e2e/parent-dashboard.yaml",
+    "test:e2e:parent": "node e2e/helpers/setup-auth-parent.js && maestro --udid 738A0FE7-2CEE-4805-B6F1-FF172B322A5C test e2e/parent-dashboard.yaml",
     "test:e2e:android": "node e2e/helpers/setup-auth-android.js && maestro test e2e/dashboard.yaml e2e/game.yaml e2e/auth-guard.yaml e2e/sign-in.yaml",
-    "test:e2e:deep-link": "node e2e/helpers/setup-auth.js && maestro test e2e/deep-link-game.yaml"
+    "test:e2e:deep-link": "node e2e/helpers/setup-auth.js && maestro --udid 738A0FE7-2CEE-4805-B6F1-FF172B322A5C test e2e/deep-link-game.yaml"
   },
   "dependencies": {
     "@expo/vector-icons": "~14.0.4",

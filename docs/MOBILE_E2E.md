@@ -40,40 +40,16 @@ npm run test:e2e        # full suite — all 4 flows; clearState flows run last
 
 > **Don't run Maestro and Playwright concurrently** — they share the mobile test user and will corrupt each other's game-session state.
 
-## Known limitations
+## Running Android tests
 
-### Android: 16 KB page size incompatibility
+Android E2E uses the `Pixel_8` AVD (API 34, 4 KB page-size system image — `google_apis;arm64-v8a`), which is already created. The `android-37/google_apis_playstore_ps16k` image (16 KB pages) is incompatible with React Native 0.76 and must not be used.
 
-The only installed Android system image (`android-37.0/google_apis_playstore_ps16k`) uses a 16 KB memory page size, which Android 15+ enforces strictly. React Native 0.76's native libraries are not compiled with 16 KB alignment, so the app is blocked from launching on this emulator.
+```bash
+# Boot the emulator (if not already running):
+~/Library/Android/sdk/emulator/emulator -avd Pixel_8 -no-audio -no-boot-anim &
+# wait for boot, then rebuild and run:
+JAVA_HOME=$(/usr/libexec/java_home -v 21) EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 npx expo run:android --variant release --no-bundler
+cd apps/mobile && npm run test:e2e:android
+```
 
-**Current workaround**: Android E2E tests are blocked until one of the items below is completed.
-
-**TODO — fix 16 KB alignment (pick one):**
-
-- [ ] **Install a 4 KB page-size AVD** (quickest unblock)
-  1. In Android Studio → Settings → Android SDK → **SDK Tools** tab: install **Android SDK Command-Line Tools (latest)**
-  2. In **SDK Platforms** tab: expand **Android 14 (API 34)** and check **Google APIs ARM 64 v8a System Image**
-  3. Then create the AVD and run tests:
-  ```bash
-  avdmanager create avd -n Pixel_8 -k "system-images;android-34;google_apis;arm64-v8a" -d "pixel_8"
-  ~/Library/Android/sdk/emulator/emulator -avd Pixel_8 -no-audio -no-boot-anim &
-  # wait for boot, then:
-  JAVA_HOME=$(/usr/libexec/java_home -v 21) npx expo run:android --no-bundler  # from apps/mobile
-  cd apps/mobile && npm run test:e2e:android
-  ```
-
-- [ ] **Upgrade to Expo SDK 53+** — which ships React Native 0.77+ with native 16 KB alignment support out of the box.
-
-- [ ] **Add linker flag manually (experimental on RN 0.76)** — add to `android/app/build.gradle`:
-  ```groovy
-  android {
-      defaultConfig {
-          externalNativeBuild {
-              cmake {
-                  arguments "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
-              }
-          }
-      }
-  }
-  ```
-  This is unsupported on Expo SDK 52 and may not align all third-party `.so` files.
+**Note**: `maestro` defaults to the connected Android device when both an emulator and an iOS simulator are running. The `test:e2e:android` script targets Android via the `maestro test` command without `--udid` (iOS scripts use `--udid` to disambiguate).

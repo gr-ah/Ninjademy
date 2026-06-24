@@ -49,13 +49,20 @@ test.describe("Session resume card", () => {
   });
 
   test("cleanup: quit the open session so next run starts clean", async ({ page }) => {
-    await page.goto("/play/math");
-    if (await waitForPlayPage(page)) return; // no questions — nothing to clean up
-    await page.getByRole("button", { name: "Quit" }).click();
-    // handleQuit awaits the /end API call, then hard-navigates via
-    // window.location.assign — in dev this recompiles /dashboard on hit, so
-    // allow the same budget the rest of this file uses for navigations.
-    await page.waitForURL(/\/dashboard/, { timeout: 20000 });
+    // Loop to handle accumulated sessions from concurrent tests or failed prior runs.
+    // Each iteration closes the most-recent open math session; stops when none remain.
+    for (let i = 0; i < 5; i++) {
+      await page.goto("/play/math");
+      if (await waitForPlayPage(page)) break; // no questions — nothing to clean up
+      await page.getByRole("button", { name: "Quit" }).click();
+      // handleQuit awaits the /end API call, then hard-navigates via
+      // window.location.assign — in dev this recompiles /dashboard on hit, so
+      // allow the same budget the rest of this file uses for navigations.
+      await page.waitForURL(/\/dashboard/, { timeout: 20000 });
+      const stillOpen = await page.getByText("Continue math").isVisible();
+      if (!stillOpen) break;
+    }
+    await page.goto("/dashboard");
     await expect(page.getByText("Continue math")).not.toBeVisible({ timeout: 5000 });
   });
 });

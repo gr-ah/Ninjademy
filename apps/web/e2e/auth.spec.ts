@@ -3,8 +3,14 @@ import { test, expect } from "@playwright/test";
 test.describe("Auth flow", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("redirects unauthenticated users to /sign-in", async ({ page }) => {
+  test("unauthenticated users see landing page at /", async ({ page }) => {
     await page.goto("/");
+    await expect(page).toHaveURL("/");
+    await expect(page.getByText("Learn like a ninja.")).toBeVisible();
+  });
+
+  test("redirects unauthenticated users to /sign-in from protected routes", async ({ page }) => {
+    await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/sign-in/);
   });
 

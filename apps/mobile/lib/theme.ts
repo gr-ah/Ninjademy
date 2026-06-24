@@ -21,4 +21,11 @@ export const color = {
   onBrand: "#0a0a0a", // text/icon on brand or subject fills
   error: "#f87171",
   levelUp: "#fbbf24", // amber level-up cue
+
+  // Kid Zone — dark purple surfaces (landing / sign-in screen)
+  kidBg: "#181634",
+  kidSurface: "#242152",
+  kidText: "#f6f4ff",
+  kidTextSecondary: "#b7b2dc",
+  kidBorder: "rgba(255,255,255,0.08)" as string,
 } as const;

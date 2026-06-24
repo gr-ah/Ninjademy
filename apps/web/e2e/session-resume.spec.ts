@@ -52,7 +52,10 @@ test.describe("Session resume card", () => {
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) return; // no questions — nothing to clean up
     await page.getByRole("button", { name: "Quit" }).click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 10000 });
+    // handleQuit awaits the /end API call, then hard-navigates via
+    // window.location.assign — in dev this recompiles /dashboard on hit, so
+    // allow the same budget the rest of this file uses for navigations.
+    await page.waitForURL(/\/dashboard/, { timeout: 20000 });
     await expect(page.getByText("Continue math")).not.toBeVisible({ timeout: 5000 });
   });
 });

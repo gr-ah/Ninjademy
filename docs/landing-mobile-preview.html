@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ninjademy — Mobile Landing Previews</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --brand-400: #4ade80;
+      --brand-500: #22c55e;
+      --kid-bg: #181634;
+      --kid-surface: #242152;
+      --kid-text: #f6f4ff;
+      --kid-text-secondary: #b7b2dc;
+      --kid-text-tertiary: #8a85b4;
+      --kid-border: rgba(255,255,255,0.08);
+      --kid-border-strong: rgba(255,255,255,0.14);
+    }
+
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      background: #0c0b18;
+      color: var(--kid-text);
+      min-height: 100vh;
+    }
+
+    /* ── TOP BAR ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--kid-border);
+      background: rgba(12,11,24,0.95);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-logo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--brand-400);
+    }
+    .header-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--kid-text-tertiary);
+      letter-spacing: 0.04em;
+    }
+    .header-tag {
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(74,222,128,0.1);
+      border: 1px solid rgba(74,222,128,0.25);
+      color: var(--brand-400);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 0;
+      padding: 24px 40px 0;
+      border-bottom: 1px solid var(--kid-border);
+    }
+    .tab {
+      padding: 10px 24px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--kid-text-tertiary);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-bottom: -1px;
+    }
+    .tab:hover { color: var(--kid-text); }
+    .tab.active {
+      color: var(--brand-400);
+      border-bottom-color: var(--brand-400);
+    }
+
+    /* ── MAIN STAGE ── */
+    .stage {
+      padding: 48px 40px 64px;
+    }
+
+    /* All 3 view */
+    .all-view {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 40px;
+      align-items: start;
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    /* Single view */
+    .single-view {
+      display: flex;
+      justify-content: center;
+    }
+
+    /* ── PHONE FRAME ── */
+    .phone-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .phone-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--kid-text-tertiary);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .phone-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--kid-text);
+      margin-top: 2px;
+    }
+    .phone-desc {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--kid-text-secondary);
+      text-align: center;
+      max-width: 220px;
+      line-height: 1.5;
+      margin-top: 2px;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: 280px;
+      flex-shrink: 0;
+    }
+    .phone-frame.large { width: 360px; }
+
+    /* Phone shell SVG overlay */
+    .phone-shell {
+      position: relative;
+      width: 100%;
+    }
+    .phone-body {
+      background: #1a1a2e;
+      border: 2.5px solid #3a3850;
+      border-radius: 40px;
+      overflow: hidden;
+      position: relative;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.06),
+        0 32px 80px rgba(0,0,0,0.7),
+        inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    /* Dynamic island */
+    .phone-notch {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90px;
+      height: 28px;
+      background: #000;
+      border-radius: 20px;
+      z-index: 10;
+    }
+
+    /* Side buttons */
+    .phone-btn-right {
+      position: absolute;
+      right: -4px;
+      top: 90px;
+      width: 3px;
+      height: 60px;
+      background: #3a3850;
+      border-radius: 2px;
+    }
+    .phone-btn-left-1 {
+      position: absolute;
+      left: -4px;
+      top: 70px;
+      width: 3px;
+      height: 28px;
+      background: #3a3850;
+      border-radius: 2px;
+    }
+    .phone-btn-left-2 {
+      position: absolute;
+      left: -4px;
+      top: 108px;
+      width: 3px;
+      height: 44px;
+      background: #3a3850;
+      border-radius: 2px;
+    }
+    .phone-btn-left-3 {
+      position: absolute;
+      left: -4px;
+      top: 162px;
+      width: 3px;
+      height: 44px;
+      background: #3a3850;
+      border-radius: 2px;
+    }
+
+    /* iframe inside phone */
+    .phone-screen {
+      width: 375px;
+      height: 680px;
+      border: none;
+      display: block;
+      transform-origin: top left;
+      /* Scale down from 375px to fit the phone body width */
+    }
+    .phone-screen-wrapper {
+      overflow: hidden;
+      border-radius: 37px;
+      position: relative;
+      padding-top: 0;
+    }
+
+    /* Status bar overlay */
+    .status-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 50px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 12px 20px 0;
+      z-index: 9;
+      pointer-events: none;
+    }
+    .status-time {
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    }
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .status-icon { color: #fff; font-size: 11px; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
+
+    /* Home indicator */
+    .home-indicator {
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: inherit;
+    }
+    .home-bar {
+      width: 110px;
+      height: 4px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 2px;
+    }
+
+    /* scroll hint */
+    .scroll-hint {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--kid-text-tertiary);
+      margin-top: 8px;
+    }
+    .scroll-hint svg { opacity: 0.5; }
+
+    /* ── HIGHLIGHT CHIPS ── */
+    .phone-chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px;
+    }
+    .chip {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--kid-border-strong);
+      color: var(--kid-text-secondary);
+    }
+
+    /* hidden panels */
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    @media (max-width: 960px) {
+      .all-view { grid-template-columns: 1fr; align-items: center; }
+      header { padding: 16px 20px; }
+      .tabs { padding: 16px 20px 0; }
+      .stage { padding: 32px 20px 48px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-logo">
+    <svg width="22" height="22" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <path d="M34 30 L18 38 L28 8 Z" fill="#E8924A"/>
+      <path d="M66 30 L82 38 L72 8 Z" fill="#E8924A"/>
+      <ellipse cx="50" cy="54" rx="38" ry="35" fill="#E8924A"/>
+      <ellipse cx="50" cy="68" rx="22" ry="16" fill="#F7EFE1"/>
+      <ellipse cx="40" cy="56" rx="4" ry="5" fill="#33333A"/>
+      <ellipse cx="60" cy="56" rx="4" ry="5" fill="#33333A"/>
+      <ellipse cx="50" cy="66" rx="4.5" ry="3" fill="#33333A"/>
+      <path d="M15 46 Q50 34 85 46 L85 54 Q50 42 15 54 Z" fill="#facc15"/>
+    </svg>
+    Ninjademy
+  </div>
+  <span class="header-title">Landing page · Mobile previews</span>
+  <span class="header-tag">3 samples</span>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="showPanel('all', this)">All samples</button>
+  <button class="tab" onclick="showPanel('s1', this)">Sample 1 · Dojo</button>
+  <button class="tab" onclick="showPanel('s2', this)">Sample 2 · Arcade</button>
+  <button class="tab" onclick="showPanel('s3', this)">Sample 3 · Minimal</button>
+</div>
+
+<!-- STAGE -->
+<div class="stage">
+
+  <!-- ALL 3 -->
+  <div id="panel-all" class="panel active">
+    <div class="all-view">
+
+      <!-- S1 -->
+      <div class="phone-wrapper">
+        <div>
+          <div class="phone-label">Sample 1</div>
+          <div class="phone-name">Dojo</div>
+          <div class="phone-desc">Two-column hero, phone mockup, belt strip, feature grid</div>
+        </div>
+        <div class="phone-chips">
+          <span class="chip">Phone mockup</span>
+          <span class="chip">Belt strip</span>
+          <span class="chip">Subjects grid</span>
+        </div>
+        <div class="phone-frame" id="frame1">
+          <div class="phone-btn-right"></div>
+          <div class="phone-btn-left-1"></div>
+          <div class="phone-btn-left-2"></div>
+          <div class="phone-btn-left-3"></div>
+          <div class="phone-body">
+            <div class="phone-screen-wrapper" id="wrapper1">
+              <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <div class="status-icons">
+                  <span class="status-icon">▌▌▌</span>
+                  <span class="status-icon">WiFi</span>
+                  <span class="status-icon">🔋</span>
+                </div>
+              </div>
+              <div class="phone-notch"></div>
+              <iframe class="phone-screen" id="iframe1" src="landing-sample-1-dojo.html" scrolling="yes"></iframe>
+              <div class="home-indicator"><div class="home-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-hint">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 2v8M3 7l3 3 3-3" stroke="#8a85b4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Scroll inside to explore
+        </div>
+      </div>
+
+      <!-- S2 -->
+      <div class="phone-wrapper">
+        <div>
+          <div class="phone-label">Sample 2</div>
+          <div class="phone-name">Arcade</div>
+          <div class="phone-desc">Immersive starfield, gradient headline, floating tiles, glow CTA</div>
+        </div>
+        <div class="phone-chips">
+          <span class="chip">Starfield</span>
+          <span class="chip">Gradient type</span>
+          <span class="chip">Animated tiles</span>
+        </div>
+        <div class="phone-frame" id="frame2">
+          <div class="phone-btn-right"></div>
+          <div class="phone-btn-left-1"></div>
+          <div class="phone-btn-left-2"></div>
+          <div class="phone-btn-left-3"></div>
+          <div class="phone-body">
+            <div class="phone-screen-wrapper" id="wrapper2">
+              <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <div class="status-icons">
+                  <span class="status-icon">▌▌▌</span>
+                  <span class="status-icon">WiFi</span>
+                  <span class="status-icon">🔋</span>
+                </div>
+              </div>
+              <div class="phone-notch"></div>
+              <iframe class="phone-screen" id="iframe2" src="landing-sample-2-arcade.html" scrolling="yes"></iframe>
+              <div class="home-indicator"><div class="home-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-hint">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 2v8M3 7l3 3 3-3" stroke="#8a85b4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Scroll inside to explore
+        </div>
+      </div>
+
+      <!-- S3 -->
+      <div class="phone-wrapper">
+        <div>
+          <div class="phone-label">Sample 3</div>
+          <div class="phone-name">Minimal</div>
+          <div class="phone-desc">Typography-first, SaaS-style, belt tracker, role cards</div>
+        </div>
+        <div class="phone-chips">
+          <span class="chip">Email CTA</span>
+          <span class="chip">Belt tracker</span>
+          <span class="chip">Role cards</span>
+        </div>
+        <div class="phone-frame" id="frame3">
+          <div class="phone-btn-right"></div>
+          <div class="phone-btn-left-1"></div>
+          <div class="phone-btn-left-2"></div>
+          <div class="phone-btn-left-3"></div>
+          <div class="phone-body">
+            <div class="phone-screen-wrapper" id="wrapper3">
+              <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <div class="status-icons">
+                  <span class="status-icon">▌▌▌</span>
+                  <span class="status-icon">WiFi</span>
+                  <span class="status-icon">🔋</span>
+                </div>
+              </div>
+              <div class="phone-notch"></div>
+              <iframe class="phone-screen" id="iframe3" src="landing-sample-3-minimal.html" scrolling="yes"></iframe>
+              <div class="home-indicator"><div class="home-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-hint">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 2v8M3 7l3 3 3-3" stroke="#8a85b4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Scroll inside to explore
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- S1 SOLO -->
+  <div id="panel-s1" class="panel">
+    <div class="single-view">
+      <div class="phone-wrapper">
+        <div style="text-align:center;">
+          <div class="phone-label">Sample 1</div>
+          <div class="phone-name" style="font-size:20px;">Dojo</div>
+          <div class="phone-desc" style="max-width:300px;margin:6px auto 0;">Two-column hero collapses to stacked layout. Hero visual hidden on mobile, belt strip scrollable, features stack to single column.</div>
+        </div>
+        <div class="phone-frame large">
+          <div class="phone-btn-right"></div>
+          <div class="phone-btn-left-1"></div>
+          <div class="phone-btn-left-2"></div>
+          <div class="phone-btn-left-3"></div>
+          <div class="phone-body">
+            <div class="phone-screen-wrapper">
+              <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <div class="status-icons">
+                  <span class="status-icon">▌▌▌</span>
+                  <span class="status-icon">WiFi</span>
+                  <span class="status-icon">🔋</span>
+                </div>
+              </div>
+              <div class="phone-notch"></div>
+              <iframe class="phone-screen" style="width:390px;height:780px;" src="landing-sample-1-dojo.html" scrolling="yes"></iframe>
+              <div class="home-indicator"><div class="home-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-hint">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 2v8M3 7l3 3 3-3" stroke="#8a85b4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Scroll inside to explore
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2 SOLO -->
+  <div id="panel-s2" class="panel">
+    <div class="single-view">
+      <div class="phone-wrapper">
+        <div style="text-align:center;">
+          <div class="phone-label">Sample 2</div>
+          <div class="phone-name" style="font-size:20px;">Arcade</div>
+          <div class="phone-desc" style="max-width:300px;margin:6px auto 0;">Starfield and animations preserved. Nav links collapse. Floating tiles and stats stack vertically. Full-bleed glow CTA at bottom.</div>
+        </div>
+        <div class="phone-frame large">
+          <div class="phone-btn-right"></div>
+          <div class="phone-btn-left-1"></div>
+          <div class="phone-btn-left-2"></div>
+          <div class="phone-btn-left-3"></div>
+          <div class="phone-body">
+            <div class="phone-screen-wrapper">
+              <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <div class="status-icons">
+                  <span class="status-icon">▌▌▌</span>
+                  <span class="status-icon">WiFi</span>
+                  <span class="status-icon">🔋</span>
+                </div>
+              </div>
+              <div class="phone-notch"></div>
+              <iframe class="phone-screen" style="width:390px;height:780px;" src="landing-sample-2-arcade.html" scrolling="yes"></iframe>
+              <div class="home-indicator"><div class="home-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-hint">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 2v8M3 7l3 3 3-3" stroke="#8a85b4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Scroll inside to explore
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 SOLO -->
+  <div id="panel-s3" class="panel">
+    <div class="single-view">
+      <div class="phone-wrapper">
+        <div style="text-align:center;">
+          <div class="phone-label">Sample 3</div>
+          <div class="phone-name" style="font-size:20px;">Minimal</div>
+          <div class="phone-desc" style="max-width:300px;margin:6px auto 0;">Typography scales down cleanly. Feature section and role cards collapse to single column. Email CTA stacks vertically.</div>
+        </div>
+        <div class="phone-frame large">
+          <div class="phone-btn-right"></div>
+          <div class="phone-btn-left-1"></div>
+          <div class="phone-btn-left-2"></div>
+          <div class="phone-btn-left-3"></div>
+          <div class="phone-body">
+            <div class="phone-screen-wrapper">
+              <div class="status-bar">
+                <span class="status-time">9:41</span>
+                <div class="status-icons">
+                  <span class="status-icon">▌▌▌</span>
+                  <span class="status-icon">WiFi</span>
+                  <span class="status-icon">🔋</span>
+                </div>
+              </div>
+              <div class="phone-notch"></div>
+              <iframe class="phone-screen" style="width:390px;height:780px;" src="landing-sample-3-minimal.html" scrolling="yes"></iframe>
+              <div class="home-indicator"><div class="home-bar"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-hint">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M6 2v8M3 7l3 3 3-3" stroke="#8a85b4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Scroll inside to explore
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /stage -->
+
+<script>
+  function showPanel(id, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Scale iframes to fit phone body width on "all" view
+  function scaleFrames() {
+    const configs = [
+      { frame: 'frame1', iframe: 'iframe1', wrapper: 'wrapper1', targetW: 375 },
+      { frame: 'frame2', iframe: 'iframe2', wrapper: 'wrapper2', targetW: 375 },
+      { frame: 'frame3', iframe: 'iframe3', wrapper: 'wrapper3', targetW: 375 },
+    ];
+    configs.forEach(({ frame, iframe, wrapper, targetW }) => {
+      const frameEl = document.getElementById(frame);
+      const iframeEl = document.getElementById(iframe);
+      const wrapperEl = document.getElementById(wrapper);
+      if (!frameEl || !iframeEl || !wrapperEl) return;
+      const bodyEl = frameEl.querySelector('.phone-body');
+      if (!bodyEl) return;
+      const availW = bodyEl.clientWidth;
+      const scale = availW / targetW;
+      iframeEl.style.transform = `scale(${scale})`;
+      iframeEl.style.width = targetW + 'px';
+      iframeEl.style.height = '680px';
+      iframeEl.style.transformOrigin = 'top left';
+      wrapperEl.style.height = (680 * scale + 28) + 'px'; // 28 = home indicator
+    });
+  }
+
+  window.addEventListener('load', scaleFrames);
+  window.addEventListener('resize', scaleFrames);
+</script>
+</body>
+</html>

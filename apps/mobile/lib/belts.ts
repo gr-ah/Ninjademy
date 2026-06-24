@@ -8,62 +8,57 @@ export const BELTS: Belt[] = [
   {
     name: "White Belt",
     description: "New to the martial art — the start of every student's journey.",
-    hex: "#FFFFFF",
+    hex: "#e5e7eb",
   },
   {
     name: "Yellow Belt",
     description: "Halfway through the beginner program; begins learning poomsae.",
-    hex: "#FFD700",
+    hex: "#facc15",
   },
   {
     name: "Orange Belt",
     description: "Final beginner belt — mastering new techniques and 2nd poomsae.",
-    hex: "#FF8C00",
+    hex: "#fb923c",
   },
   {
     name: "Green Belt",
     description: "First intermediate belt — almost a year of training, sparring begins.",
-    hex: "#228B22",
+    hex: "#22c55e",
   },
   {
     name: "Purple Belt",
     description: "One of the most challenging belts — over a year of training.",
-    hex: "#6A0DAD",
+    hex: "#a78bfa",
   },
   {
     name: "Blue Belt",
-    description: "Final intermediate belt — complex techniques and preparing for brown.",
-    hex: "#0047AB",
+    description: "Intermediate belt — complex techniques and building toward advanced ranks.",
+    hex: "#3b82f6",
   },
   {
     name: "Brown Belt",
     description: "First advanced belt — renewed motivation and more complex poomsae.",
-    hex: "#8B4513",
+    hex: "#92400e",
   },
   {
     name: "Red Belt",
     description: "Advanced program — complex Tae Geuk forms and refined technique.",
-    hex: "#DC143C",
+    hex: "#dc2626",
   },
   {
-    name: "Black Tip Belt",
-    description: "Final rank before black belt — 7 poomsae learned, ~2 years of training.",
-    hex: "#1A1A1A",
+    name: "Black Stripe Belt",
+    description: "Final rank before black belt — mastery of all forms, ~2 years of training.",
+    hex: "#1a1a2e",
   },
   {
-    name: "Recommended Black Belt",
-    description: "Half red, half black — extremely close to earning black belt.",
-    hex: "#111111",
-  },
-  {
-    name: "1st Degree Black Belt",
-    description: "Culmination of 3 years of training — 1st Dan Black Belt.",
-    hex: "#000000",
+    name: "Black Belt 1st Dan",
+    description: "Culmination of dedication and training — 1st Degree Black Belt.",
+    hex: "#374151",
   },
 ];
 
 export const LEVELS_PER_BELT = 10;
-export const TOTAL_LEVELS = BELTS.length * LEVELS_PER_BELT; // 110
+export const TOTAL_LEVELS = BELTS.length * LEVELS_PER_BELT; // 100
 export const QUESTIONS_PER_LEVEL = 20;
 export const PASS_THRESHOLD = 0.8; // 16 of 20
 
@@ -76,7 +71,7 @@ export function getLevelWithinBelt(level: number): number {
   return ((level - 1) % LEVELS_PER_BELT) + 1;
 }
 
-/** Maps a user level (1–110) to a question difficulty tier (1–11). */
+/** Maps a user level (1–100) to a question difficulty tier (1–10). */
 export function getBeltDifficulty(level: number): number {
   return Math.min(Math.ceil(level / LEVELS_PER_BELT), BELTS.length);
 }

@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import Link from "next/link";
 
 function MochiSvg({ size = 26 }: { size?: number }) {
   return (
@@ -85,8 +84,8 @@ export function NavBar() {
         {/* Divider */}
         <li aria-hidden="true" style={{ width: 1, height: 16, background: "rgba(255,255,255,0.12)" }} />
         <li>
-          <Link
-            href="/sign-in"
+          <a
+            href="#sign-in"
             style={{
               textDecoration: "none",
               color: "#f6f4ff",
@@ -97,13 +96,13 @@ export function NavBar() {
             }}
           >
             Sign in
-          </Link>
+          </a>
         </li>
       </ul>
 
       {/* Scroll-reveal CTA — hidden until hero scrolls out of view */}
-      <Link
-        href="/sign-in"
+      <a
+        href="#sign-in"
         aria-hidden={!showCta}
         tabIndex={showCta ? 0 : -1}
         style={{
@@ -122,7 +121,7 @@ export function NavBar() {
         }}
       >
         Start free
-      </Link>
+      </a>
     </nav>
   );
 }

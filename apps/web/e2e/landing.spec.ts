@@ -27,13 +27,13 @@ test.describe("Landing page", () => {
     await expect(page.getByText("Kids training right now")).toBeVisible();
   });
 
-  test("hero CTA links go to /sign-in", async ({ page }) => {
+  test("hero CTA links anchor to inline sign-in form", async ({ page }) => {
     const startBtn = page.getByRole("link", { name: /Start training free/i });
     await expect(startBtn).toBeVisible();
-    await expect(startBtn).toHaveAttribute("href", "/sign-in");
+    await expect(startBtn).toHaveAttribute("href", "#sign-in");
 
     const signInNav = page.getByRole("link", { name: "Sign in" });
-    await expect(signInNav).toHaveAttribute("href", "/sign-in");
+    await expect(signInNav).toHaveAttribute("href", "#sign-in");
   });
 
   test("nav 'Start free' CTA reveals after scrolling past the hero", async ({ page }) => {
@@ -41,7 +41,7 @@ test.describe("Landing page", () => {
     await expect(cta).toBeHidden();
     await page.evaluate(() => window.scrollBy(0, window.innerHeight * 2));
     await expect(cta).toBeVisible();
-    await expect(cta).toHaveAttribute("href", "/sign-in");
+    await expect(cta).toHaveAttribute("href", "#sign-in");
   });
 
   test("stats section shows 5, 8, and ∞", async ({ page }) => {

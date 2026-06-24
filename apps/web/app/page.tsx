@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { StarField } from "@/components/landing/StarField";
 import { NavBar } from "@/components/landing/NavBar";
 import { EmailSignIn } from "@/components/auth/email-sign-in";
@@ -68,7 +67,7 @@ export default function LandingPage() {
         background: "#0f0e1a",
         color: "#f6f4ff",
         minHeight: "100vh",
-        overflowX: "hidden",
+        overflowX: "clip",
         position: "relative",
       }}
     >
@@ -156,8 +155,8 @@ export default function LandingPage() {
 
         {/* CTA buttons — link to /sign-in */}
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap", marginBottom: 56 }}>
-          <Link
-            href="/sign-in"
+          <a
+            href="#sign-in"
             style={{
               textDecoration: "none",
               background: "#22c55e",
@@ -171,7 +170,7 @@ export default function LandingPage() {
             }}
           >
             Start training free →
-          </Link>
+          </a>
           <a
             href="#subjects"
             style={{
@@ -625,6 +624,7 @@ export default function LandingPage() {
 
         {/* Inline auth form */}
         <div
+          id="sign-in"
           style={{
             maxWidth: 380,
             margin: "0 auto",

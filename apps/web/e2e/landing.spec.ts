@@ -17,7 +17,8 @@ test.describe("Landing page", () => {
     await expect(page.getByRole("link", { name: "Subjects", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "For parents" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Start free" })).toBeVisible();
+    // "Start free" nav CTA is scroll-revealed — hidden while the hero is in view.
+    await expect(page.getByRole("link", { name: "Start free" })).toBeHidden();
   });
 
   test("hero headline is visible", async ({ page }) => {
@@ -31,11 +32,16 @@ test.describe("Landing page", () => {
     await expect(startBtn).toBeVisible();
     await expect(startBtn).toHaveAttribute("href", "/sign-in");
 
-    const startFreeNav = page.getByRole("link", { name: "Start free" });
-    await expect(startFreeNav).toHaveAttribute("href", "/sign-in");
-
     const signInNav = page.getByRole("link", { name: "Sign in" });
     await expect(signInNav).toHaveAttribute("href", "/sign-in");
+  });
+
+  test("nav 'Start free' CTA reveals after scrolling past the hero", async ({ page }) => {
+    const cta = page.getByRole("link", { name: "Start free" });
+    await expect(cta).toBeHidden();
+    await page.evaluate(() => window.scrollBy(0, window.innerHeight * 2));
+    await expect(cta).toBeVisible();
+    await expect(cta).toHaveAttribute("href", "/sign-in");
   });
 
   test("stats section shows 5, 8, and ∞", async ({ page }) => {

@@ -76,8 +76,8 @@ test.describe("Landing page", () => {
   });
 
   test("for-parents section shows feature list", async ({ page }) => {
-    await expect(page.getByText("Questions that")).toBeVisible();
-    await expect(page.getByText("grow with them.")).toBeVisible();
+    await expect(page.getByText("Questions that", { exact: true })).toBeVisible();
+    await expect(page.getByText("grow with them.", { exact: true })).toBeVisible();
     await expect(page.getByText("Adaptive difficulty")).toBeVisible();
     await expect(page.getByText("XP and belt milestones")).toBeVisible();
     await expect(page.getByText("Parent visibility")).toBeVisible();

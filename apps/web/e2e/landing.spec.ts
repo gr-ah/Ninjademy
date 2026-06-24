@@ -69,8 +69,8 @@ test.describe("Landing page", () => {
     }
   });
 
-  test("belt strip shows all 8 belts", async ({ page }) => {
-    for (const belt of ["White", "Yellow", "Orange", "Green", "Blue", "Purple", "Brown", "Black"]) {
+  test("belt strip shows all 10 belts", async ({ page }) => {
+    for (const belt of ["White", "Yellow", "Orange", "Green", "Purple", "Blue", "Brown", "Red", "Black Stripe", "Black Belt 1st Dan"]) {
       await expect(page.getByText(belt, { exact: true })).toBeVisible();
     }
   });

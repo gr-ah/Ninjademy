@@ -75,7 +75,7 @@ graph LR
 ### Belt → Difficulty Tier Mapping (`apps/web/lib/belts.ts`)
 
 ```ts
-getBeltDifficulty(userLevel) = Math.min(Math.ceil(userLevel / 10), 11)
+getBeltDifficulty(userLevel) = Math.min(Math.ceil(userLevel / 10), 10)
 ```
 
 | User levels | Tier | Belt |
@@ -84,13 +84,12 @@ getBeltDifficulty(userLevel) = Math.min(Math.ceil(userLevel / 10), 11)
 | 11–20 | 2 | Yellow Belt |
 | 21–30 | 3 | Orange Belt |
 | 31–40 | 4 | Green Belt |
-| 41–50 | 5 | Blue Belt |
-| 51–60 | 6 | Purple Belt |
+| 41–50 | 5 | Purple Belt |
+| 51–60 | 6 | Blue Belt |
 | 61–70 | 7 | Brown Belt |
 | 71–80 | 8 | Red Belt |
-| 81–90 | 9 | Red-Black Belt |
-| 91–100 | 10 | Deputy Black Belt |
-| 101–110 | 11 | 1st Degree Black Belt |
+| 81–90 | 9 | Black Stripe Belt |
+| 91–100 | 10 | Black Belt 1st Dan |
 
 ---
 

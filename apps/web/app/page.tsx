@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Ninjademy — Learn like a ninja. Level up for real.",
   description:
-    "Gamified learning for kids. 5 subjects, 8 belt levels, adaptive questions that grow with your child.",
+    "Gamified learning for kids. 5 subjects, 10 belt levels, adaptive questions that grow with your child.",
 };
 
 function MochiSvg({ size = 72 }: { size?: number }) {
@@ -45,7 +45,7 @@ const SUBJECTS = [
 const STEPS = [
   { n: "1", emoji: "🎯", title: "Pick your dojo",  body: "Choose a subject and jump into questions calibrated to your child's level.", tag: "Auto-calibrated" },
   { n: "2", emoji: "⚡", title: "Earn XP",          body: "Every correct answer earns XP. Hit enough and you level up — real skills, real progress.", tag: "Instant rewards" },
-  { n: "3", emoji: "🥋", title: "Belt up",           body: "Progress through White, Yellow, Orange, Green and beyond. Eight belts per subject.", tag: "Real milestones" },
+  { n: "3", emoji: "🥋", title: "Belt up",           body: "Progress through White, Yellow, Orange, Green and beyond. Ten belts per subject.", tag: "Real milestones" },
 ] as const;
 
 const BELT_SWATCHES = [
@@ -53,10 +53,12 @@ const BELT_SWATCHES = [
   { name: "Yellow", bg: "#facc15" },
   { name: "Orange", bg: "#fb923c" },
   { name: "Green",  bg: "#22c55e" },
-  { name: "Blue",   bg: "#3b82f6" },
   { name: "Purple", bg: "#a78bfa" },
+  { name: "Blue",   bg: "#3b82f6" },
   { name: "Brown",  bg: "#92400e" },
-  { name: "Black",  bg: "#374151" },
+  { name: "Red",              bg: "#dc2626" },
+  { name: "Black Stripe",    bg: "#1a1a2e" },
+  { name: "Black Belt 1st Dan", bg: "#374151" },
 ] as const;
 
 export default function LandingPage() {
@@ -150,7 +152,7 @@ export default function LandingPage() {
         </h1>
 
         <p style={{ fontSize: 18, color: "#b7b2dc", maxWidth: 520, lineHeight: 1.6, marginBottom: 40 }}>
-          5 subjects. 8 belt levels. Endless questions that adapt to your child&apos;s pace. This isn&apos;t homework — it&apos;s a dojo.
+          5 subjects. 10 belt levels. Endless questions that adapt to your child&apos;s pace. This isn&apos;t homework — it&apos;s a dojo.
         </p>
 
         {/* CTA buttons — link to /sign-in */}
@@ -280,7 +282,7 @@ export default function LandingPage() {
         >
           {[
             { num: "5",  label: "Core subjects covered" },
-            { num: "8",  label: "Belt levels to earn" },
+            { num: "10", label: "Belt levels to earn" },
             { num: "∞",  label: "Adaptive questions" },
           ].map((stat, i) => (
             <div
@@ -539,7 +541,7 @@ export default function LandingPage() {
             marginBottom: 20,
           }}
         >
-          Progress through 8 belts — just like a real dojo
+          Progress through 10 belts — just like a real dojo
         </p>
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           {BELT_SWATCHES.map((belt, i) => (

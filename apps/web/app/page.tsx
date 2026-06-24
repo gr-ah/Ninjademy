@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StarField } from "@/components/landing/StarField";
+import { NavBar } from "@/components/landing/NavBar";
 import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 
@@ -74,71 +75,11 @@ export default function LandingPage() {
       <StarField />
 
       {/* ── NAV ── */}
-      <nav
-        aria-label="Main"
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 100,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "18px 48px",
-          background: "rgba(10, 9, 22, 0.8)",
-          backdropFilter: "blur(16px)",
-          borderBottom: "1px solid rgba(255,255,255,0.07)",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 20, fontWeight: 900, color: "#4ade80" }}>
-          <MochiSvg size={26} />
-          Ninjademy
-        </div>
-
-        <ul style={{ display: "flex", gap: 32, listStyle: "none", margin: 0, padding: 0 }}>
-          {["How it works", "Subjects", "For parents"].map((label) => (
-            <li key={label}>
-              <a href={`#${label.toLowerCase().replace(/ /g, "-")}`} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded" style={{ textDecoration: "none", color: "#b7b2dc", fontSize: 14, fontWeight: 700 }}>
-                {label}
-              </a>
-            </li>
-          ))}
-        </ul>
-
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-          <Link
-            href="/sign-in"
-            style={{
-              textDecoration: "none",
-              color: "#f6f4ff",
-              fontSize: 14,
-              fontWeight: 700,
-              padding: "10px 18px",
-              border: "1px solid rgba(255,255,255,0.12)",
-              borderRadius: 999,
-            }}
-          >
-            Sign in
-          </Link>
-          <Link
-            href="/sign-in"
-            style={{
-              textDecoration: "none",
-              background: "#22c55e",
-              color: "#fff",
-              fontSize: 14,
-              fontWeight: 800,
-              padding: "10px 22px",
-              borderRadius: 999,
-              boxShadow: "0 0 20px rgba(34,197,94,0.4)",
-            }}
-          >
-            Start free
-          </Link>
-        </div>
-      </nav>
+      <NavBar />
 
       {/* ── HERO ── */}
       <section
+        id="hero-section"
         style={{
           position: "relative",
           zIndex: 1,

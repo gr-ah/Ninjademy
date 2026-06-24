@@ -67,7 +67,7 @@ export function EmailSignIn() {
         {status === "loading" ? "Sending…" : "Send link"}
       </button>
       {status === "error" && errorMessage && (
-        <p className="text-xs text-error">{errorMessage}</p>
+        <p role="alert" className="text-xs text-error">{errorMessage}</p>
       )}
     </form>
   );
@@ -75,7 +75,7 @@ export function EmailSignIn() {
 
 function Spinner() {
   return (
-    <svg className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
+    <svg aria-hidden="true" className="animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none">
       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
     </svg>

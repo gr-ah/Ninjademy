@@ -36,8 +36,8 @@ export async function middleware(request: NextRequest) {
   // Extend this list when adding new unauthenticated routes (e.g. webhooks).
   // All other routes require auth — middleware will redirect to /sign-in.
   const PUBLIC_PREFIXES = ["/sign-in", "/auth"];
-  const isPublic = PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-  const isAuthRoute = pathname.startsWith("/sign-in");
+  const isPublic = pathname === "/" || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const isAuthRoute = pathname === "/" || pathname.startsWith("/sign-in");
   // API routes self-authenticate (cookie or Bearer via lib/api-auth) and must
   // return JSON 401s — redirecting them to the HTML sign-in page breaks
   // non-cookie clients like the mobile app.

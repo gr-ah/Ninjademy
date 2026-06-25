@@ -75,6 +75,15 @@ test.describe("Landing page", () => {
     }
   });
 
+  test("for-parents section shows feature list", async ({ page }) => {
+    await expect(page.getByText("Questions that", { exact: true })).toBeVisible();
+    await expect(page.getByText("grow with them.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Adaptive difficulty", { exact: true })).toBeVisible();
+    await expect(page.getByText("XP and belt milestones", { exact: true })).toBeVisible();
+    await expect(page.getByText("Parent visibility", { exact: true })).toBeVisible();
+    await expect(page.getByText("Web and mobile", { exact: true })).toBeVisible();
+  });
+
   test("CTA section has inline auth form", async ({ page }) => {
     await expect(page.getByText("Your child's first belt is waiting.")).toBeVisible();
     await expect(page.getByPlaceholder("you@example.com").last()).toBeVisible();

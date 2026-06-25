@@ -579,9 +579,68 @@ export default function LandingPage() {
         </div>
       </div>
 
-      {/* ── CTA — inline auth form ── */}
+      {/* ── FOR PARENTS ── */}
       <section
         id="for-parents"
+        style={{
+          position: "relative",
+          zIndex: 1,
+          borderTop: "1px solid rgba(255,255,255,0.07)",
+        }}
+      >
+        <div style={{ maxWidth: 700, margin: "0 auto", padding: "96px 40px" }}>
+          <h2
+            style={{
+              fontSize: "clamp(32px, 5vw, 56px)",
+              fontWeight: 900,
+              lineHeight: 1.1,
+              marginBottom: 24,
+            }}
+          >
+            <span style={{ display: "block", color: "#f6f4ff" }}>Questions that</span>
+            <span style={{ display: "block", color: "#4ade80" }}>grow with them.</span>
+          </h2>
+          <p style={{ fontSize: 18, color: "#9ca3af", lineHeight: 1.65, marginBottom: 48, maxWidth: 520 }}>
+            Every session adapts in real time — harder when they&apos;re flying, easier when they need it. Progress is always visible, always meaningful.
+          </p>
+
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 28 }}>
+            {[
+              { title: "Adaptive difficulty",    body: "Questions calibrate automatically to the child's current level." },
+              { title: "XP and belt milestones", body: "10 belt levels per subject. Kids know exactly where they stand." },
+              { title: "Parent visibility",      body: "Accuracy charts, session history, and per-subject level tracking." },
+              { title: "Web and mobile",         body: "Seamless across devices — pick up exactly where you left off." },
+            ].map((item) => (
+              <li key={item.title} style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: "50%",
+                    background: "#14532d",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                    marginTop: 2,
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 8.5l3.5 3.5 6.5-7.5" stroke="#4ade80" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </div>
+                <div>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: "#f6f4ff", marginBottom: 4 }}>{item.title}</div>
+                  <div style={{ fontSize: 15, color: "#9ca3af", lineHeight: 1.5 }}>{item.body}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── CTA — inline auth form ── */}
+      <section
         style={{
           position: "relative",
           zIndex: 1,

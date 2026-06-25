@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,16 +16,14 @@ import {
 export default function SignInScreen() {
   const [oauthError, setOauthError] = useState("");
 
-  // Mochi float animation
   const floatAnim = useRef(new Animated.Value(0)).current;
-  // Live dot pulse animation
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
         Animated.timing(floatAnim, {
-          toValue: -10,
+          toValue: -8,
           duration: 2000,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
@@ -62,19 +61,28 @@ export default function SignInScreen() {
       contentContainerStyle={styles.container}
       keyboardShouldPersistTaps="handled"
     >
+      {/* Logo row */}
+      <View style={styles.logoRow}>
+        <Image
+          source={require("../../assets/icon.png")}
+          style={styles.logoIcon}
+          accessibilityLabel="Mochi the Ninjademy mascot"
+        />
+        <Text style={styles.logoText}>Ninjademy</Text>
+      </View>
+
       {/* Live badge */}
       <View style={styles.liveBadge}>
         <Animated.View style={[styles.liveDot, { opacity: pulseAnim }]} />
         <Text style={styles.liveText}>Kids training right now</Text>
       </View>
 
-      {/* Mascot — floating emoji (swap for SVG if react-native-svg is added) */}
-      <Animated.Text
+      {/* Mascot */}
+      <Animated.Image
+        source={require("../../assets/icon.png")}
         style={[styles.mascot, { transform: [{ translateY: floatAnim }] }]}
-        accessibilityLabel="Ninjademy mascot"
-      >
-        🥷
-      </Animated.Text>
+        accessibilityLabel="Mochi the Ninjademy mascot"
+      />
 
       {/* Headlines */}
       <View style={styles.headlineWrap}>
@@ -89,7 +97,7 @@ export default function SignInScreen() {
 
       {/* Subtitle */}
       <Text style={styles.subtitle}>
-        5 subjects. 8 belt levels. Questions that adapt to your child's pace.
+        5 subjects. 10 belt levels. Questions that adapt to your child&apos;s pace.
       </Text>
 
       {/* Auth form */}
@@ -111,7 +119,7 @@ export default function SignInScreen() {
       </View>
 
       <Text style={styles.fine}>
-        No account? We'll create one when you tap the link.
+        No account? We&apos;ll create one when you tap the link.
       </Text>
     </ScrollView>
   );
@@ -125,9 +133,25 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     alignItems: "center",
-    paddingTop: 64,
+    paddingTop: 56,
     paddingBottom: 48,
     gap: 20,
+  },
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  logoIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+  },
+  logoText: {
+    fontSize: 20,
+    fontWeight: "900",
+    color: color.brand,
+    letterSpacing: -0.3,
   },
   liveBadge: {
     flexDirection: "row",
@@ -152,9 +176,9 @@ const styles = StyleSheet.create({
     color: color.brand,
   },
   mascot: {
-    fontSize: 72,
-    textAlign: "center",
-    lineHeight: 88,
+    width: 90,
+    height: 90,
+    borderRadius: 20,
   },
   headlineWrap: {
     alignItems: "center",
@@ -162,14 +186,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   h1White: {
-    fontSize: 30,
+    fontSize: 32,
     fontWeight: "900",
     color: color.kidText,
     textAlign: "center",
     letterSpacing: -0.5,
   },
   h1Green: {
-    fontSize: 30,
+    fontSize: 32,
     fontWeight: "900",
     color: color.brand,
     textAlign: "center",
@@ -179,10 +203,10 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 15,
     color: color.kidTextSecondary,
     textAlign: "center",
-    lineHeight: 21,
+    lineHeight: 22,
     paddingHorizontal: 32,
   },
   formWrap: {

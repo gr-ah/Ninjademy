@@ -1,37 +1,41 @@
-# Kids Online Learning
+# Ninjademy
 
-An adaptive learning game platform for kids. Educational content is served based on each player's current knowledge level, with independent level tracking per subject.
+Adaptive learning game platform for kids. Five subjects, ten belt levels, and a question bank of 10,000+ curriculum-aligned questions that adjust to each child's pace in real time.
 
 ## Stack
 
 | Layer | Tech |
 |---|---|
 | Monorepo | Turborepo + npm workspaces |
-| Web | Next.js 15, TypeScript, Tailwind CSS, shadcn/ui |
+| Web | Next.js 15, TypeScript, Supabase SSR |
 | Mobile | Expo SDK 52, Expo Router |
-| Auth | Supabase Auth (Google + Apple OAuth) |
-| Database | Supabase (Postgres) |
-| State | Zustand |
+| Auth | Supabase Auth (email magic link, Google, Apple OAuth) |
+| Database | Supabase (Postgres + RLS) |
+| State | Zustand (ephemeral game session only) |
 | Shared types | `packages/types` |
+| Analytics | Vercel Analytics + Speed Insights |
 
 ## Structure
 
 ```
 apps/
-  web/        Next.js app (port 3000)
-  mobile/     Expo app (port 8081)
+  web/          Next.js app (port 3000)
+  mobile/       Expo app
 packages/
-  types/      Shared TypeScript types
+  types/        Shared TypeScript types (User, Subject, Question, GameSession…)
 supabase/
-  migrations/ SQL migrations
+  migrations/   SQL migrations (schema, RLS, adaptive engine, parent dashboard)
+scripts/
+  generate-questions-ai.mjs   AI batch question generator (Anthropic Batches API)
+  generate-questions.mjs      Legacy template-based generator
 ```
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+ (via [Volta](https://volta.sh): `volta install node`)
-- A [Supabase](https://supabase.com) project
+- Node.js 22+
+- A [Supabase](https://supabase.com) project (free tier works)
 
 ### Setup
 
@@ -39,93 +43,126 @@ supabase/
 # Install dependencies
 npm install
 
-# Configure environment
+# Configure environment (web)
 cp apps/web/.env.local.example apps/web/.env.local
-# Fill in NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+# Set NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY
 
-# Run the database migration
-# Paste supabase/migrations/001_initial_schema.sql into Supabase SQL Editor and run
+# Run migrations in Supabase SQL Editor (in order)
+# supabase/migrations/001_initial_schema.sql  ← start here
+# ... through 016_questions_10k.sql
 
 # Start dev servers
-npm run dev          # both apps
+npm run dev          # web + mobile
 npm run dev:web      # web only  → http://localhost:3000
-npm run dev:mobile   # mobile only → http://localhost:8081
+npm run dev:mobile   # mobile only
 ```
 
-### Supabase OAuth setup
+### OAuth setup (Supabase → Authentication → Providers)
 
-In your Supabase project → **Authentication → Providers**:
-- Enable **Google** — add Client ID + Secret from [Google Cloud Console](https://console.cloud.google.com)
-- Enable **Apple** — add credentials from [Apple Developer](https://developer.apple.com)
+- **Google** — Client ID + Secret from [Google Cloud Console](https://console.cloud.google.com)
+- **Apple** — credentials from [Apple Developer](https://developer.apple.com)
 
-Add this as an authorized redirect URI in your Google OAuth app:
+Add the Supabase callback URL as an authorized redirect URI in each provider:
 ```
 https://<your-project-ref>.supabase.co/auth/v1/callback
 ```
 
 ## Core Concepts
 
-- Players start at Level 1 per subject and progress through correct answers
-- Subjects: `math`, `reading`, `science`, `writing`, `coding`
-- Wrong answers trigger review; correct answers award XP and level up
-- All content is served adaptively based on current level
+### Subjects
 
-## Coding Subject
+Five subjects, each with independent level tracking per user:
 
-The `coding` subject teaches programming fundamentals progressively:
-
-| Level | Focus |
+| Subject | Focus |
 |---|---|
-| 1–3 | Sequencing, patterns, and basic logic (drag-and-drop style) |
-| 4–6 | Variables, loops, and conditionals (block-based) |
-| 7–9 | Functions, scope, and simple algorithms (hybrid block/text) |
-| 10+ | Text-based code: Python or JavaScript fundamentals |
+| Math | Number sense through early algebra (K–G7) |
+| Reading | Comprehension, vocabulary, fluency (K–G7) |
+| Science | Life, earth, and physical science (K–G7) |
+| Writing | Grammar, mechanics, composition (K–G7) |
+| Coding | Algorithmic thinking through OOP (K–G7) |
 
-Coding levels are tracked independently per user, same as other subjects. XP and level progression follow the same rules: correct answers advance level, incorrect answers queue review.
+### Belt System
+
+Ten belts × ten levels each = **100 total levels per subject**. Each belt maps to a difficulty tier.
+
+| Levels | Belt |
+|---|---|
+| 1–10 | White Belt |
+| 11–20 | Yellow Belt |
+| 21–30 | Orange Belt |
+| 31–40 | Green Belt |
+| 41–50 | Purple Belt |
+| 51–60 | Blue Belt |
+| 61–70 | Brown Belt |
+| 71–80 | Red Belt |
+| 81–90 | Black Stripe Belt |
+| 91–100 | Black Belt 1st Dan |
+
+### Adaptive Engine
+
+`selectAdaptiveQuestions` in `apps/web/lib/questions.ts` pulls a 20/60/20 band:
+
+- 20% from tier − 1 (solidify prior mastery)
+- 60% from current tier (reinforcement)
+- 20% from tier + 1 (preview)
+
+The question bank has **10,226 questions** across all five subjects and ten tiers, generated via the Anthropic Batches API (`scripts/generate-questions-ai.mjs`).
+
+## Commands
+
+```bash
+# Development
+npm run dev           # web + mobile
+npm run dev:web       # web only
+npm run dev:mobile    # mobile only
+
+# Quality
+npm run lint
+npm run typecheck
+npm run test          # Vitest unit tests (all workspaces)
+
+# E2E — web (requires dev server running on port 3000)
+cd apps/web && npx playwright test
+
+# E2E — mobile (see docs/MOBILE_E2E.md)
+cd apps/mobile && npm run test:e2e
+
+# Build
+npm run build
+```
 
 ## Testing
 
 ### Unit tests (Vitest)
 
 ```bash
-npm run test          # run once
-npm run test:watch    # watch mode
+npm run test                                              # all workspaces
+cd apps/web && npx vitest run __tests__/lib/questions.test.ts   # single file
+cd apps/web && npm run test:watch
 ```
 
-Covers: `OAuthButtons` component, Supabase browser client, shared types.
-
-### E2E tests (Playwright)
+### Web E2E (Playwright)
 
 ```bash
-# Install browsers once
-npx playwright install chromium
-
-# Run E2E (starts dev server automatically)
-npm run test:e2e
+cd apps/web && npx playwright test
 ```
 
-Covers: unauthenticated redirects, sign-in page content, auth callback error handling, dashboard route protection.
+Covers: landing page sections and CTAs, unauthenticated redirects, authenticated dashboard access, game session flow.
 
-#### Authenticated E2E tests
+### Mobile E2E (Maestro)
 
-Two dashboard tests are skipped by default. To enable them, add a test user to `.env.local`:
+See `docs/MOBILE_E2E.md` for full setup. Requires a running dev server and Android emulator or physical device.
 
+```bash
+cd apps/mobile && npm run test:e2e        # full suite
+cd apps/mobile && npm run test:e2e:auth   # authenticated flows only
 ```
-TEST_USER_EMAIL=your-test-user@example.com
-TEST_USER_PASSWORD=your-test-password
-```
 
-The test user must exist in your Supabase project (Authentication → Users).
+## Environment Variables
 
-## Scripts
-
-| Command | Description |
-|---|---|
-| `npm run dev` | Start all apps |
-| `npm run dev:web` | Start web app only |
-| `npm run dev:mobile` | Start mobile app only |
-| `npm run build` | Build all apps |
-| `npm run typecheck` | TypeScript check across all packages |
-| `npm run lint` | Lint all packages |
-| `npm run test` | Run Vitest unit tests |
-| `npm run test:e2e` | Run Playwright E2E tests |
+| Variable | Where | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `apps/web/.env.local` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `apps/web/.env.local` | Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | `apps/web/.env.local` | Server-side admin access |
+| `RESEND_API_KEY` | Supabase Edge Function secrets | Weekly parent report emails |

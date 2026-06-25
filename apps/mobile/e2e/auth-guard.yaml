@@ -3,5 +3,5 @@ appId: com.ninjademy.app
 - launchApp:
     clearState: true
 - assertVisible: "Ninjademy"
-- assertVisible: "Sign in to continue learning"
+- assertVisible: "Learn like a ninja."
 - assertNotVisible: "Your Subjects"

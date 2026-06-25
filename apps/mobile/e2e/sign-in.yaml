@@ -3,7 +3,7 @@ appId: com.ninjademy.app
 - launchApp:
     clearState: true
 - assertVisible: "Ninjademy"
-- assertVisible: "Sign in to continue learning"
+- assertVisible: "Learn like a ninja."
 # Magic link input and button
 - assertVisible: "Email address"
 - assertVisible: "Send magic link"

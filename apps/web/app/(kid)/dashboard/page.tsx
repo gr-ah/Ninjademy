@@ -9,6 +9,7 @@ import { getOpenSessions } from "@/lib/queries/sessions";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
 import { SubjectTile } from "@/components/kid/subject-tile";
 import { StatChip } from "@/components/kid/stat-chip";
+import { signOut } from "@/app/(kid)/actions";
 
 export default async function KidDashboardPage() {
   const profile = await getProfile();
@@ -146,6 +147,25 @@ export default async function KidDashboardPage() {
             />
           );
         })}
+      </div>
+
+      {/* Sign out */}
+      <div style={{ textAlign: "center", marginTop: 32 }}>
+        <form action={signOut}>
+          <button
+            type="submit"
+            style={{
+              fontSize: 12,
+              color: "var(--color-kid-text-tertiary)",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              padding: "4px 8px",
+            }}
+          >
+            Sign out
+          </button>
+        </form>
       </div>
     </div>
   );

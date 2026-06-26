@@ -27,12 +27,13 @@ export default async function KidDashboardPage() {
   let effectiveProfile = profile;
   if (delegateChildId && profile.role === "parent") {
     const admin = createAdminClient();
+    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; created_at: string };
     const { data: childRow } = await admin
       .from("users")
       .select("id, name, role, paused, email, parent_id, created_at")
       .eq("id", delegateChildId)
       .eq("parent_id", profile.id)
-      .single();
+      .single() as { data: UserRow | null };
     if (!childRow) redirect("/parent/dashboard");
     effectiveProfile = {
       ...childRow,

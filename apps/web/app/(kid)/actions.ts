@@ -50,7 +50,7 @@ export async function exitChildView(
     .from("users")
     .select("passcode_hash")
     .eq("id", parentId)
-    .single();
+    .single() as { data: { passcode_hash: string | null } | null };
 
   if (!parent) return { ok: false, error: "Parent not found" };
 

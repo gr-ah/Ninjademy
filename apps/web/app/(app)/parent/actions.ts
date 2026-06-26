@@ -222,7 +222,7 @@ export async function checkParentPasscode(
     .from("users")
     .select("passcode_hash")
     .eq("id", profile.id)
-    .single();
+    .single() as { data: { passcode_hash: string | null } | null; error: unknown };
   if (error || !data) return { ok: false, error: "Could not verify passcode" };
   if (!data.passcode_hash) return { ok: true, error: null }; // no passcode set = open
   const ok = verifyPasscode(pin, data.passcode_hash);

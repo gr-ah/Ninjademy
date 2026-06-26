@@ -29,8 +29,7 @@ export function PasscodeGate({
 
   useEffect(() => {
     refs[0]?.current?.focus();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, []); // intentional: refs array is stable
 
   const submit = useCallback(async (pin: string) => {
     setLoading(true);
@@ -44,7 +43,6 @@ export function PasscodeGate({
       setDigits(["", "", "", ""]);
       setTimeout(() => refs[0]?.current?.focus(), 50);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onVerify, onSuccess]);
 
   function handleChange(i: number, val: string) {
@@ -58,7 +56,7 @@ export function PasscodeGate({
     }
     if (val && i === 3) {
       const pin = next.join("");
-      if (pin.length === 4) submit(pin);
+      if (pin.length === 4) void submit(pin);
     }
   }
 

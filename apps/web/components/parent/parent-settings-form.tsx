@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition, useState } from "react";
-import { updateParentName, updateParentEmail, updateParentPassword } from "@/app/(app)/parent/actions";
+import { updateParentName, updateParentEmail } from "@/app/(app)/parent/actions";
 
 interface Props {
   currentName: string;
@@ -13,13 +13,10 @@ export function ParentSettingsForm({ currentName, currentEmail }: Props) {
 
   const [name, setName] = useState(currentName);
   const [email, setEmail] = useState(currentEmail);
-  const [password, setPassword] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
   const [emailError, setEmailError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [nameSuccess, setNameSuccess] = useState(false);
   const [emailSuccess, setEmailSuccess] = useState(false);
-  const [passwordSuccess, setPasswordSuccess] = useState(false);
 
   function handleName(e: React.FormEvent) {
     e.preventDefault();
@@ -40,20 +37,6 @@ export function ParentSettingsForm({ currentName, currentEmail }: Props) {
       const { error } = await updateParentEmail(email.trim());
       if (error) setEmailError(error);
       else setEmailSuccess(true);
-    });
-  }
-
-  function handlePassword(e: React.FormEvent) {
-    e.preventDefault();
-    setPasswordError(null);
-    setPasswordSuccess(false);
-    startTransition(async () => {
-      const { error } = await updateParentPassword(password);
-      if (error) setPasswordError(error);
-      else {
-        setPasswordSuccess(true);
-        setPassword("");
-      }
     });
   }
 
@@ -106,28 +89,6 @@ export function ParentSettingsForm({ currentName, currentEmail }: Props) {
         </button>
       </form>
 
-      {/* Password */}
-      <form onSubmit={handlePassword} className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-300">New password</h2>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={8}
-          placeholder="New password"
-          className={inputClass}
-        />
-        {passwordError && <p className="text-xs text-red-400">{passwordError}</p>}
-        {passwordSuccess && <p className="text-xs text-brand-400">Password updated.</p>}
-        <button
-          type="submit"
-          disabled={isPending || password.length < 8}
-          className={secondaryBtn}
-        >
-          Update password
-        </button>
-      </form>
     </div>
   );
 }

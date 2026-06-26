@@ -177,13 +177,3 @@ export async function updateParentEmail(
   return { error: null };
 }
 
-export async function updateParentPassword(
-  password: string
-): Promise<{ error: string | null }> {
-  const profile = await getProfile();
-  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
-  const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: error.message };
-  return { error: null };
-}

@@ -42,7 +42,10 @@ export default async function ParentDashboardPage({
 
   if (!children.length) {
     return (
-      <div className="flex flex-col gap-3">
+      <div
+        className="flex flex-col gap-3 rounded-xl p-8 max-w-sm"
+        style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+      >
         <h1 className="text-lg font-semibold">No children yet</h1>
         <p className="text-sm text-neutral-400">Add a child account to start monitoring their progress.</p>
         <Link
@@ -96,9 +99,20 @@ export default async function ParentDashboardPage({
     accuracy: Number(r.accuracy),
   }));
 
+  const card = {
+    background: "rgba(255,255,255,0.04)",
+    border: "1px solid rgba(255,255,255,0.08)",
+    borderRadius: 16,
+    padding: 20,
+  } as const;
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      {/* Child selector + actions */}
+      <div
+        className="flex items-center justify-between rounded-xl px-4 py-3"
+        style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+      >
         <React.Suspense fallback={<div className="h-8" />}>
           <ChildSelector children={children} selectedChildId={childId} />
         </React.Suspense>
@@ -111,7 +125,7 @@ export default async function ParentDashboardPage({
           </Link>
           <Link
             href="/parent/children/new"
-            className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="text-xs text-brand-400 hover:text-brand-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             + Add child
           </Link>
@@ -121,14 +135,14 @@ export default async function ParentDashboardPage({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Left column */}
         <div className="flex flex-col gap-4">
-          <section>
-            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-2">
+          <section style={card}>
+            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">
               {selectedChild.name}&apos;s Progress
             </h2>
             <SubjectLevelGrid levels={levelRows ?? []} />
           </section>
 
-          <section>
+          <section style={card}>
             <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">Controls</h2>
             <PrivacyControls childId={childId} paused={selectedChild.paused} />
           </section>
@@ -136,15 +150,15 @@ export default async function ParentDashboardPage({
 
         {/* Right column */}
         <div className="flex flex-col gap-4">
-          <section>
-            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-2">
+          <section style={card}>
+            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">
               Weekly Accuracy
             </h2>
             <AccuracyChart data={chartData} />
           </section>
 
-          <section>
-            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-2">
+          <section style={card}>
+            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">
               Session History (last 30 days)
             </h2>
             <SessionHistoryTable

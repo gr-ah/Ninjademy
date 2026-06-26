@@ -92,6 +92,40 @@ export async function getUnansweredSessionQuestions(
   );
 }
 
+export async function getLastCompletedSession(
+  supabase: DBClient,
+  userId: string,
+  subject: Subject
+): Promise<{ id: string } | null> {
+  const { data } = await supabase
+    .from("game_sessions")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("subject", subject)
+    .not("ended_at", "is", null)
+    .order("ended_at", { ascending: false })
+    .limit(1)
+    .single();
+  return data as { id: string } | null;
+}
+
+export type WrongQuestion = { prompt: string; options: string[] | null; answer: string; level: number };
+
+export async function getWrongQuestionsFromSession(
+  supabase: DBClient,
+  sessionId: string
+): Promise<WrongQuestion[]> {
+  const { data } = await supabase
+    .from("session_questions")
+    .select("questions!inner(prompt, options, answer, level)")
+    .eq("session_id", sessionId)
+    .eq("correct", false)
+    .limit(5);
+  return (data ?? []).map(
+    (r) => (r as unknown as { questions: WrongQuestion }).questions
+  );
+}
+
 export async function insertSessionQuestions(
   supabase: DBClient,
   sessionId: string,

@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DBClient = SupabaseClient<any, any>;
 
-type QuestionRow = { answer: string; explanation: string | null; level: number };
+type QuestionRow = { prompt: string; answer: string; explanation: string | null; level: number };
 type AnswerRecord = { answered_at: string | null; correct: boolean | null };
 
 export async function getQuestion(
@@ -13,7 +13,7 @@ export async function getQuestion(
 ): Promise<QuestionRow | null> {
   const { data } = await supabase
     .from("questions")
-    .select("answer, explanation, level")
+    .select("prompt, answer, explanation, level")
     .eq("id", questionId)
     .single();
   return data as QuestionRow | null;
@@ -70,4 +70,18 @@ export async function countCorrectInSession(
     .eq("session_id", sessionId)
     .eq("correct", true);
   return count ?? 0;
+}
+
+type FullQuestionRow = { prompt: string; options: string[] | null; answer: string; explanation: string | null; level: number };
+
+export async function getFullQuestion(
+  supabase: DBClient,
+  questionId: string
+): Promise<FullQuestionRow | null> {
+  const { data } = await supabase
+    .from("questions")
+    .select("prompt, options, answer, explanation, level")
+    .eq("id", questionId)
+    .single();
+  return data as FullQuestionRow | null;
 }

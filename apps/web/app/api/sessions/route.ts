@@ -4,14 +4,18 @@ import { authRequest } from "@/lib/api-auth";
 import { selectAdaptiveQuestions, type ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
-import { getBeltDifficulty, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { getBeltDifficulty, QUESTIONS_PER_LEVEL, PASS_THRESHOLD } from "@/lib/belts";
 import {
   getOpenSession,
   getUnansweredSessionQuestions,
   closeSession,
   createSession,
   insertSessionQuestions,
+  getLastCompletedSession,
+  getWrongQuestionsFromSession,
 } from "@/lib/queries/sessions";
+import { countCorrectInSession } from "@/lib/queries/answers";
+import { generateRemedialQuestions } from "@/lib/ai-questions";
 
 interface SessionResponse {
   sessionId: string;
@@ -78,7 +82,31 @@ export async function POST(req: Request) {
   if (!openSession?.id || !sessionId!) {
     // Pass belt difficulty (1–11) so question selection stays within the right pool
     const beltDifficulty = getBeltDifficulty(currentLevel);
-    questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, 20);
+
+    // Generate remedial questions when the previous session was failed
+    let remedialQuestions: ClientQuestion[] = [];
+    try {
+      const lastSession = await getLastCompletedSession(supabase, userId, subject as Subject);
+      if (lastSession) {
+        const [correctCount, wrongQuestions] = await Promise.all([
+          countCorrectInSession(supabase, lastSession.id),
+          getWrongQuestionsFromSession(supabase, lastSession.id),
+        ]);
+        if (wrongQuestions.length >= 2 && correctCount / QUESTIONS_PER_LEVEL < PASS_THRESHOLD) {
+          remedialQuestions = await generateRemedialQuestions(
+            subject as Subject,
+            beltDifficulty,
+            wrongQuestions
+          );
+        }
+      }
+    } catch (err) {
+      console.error("Adaptive generation failed, continuing without remedial questions:", err);
+    }
+
+    const adaptiveCount = QUESTIONS_PER_LEVEL - remedialQuestions.length;
+    questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, adaptiveCount);
+    questions = [...questions, ...remedialQuestions];
 
     if (!questions.length) {
       return NextResponse.json<ApiResponse<null>>(

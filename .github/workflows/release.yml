@@ -15,38 +15,38 @@ jobs:
     permissions:
       actions: read
     steps:
-      - name: Wait for this commit's Deploy → Dev run to finish
+      - name: Verify latest Deploy → Dev on dev branch succeeded
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.sha }}
         run: |
-          # The tag is usually pushed seconds after the merge, so the Deploy → Dev
-          # run for this commit is still in progress. Find that run (matched by
-          # commit SHA, not just "latest") and watch it to completion rather than
-          # reading a point-in-time conclusion that would be empty mid-run.
-          echo "Looking for Deploy → Dev run for commit $HEAD_SHA"
-          RUN_ID=""
+          # dev branch is the integration branch; releases are tagged on main after
+          # merging dev. We gate on the latest successful deploy-dev run on dev
+          # rather than SHA-matching (which would never find a run on the tagged
+          # main commit since deploys now fire on dev pushes).
+          echo "Checking latest Deploy → Dev run on the dev branch…"
+          CONCLUSION=""
           for i in $(seq 1 30); do
-            RUN_ID=$(gh run list \
+            CONCLUSION=$(gh run list \
               --repo "${{ github.repository }}" \
               --workflow=deploy-dev.yml \
-              --branch=main \
-              --limit=20 \
-              --json databaseId,headSha \
-              --jq "[.[] | select(.headSha==\"$HEAD_SHA\")][0].databaseId")
-            if [ -n "$RUN_ID" ] && [ "$RUN_ID" != "null" ]; then
-              break
+              --branch=dev \
+              --status=completed \
+              --limit=1 \
+              --json conclusion \
+              --jq '.[0].conclusion')
+            if [ "$CONCLUSION" = "success" ]; then
+              echo "Latest dev deploy succeeded."
+              exit 0
             fi
-            echo "No Deploy → Dev run yet for this commit; retrying in 10s ($i/30)"
+            if [ "$CONCLUSION" = "failure" ] || [ "$CONCLUSION" = "cancelled" ]; then
+              echo "Latest dev deploy concluded: $CONCLUSION — blocking release."
+              exit 1
+            fi
+            echo "No completed dev deploy found yet; retrying in 10s ($i/30)…"
             sleep 10
           done
-          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-            echo "Timed out waiting for a Deploy → Dev run on commit $HEAD_SHA"
-            exit 1
-          fi
-          echo "Watching Deploy → Dev run $RUN_ID until it completes…"
-          # --exit-status makes this step fail if the dev deploy failed.
-          gh run watch "$RUN_ID" --repo "${{ github.repository }}" --exit-status --interval 15
+          echo "Timed out waiting for a completed Deploy → Dev run on the dev branch."
+          exit 1
 
   # ── 1. Quality gate ────────────────────────────────────────────────────────
   quality-gate:

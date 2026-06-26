@@ -2,7 +2,7 @@ name: Deploy → Dev
 
 on:
   push:
-    branches: [main]
+    branches: [dev]
 
 env:
   TURBO_TELEMETRY_DISABLED: 1

@@ -6,6 +6,8 @@ import { getSession } from "@/lib/queries/sessions";
 import { getQuestion, getAnswerRecord, recordAnswer, countAnsweredInSession, countCorrectInSession } from "@/lib/queries/answers";
 import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
 import { QUESTIONS_PER_LEVEL, PASS_THRESHOLD } from "@/lib/belts";
+import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 const XP_PER_CORRECT = 10;
 const XP_LEVELUP_BONUS = 25;
@@ -143,10 +145,39 @@ export async function POST(
     after(() => sendLevelUpPush(userId, session.subject as Subject, newLevel));
   }
 
+  // Generate and cache explanation when DB has none
+  let explanation = question.explanation ?? null;
+  if (!explanation) {
+    try {
+      const wrongContext = !correct
+        ? `The student answered: "${answer}"\n\nExplain why their answer is wrong and why "${question.answer}" is correct.`
+        : `Explain why "${question.answer}" is the correct answer.`;
+      const msg = await getAnthropicClient().messages.create({
+        model: AI_MODEL,
+        max_tokens: 200,
+        messages: [
+          {
+            role: "user",
+            content: `You help young students (grades K–7). Answer in 1–3 short, friendly sentences.\n\nQuestion: ${question.prompt}\nCorrect answer: ${question.answer}\n\n${wrongContext}`,
+          },
+        ],
+      });
+      const generated = msg.content[0]?.type === "text" ? msg.content[0].text.trim() : null;
+      if (generated) {
+        explanation = generated;
+        after(async () => {
+          await createAdminClient().from("questions").update({ explanation: generated }).eq("id", questionId);
+        });
+      }
+    } catch (err) {
+      console.error("AI explanation failed:", err);
+    }
+  }
+
   return NextResponse.json<ApiResponse<AnswerResult>>({
     data: {
       correct,
-      explanation: question.explanation ?? null,
+      explanation,
       xpEarned,
       newXp,
       newLevel,

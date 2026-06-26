@@ -87,6 +87,16 @@ export async function submitAnswer(
   });
 }
 
+export async function getHint(sessionId: string, questionId: string): Promise<string> {
+  const authorization = await getAuthHeader();
+  const result = await apiFetch<{ hint: string }>(`/api/sessions/${sessionId}/hint`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", authorization },
+    body: JSON.stringify({ questionId }),
+  });
+  return result.hint;
+}
+
 export async function endSession(sessionId: string): Promise<void> {
   // Best-effort: the server's idle cron closes abandoned sessions.
   try {

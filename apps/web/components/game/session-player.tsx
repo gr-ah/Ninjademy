@@ -61,6 +61,8 @@ export function SessionPlayer({
   const [, setFirstAttemptsAnswered] = useState(initialFirstAttemptsAnswered);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const [showBeltUp, setShowBeltUp] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
+  const [loadingHint, setLoadingHint] = useState(false);
 
   const question = queue[currentIndex];
   if (!question) return null;
@@ -106,6 +108,24 @@ export function SessionPlayer({
     }
   };
 
+  const handleGetHint = async () => {
+    if (loadingHint || hint) return;
+    setLoadingHint(true);
+    try {
+      const res = await fetch(`/api/sessions/${sessionId}/hint`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ questionId: question.id }),
+      });
+      const json = await res.json() as ApiResponse<{ hint: string }>;
+      if (json.data?.hint) setHint(json.data.hint);
+    } catch {
+      // non-critical — silently skip
+    } finally {
+      setLoadingHint(false);
+    }
+  };
+
   const handleNext = async () => {
     if (currentIndex + 1 >= queue.length) {
       setFinishing(true);
@@ -120,6 +140,8 @@ export function SessionPlayer({
       setSelectedAnswer(null);
       setLastResult(null);
       setSubmittedQuestion(null);
+      setHint(null);
+      setLoadingHint(false);
       setPhase("question");
     }
   };
@@ -207,6 +229,42 @@ export function SessionPlayer({
         disabled={phase === "feedback" || submitting}
         correctAnswer={correctAnswer}
       />
+
+      {/* Hint */}
+      {phase === "question" && (
+        <div style={{ textAlign: "center" }}>
+          {hint ? (
+            <div
+              style={{
+                background: "rgba(99,102,241,.08)",
+                border: "1px solid rgba(99,102,241,.2)",
+                borderRadius: "var(--kid-radius-tile)",
+                padding: "10px 14px",
+              }}
+            >
+              <p style={{ fontSize: 13, color: "var(--color-brand-400)", margin: 0 }}>{hint}</p>
+            </div>
+          ) : (
+            <button
+              onClick={handleGetHint}
+              disabled={loadingHint}
+              style={{
+                background: "transparent",
+                border: "none",
+                color: loadingHint ? "var(--color-kid-text-tertiary)" : "var(--color-brand-400)",
+                fontSize: 13,
+                fontWeight: 600,
+                fontFamily: "var(--font-kid)",
+                cursor: loadingHint ? "default" : "pointer",
+                padding: "4px 0",
+                opacity: loadingHint ? 0.5 : 1,
+              }}
+            >
+              {loadingHint ? "Getting hint…" : "Get a Hint"}
+            </button>
+          )}
+        </div>
+      )}
 
       {submitError && (
         <p role="alert" style={{ fontSize: 13, color: "var(--color-error)", textAlign: "center" }}>

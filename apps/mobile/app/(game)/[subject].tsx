@@ -9,6 +9,7 @@ import {
   createSession,
   submitAnswer,
   endSession,
+  getHint,
   NetworkError,
   type AnswerResult,
 } from "@/lib/game-api";
@@ -54,6 +55,8 @@ export default function GameScreen() {
   const [currentLevel, setCurrentLevel] = useState(1);
   const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(0);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
+  const [loadingHint, setLoadingHint] = useState(false);
   const sessionIdRef = useRef<string>("");
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
@@ -152,6 +155,19 @@ export default function GameScreen() {
     }
   };
 
+  const handleGetHint = async () => {
+    if (loadingHint || hint || !question) return;
+    setLoadingHint(true);
+    try {
+      const h = await getHint(sessionIdRef.current, question.id);
+      setHint(h);
+    } catch {
+      // non-critical — silently skip
+    } finally {
+      setLoadingHint(false);
+    }
+  };
+
   const handleNext = async () => {
     if (currentIndex + 1 >= queue.length) {
       await endSession(sessionIdRef.current);
@@ -162,6 +178,8 @@ export default function GameScreen() {
       setSelectedAnswer(null);
       setLastResult(null);
       setSubmittedQuestion(null);
+      setHint(null);
+      setLoadingHint(false);
       setPhase("question");
     }
   };
@@ -283,6 +301,20 @@ export default function GameScreen() {
     )
   ) : null;
 
+  const hintSection = phase === "question" ? (
+    hint ? (
+      <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
+        <Text style={[styles.bannerExplanation, { color: color.brand }]}>{hint}</Text>
+      </View>
+    ) : (
+      <Pressable onPress={handleGetHint} disabled={loadingHint} style={styles.hintBtn}>
+        <Text style={[styles.hintBtnText, { color: loadingHint ? color.textFaint : color.brand, opacity: loadingHint ? 0.5 : 1 }]}>
+          {loadingHint ? "Getting hint…" : "Get a Hint"}
+        </Text>
+      </Pressable>
+    )
+  ) : null;
+
   const actionButtons = (
     <View style={styles.actionRow}>
       {phase === "question" && (
@@ -332,7 +364,7 @@ export default function GameScreen() {
           {submitError && <Text style={styles.errorText}>{submitError}</Text>}
           {actionButtons}
         </ScrollView>
-        {/* Right: answer choices + feedback */}
+        {/* Right: answer choices + hint + feedback */}
         <ScrollView style={styles.landscapeRight} contentContainerStyle={styles.landscapeRightContent} keyboardShouldPersistTaps="handled">
           <QuestionCard
             question={displayQuestion}
@@ -341,6 +373,7 @@ export default function GameScreen() {
             disabled={phase === "feedback" || submitting}
             accentColor={config.color}
           />
+          {hintSection}
           {feedbackBanner}
         </ScrollView>
       </View>
@@ -377,6 +410,9 @@ export default function GameScreen() {
 
       {/* Submit error */}
       {submitError && <Text style={styles.errorText}>{submitError}</Text>}
+
+      {/* Hint */}
+      {hintSection}
 
       {/* Feedback banner */}
       {feedbackBanner}
@@ -449,4 +485,6 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 13, color: color.textMuted },
   statValue: { fontSize: 13, fontWeight: "500", color: color.text },
   errorText: { fontSize: 13, color: color.error, textAlign: "center" },
+  hintBtn: { alignSelf: "center", paddingVertical: 4, paddingHorizontal: 8 },
+  hintBtnText: { fontSize: 13, fontWeight: "600" },
 });

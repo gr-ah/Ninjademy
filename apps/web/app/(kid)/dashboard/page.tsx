@@ -1,6 +1,8 @@
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
+import { createAdminClient } from "@/lib/supabase-admin";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
 import { SUBJECTS, XP_PER_LEVEL } from "@/lib/subject-config";
@@ -9,13 +11,40 @@ import { getOpenSessions } from "@/lib/queries/sessions";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
 import { SubjectTile } from "@/components/kid/subject-tile";
 import { StatChip } from "@/components/kid/stat-chip";
+import { ParentModeButton } from "@/components/kid/parent-mode-button";
 import { signOut } from "@/app/(kid)/actions";
+import { DELEGATE_COOKIE } from "@/lib/delegate";
 
 export default async function KidDashboardPage() {
   const profile = await getProfile();
   if (!profile) redirect("/sign-in");
-  if (profile.role === "parent") redirect("/parent/dashboard");
-  if (profile.paused) {
+
+  const jar = await cookies();
+  const delegateChildId = jar.get(DELEGATE_COOKIE)?.value ?? null;
+
+  // Delegate mode: parent is logged in but viewing a child's experience.
+  // Verify the child actually belongs to this parent before proceeding.
+  let effectiveProfile = profile;
+  if (delegateChildId && profile.role === "parent") {
+    const admin = createAdminClient();
+    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; created_at: string };
+    const { data: childRow } = await admin
+      .from("users")
+      .select("id, name, role, paused, email, parent_id, created_at")
+      .eq("id", delegateChildId)
+      .eq("parent_id", profile.id)
+      .single() as { data: UserRow | null };
+    if (!childRow) redirect("/parent/dashboard");
+    effectiveProfile = {
+      ...childRow,
+      paused: childRow.paused ?? false,
+      parent_id: childRow.parent_id ?? null,
+    };
+  } else if (profile.role === "parent") {
+    redirect("/parent/dashboard");
+  }
+
+  if (effectiveProfile.paused) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 p-6">
         <p style={{ fontFamily: "var(--font-kid)", fontSize: 18, fontWeight: 700, color: "var(--color-kid-text-secondary)" }}>
@@ -27,8 +56,8 @@ export default async function KidDashboardPage() {
 
   const supabase = await createClient();
   const [levels, openSessions] = await Promise.all([
-    getAllSubjectLevels(supabase, profile.id),
-    getOpenSessions(supabase, profile.id),
+    getAllSubjectLevels(supabase, effectiveProfile.id),
+    getOpenSessions(supabase, effectiveProfile.id),
   ]);
 
   const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
@@ -49,9 +78,8 @@ export default async function KidDashboardPage() {
   }
 
   const resumable = resumableSessions[0];
-  const firstName = profile.name?.split(" ")[0] ?? "ninja";
+  const firstName = effectiveProfile.name?.split(" ")[0] ?? "ninja";
 
-  // Overall belt: use the math level as the primary indicator
   const mathLevel = levelMap["math"]?.level ?? 1;
   const primaryBelt = getBeltForLevel(mathLevel);
 
@@ -149,23 +177,27 @@ export default async function KidDashboardPage() {
         })}
       </div>
 
-      {/* Sign out */}
-      <div style={{ textAlign: "center", marginTop: 32 }}>
-        <form action={signOut}>
-          <button
-            type="submit"
-            style={{
-              fontSize: 12,
-              color: "var(--color-kid-text-tertiary)",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              padding: "4px 8px",
-            }}
-          >
-            Sign out
-          </button>
-        </form>
+      {/* Bottom actions */}
+      <div style={{ textAlign: "center", marginTop: 32, display: "flex", justifyContent: "center", gap: 16 }}>
+        {delegateChildId ? (
+          <ParentModeButton />
+        ) : (
+          <form action={signOut}>
+            <button
+              type="submit"
+              style={{
+                fontSize: 12,
+                color: "var(--color-kid-text-tertiary)",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: "4px 8px",
+              }}
+            >
+              Sign out
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

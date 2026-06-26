@@ -4,9 +4,13 @@ import { createClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getUser, getProfile } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import type { Subject } from "@ninjademy/types";
 import { verifyChildOwnership, setChildPaused } from "@/lib/queries/users";
 import { resetSubjectLevel } from "@/lib/queries/subject-levels";
+import { hashPasscode, verifyPasscode } from "@/lib/passcode";
+import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
 
 export async function upgradeToParent() {
   const profile = await getProfile();
@@ -175,5 +179,72 @@ export async function updateParentEmail(
   const { error } = await supabase.auth.updateUser({ email });
   if (error) return { error: error.message };
   return { error: null };
+}
+
+// ── Passcode ──────────────────────────────────────────────────────────────────
+
+export async function setParentPasscode(
+  pin: string
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  if (!/^\d{4}$/.test(pin)) return { error: "Passcode must be 4 digits" };
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("users")
+    .update({ passcode_hash: hashPasscode(pin) })
+    .eq("id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/parent/settings");
+  return { error: null };
+}
+
+export async function clearParentPasscode(): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("users")
+    .update({ passcode_hash: null })
+    .eq("id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/parent/settings");
+  return { error: null };
+}
+
+export async function checkParentPasscode(
+  pin: string
+): Promise<{ ok: boolean; error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { ok: false, error: "Unauthorized" };
+  const admin = createAdminClient();
+  const { data, error } = await admin
+    .from("users")
+    .select("passcode_hash")
+    .eq("id", profile.id)
+    .single() as { data: { passcode_hash: string | null } | null; error: unknown };
+  if (error || !data) return { ok: false, error: "Could not verify passcode" };
+  if (!data.passcode_hash) return { ok: true, error: null }; // no passcode set = open
+  const ok = verifyPasscode(pin, data.passcode_hash);
+  return { ok, error: ok ? null : "Incorrect passcode" };
+}
+
+// ── Delegate (switch to child) ────────────────────────────────────────────────
+
+export async function switchToChild(childId: string): Promise<void> {
+  const user = await getUser();
+  if (!user) redirect("/sign-in");
+  const supabase = await createClient();
+  // Verify ownership before setting cookie
+  const { data } = await supabase
+    .from("users")
+    .select("id")
+    .eq("id", childId)
+    .eq("parent_id", user.id)
+    .single();
+  if (!data) redirect("/parent/dashboard");
+  const jar = await cookies();
+  jar.set(DELEGATE_COOKIE, childId, DELEGATE_COOKIE_OPTIONS);
+  redirect("/dashboard");
 }
 

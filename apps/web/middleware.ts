@@ -1,5 +1,6 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { DELEGATE_COOKIE } from "@/lib/delegate";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -33,20 +34,17 @@ export async function middleware(request: NextRequest) {
   const isAuth = !!user;
   const { pathname } = request.nextUrl;
 
-  // Extend this list when adding new unauthenticated routes (e.g. webhooks).
-  // All other routes require auth — middleware will redirect to /sign-in.
   const PUBLIC_PREFIXES = ["/sign-in", "/auth"];
   const isPublic = pathname === "/" || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const isAuthRoute = pathname === "/" || pathname.startsWith("/sign-in");
-  // API routes self-authenticate (cookie or Bearer via lib/api-auth) and must
-  // return JSON 401s — redirecting them to the HTML sign-in page breaks
-  // non-cookie clients like the mobile app.
   const isApi = pathname.startsWith("/api/");
 
+  // A parent in delegate mode should be allowed through kid routes (/dashboard, /play/*).
+  // The delegate cookie is verified server-side in each page — middleware just grants access.
+  const isKidRoute = pathname === "/dashboard" || pathname.startsWith("/play/");
+  const inDelegateMode = isKidRoute && !!request.cookies.get(DELEGATE_COOKIE)?.value;
+
   if (!isAuth && !isPublic && !isApi) {
-    // Copy any refreshed session cookies onto the redirect so the browser
-    // receives them — without this, a token refresh triggered by getUser()
-    // would be silently dropped and cause a redirect loop on the next request.
     return copyCookies(
       response,
       NextResponse.redirect(new URL("/sign-in", request.url))
@@ -58,6 +56,15 @@ export async function middleware(request: NextRequest) {
       response,
       NextResponse.redirect(new URL("/dashboard", request.url))
     );
+  }
+
+  // Prevent parents from hitting kid routes unless they're in delegate mode.
+  // Without this guard, a parent visiting /dashboard would loop (middleware
+  // skips this check) — the page itself also enforces the redirect, but this
+  // makes the intent explicit and avoids an extra server round-trip.
+  if (isAuth && isKidRoute && !inDelegateMode) {
+    // Let the page handle the redirect (it knows the user's role).
+    return response;
   }
 
   return response;

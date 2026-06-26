@@ -8,6 +8,7 @@ import { SubjectLevelGrid } from "@/components/parent/subject-level-grid";
 import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
+import { SwitchToChildButton } from "@/components/parent/switch-to-child-button";
 import type { ChildProfile, SessionSummary, WeeklyAccuracyPoint, Subject } from "@ninjademy/types";
 
 const PAGE_SIZE = 20;
@@ -117,11 +118,12 @@ export default async function ParentDashboardPage({
           <ChildSelector children={children} selectedChildId={childId} />
         </React.Suspense>
         <div className="flex gap-3 items-center">
+          <SwitchToChildButton childId={childId} childName={selectedChild.name} />
           <Link
             href={`/parent/children/${childId}`}
             className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
-            Edit {selectedChild.name}
+            Edit
           </Link>
           <Link
             href="/parent/children/new"

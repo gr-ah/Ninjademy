@@ -19,7 +19,7 @@ test.describe("Parent mode button (delegate mode)", () => {
 
   // Without the DELEGATE cookie set the parent is redirected to /parent/dashboard.
   // We inject the cookie manually to simulate delegate mode.
-  test("dashboard shows 'Parent mode' button in delegate mode", async ({ page, context }) => {
+  test("dashboard shows 'Parent mode' button in delegate mode", async ({ page }) => {
     // First confirm there's at least one child to delegate to
     await page.goto("/parent/dashboard");
     await page.waitForURL(/\/parent\/dashboard/, { timeout: 10000 });

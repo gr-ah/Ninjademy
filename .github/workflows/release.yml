@@ -215,3 +215,29 @@ jobs:
               --generate-notes \
               --latest
           fi
+
+  # ── 8. Keep dev branch alive ───────────────────────────────────────────────
+  # Squash-merging dev→main with --delete-branch removes dev. Recreate it
+  # pointing at main so deploy-dev.yml keeps firing on the next PR cycle.
+  ensure-dev-branch:
+    name: Recreate dev branch if deleted
+    runs-on: ubuntu-latest
+    needs: github-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Recreate dev from main if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git ls-remote --exit-code origin refs/heads/dev; then
+            echo "dev branch exists — nothing to do."
+          else
+            echo "dev branch missing — recreating from main."
+            git checkout -b dev
+            git push origin dev
+            echo "dev branch recreated."
+          fi

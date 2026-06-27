@@ -6,6 +6,8 @@ import type { Subject } from "@ninjademy/types";
 import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getBeltDifficulty } from "@/lib/belts";
+import { getSubjectLevel } from "@/lib/queries/subject-levels";
+import { questionsRateLimit } from "@/lib/rate-limit";
 
 export async function GET(request: Request) {
   const auth = await authRequest(request);
@@ -13,6 +15,14 @@ export async function GET(request: Request) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Unauthorized" },
       { status: 401 }
+    );
+  }
+
+  const { success: rateLimitOk } = await questionsRateLimit.limit(auth.userId);
+  if (!rateLimitOk) {
+    return NextResponse.json<ApiResponse<null>>(
+      { data: null, error: "Rate limit exceeded" },
+      { status: 429 }
     );
   }
 
@@ -32,6 +42,15 @@ export async function GET(request: Request) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Invalid level" },
       { status: 400 }
+    );
+  }
+
+  const subjectLevel = await getSubjectLevel(auth.supabase, auth.userId, subject as Subject);
+  const actualLevel = subjectLevel?.level ?? 1;
+  if (Math.abs(level - actualLevel) > 2) {
+    return NextResponse.json<ApiResponse<null>>(
+      { data: null, error: "Level out of range" },
+      { status: 403 }
     );
   }
 

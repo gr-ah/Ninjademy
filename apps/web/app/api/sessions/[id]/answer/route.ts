@@ -1,6 +1,7 @@
 import { NextResponse, after } from "next/server";
 import type { ApiResponse, Subject } from "@ninjademy/types";
 import { authRequest } from "@/lib/api-auth";
+import { answerRateLimit } from "@/lib/rate-limit";
 import { sendLevelUpPush } from "@/lib/push";
 import { getSession } from "@/lib/queries/sessions";
 import { getQuestion, getAnswerRecord, recordAnswer, countAnsweredInSession, countCorrectInSession } from "@/lib/queries/answers";
@@ -37,6 +38,14 @@ export async function POST(
     );
   }
   const { userId, supabase } = auth;
+
+  const { success: rateLimitOk } = await answerRateLimit.limit(userId);
+  if (!rateLimitOk) {
+    return NextResponse.json<ApiResponse<null>>(
+      { data: null, error: "Rate limit exceeded" },
+      { status: 429 }
+    );
+  }
 
   let body: { questionId?: string; answer?: string };
   try {
@@ -95,6 +104,18 @@ export async function POST(
       },
       error: null,
     });
+  }
+
+  // Timing guard — reject answers submitted faster than a human can read the question
+  const MIN_ANSWER_MS = 1500;
+  if (existing?.served_at) {
+    const elapsed = Date.now() - new Date(existing.served_at).getTime();
+    if (elapsed < MIN_ANSWER_MS) {
+      return NextResponse.json<ApiResponse<null>>(
+        { data: null, error: "Answer submitted too fast" },
+        { status: 429 }
+      );
+    }
   }
 
   const correct =

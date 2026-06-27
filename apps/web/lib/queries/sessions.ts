@@ -131,11 +131,13 @@ export async function insertSessionQuestions(
   sessionId: string,
   questions: ClientQuestion[]
 ) {
+  const now = new Date().toISOString();
   await supabase.from("session_questions").insert(
     questions.map((q, i) => ({
       session_id: sessionId,
       question_id: q.id,
       position: i,
+      served_at: now,
     }))
   );
 }

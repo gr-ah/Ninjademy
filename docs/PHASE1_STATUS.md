@@ -86,3 +86,17 @@ Every component must pass a design system audit before shipping. The design syst
 - **Parent dashboard v1** — `app/(app)/parent/dashboard`, session history, recharts chart (`components/parent/accuracy-chart-inner.tsx`), child management (`parent/children`), privacy controls (`components/parent/privacy-controls.tsx`), Edge Functions `supabase/functions/{weekly-report,streak-reminder}`
 - **Mobile offline + push** — PRs #72–75: MMKV question cache + answer sync queue, push token registration + routing, server-side push senders, offline E2E suite
 - **Design system audit** — PR #80: canonical `DESIGN.md` (tokens + 8 sections, web + mobile), shared `apps/mobile/lib/theme.ts` palette (de-duped ~50 hardcoded hex), design rules consolidated out of `CLAUDE.md`; verified end-to-end (web Playwright 40/40, mobile Maestro 4/4)
+
+---
+
+## Backlog / Future Features
+
+### Leaderboard (Kid Dashboard)
+
+Show kids a ranked list of players sorted by total XP (or per-subject XP), visible from the kid dashboard. Motivates continued play through friendly competition.
+
+- Display: top N players by `SUM(subject_levels.xp)` across all subjects, or per-subject leaderboard tabs
+- Privacy: show display names only (no emails or parent info); parent can opt child out
+- Data source: aggregate query over `subject_levels` table — already has `user_id`, `subject`, `xp` columns
+- Scope: web (`/dashboard`) and mobile (`(app)/index`); read-only, no new writes needed
+- RLS note: leaderboard query must use a Supabase RPC or view scoped to non-sensitive columns only

@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 type DBClient = SupabaseClient<any, any>;
 
 type QuestionRow = { prompt: string; answer: string; explanation: string | null; level: number };
-type AnswerRecord = { answered_at: string | null; correct: boolean | null };
+type AnswerRecord = { answered_at: string | null; correct: boolean | null; served_at: string | null };
 
 export async function getQuestion(
   supabase: DBClient,
@@ -26,7 +26,7 @@ export async function getAnswerRecord(
 ): Promise<AnswerRecord | null> {
   const { data } = await supabase
     .from("session_questions")
-    .select("answered_at, correct")
+    .select("answered_at, correct, served_at")
     .eq("session_id", sessionId)
     .eq("question_id", questionId)
     .single();

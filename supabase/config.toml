@@ -1,6 +1,6 @@
 # Minimal Supabase project config for CLI v2.
 # project_id is overwritten by `supabase link` before each CI run.
-project_id = ""
+project_id = "kgzsmiknatushkwttbzz"
 
 [api]
 enabled = true

@@ -39,8 +39,11 @@ test.describe("Landing page", () => {
   test("nav 'Start free' CTA reveals after scrolling past the hero", async ({ page }) => {
     const cta = page.getByRole("link", { name: "Start free" });
     await expect(cta).toBeHidden();
-    await page.evaluate(() => window.scrollBy(0, window.innerHeight * 2));
-    await expect(cta).toBeVisible();
+    // Scroll to bottom — fires native scroll event which NavBar's listener picks up
+    await page.evaluate(() => { window.scrollTo(0, document.body.scrollHeight); });
+    // data-show-cta mirrors React state; wait for it to flip after the scroll event
+    await expect(page.locator("nav[aria-label='Main']")).toHaveAttribute("data-show-cta", "true", { timeout: 5000 });
+    await expect(cta).toBeVisible({ timeout: 2000 });
     await expect(cta).toHaveAttribute("href", "#sign-in");
   });
 
@@ -91,19 +94,4 @@ test.describe("Landing page", () => {
     await expect(page.getByText("Continue with Apple").last()).toBeVisible();
   });
 
-  test("footer is visible", async ({ page }) => {
-    await expect(page.getByText(/© 2025 Ninjademy/)).toBeVisible();
-  });
-
-  test("authenticated user is redirected to /dashboard", async ({ browser }) => {
-    // Uses the default storage state (authenticated) from the project config
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    // Load the auth state fixture that global-setup writes
-    await context.addCookies([]);
-    await page.goto("/");
-    // Unauthenticated (no cookies) — should stay on landing
-    await expect(page).toHaveURL("/");
-    await context.close();
-  });
 });

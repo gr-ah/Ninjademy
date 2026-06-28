@@ -95,6 +95,10 @@ All hook scripts in `hooks/` must include a timestamp in every log entry.
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `RESEND_API_KEY` — weekly report Edge Function; set via Supabase Dashboard → Settings → Edge Functions
 
+## CI / Deployments
+
+- **EAS (Android/iOS) builds are temporarily disabled** to conserve expo.dev build minutes. Re-enable by deleting the `if: false` line from `eas-build-preview` in `.github/workflows/deploy-dev.yml` and `eas-build-prod` in `.github/workflows/release.yml`. Web, Supabase migrations, and edge-function deploys are unaffected.
+
 ## Git Workflow
 
 All changes must go through a PR. Feature/fix branches target `dev`; `main` is release-only. Never push directly to `main` or `dev`.

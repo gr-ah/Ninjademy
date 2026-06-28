@@ -35,7 +35,11 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const PUBLIC_PREFIXES = ["/sign-in", "/auth"];
-  const isPublic = pathname === "/" || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const PUBLIC_STATIC = ["/robots.txt", "/sitemap.xml", "/favicon.ico"];
+  const isPublic =
+    pathname === "/" ||
+    PUBLIC_STATIC.includes(pathname) ||
+    PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const isAuthRoute = pathname === "/" || pathname.startsWith("/sign-in");
   const isApi = pathname.startsWith("/api/");
 

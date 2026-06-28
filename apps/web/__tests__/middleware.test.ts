@@ -32,20 +32,20 @@ beforeEach(() => {
 describe("unauthenticated user", () => {
   beforeEach(() => mockGetUser(null));
 
-  it("redirects /dashboard to /sign-in", async () => {
+  it("redirects /dashboard to /", async () => {
     const res = await middleware(req("/dashboard"));
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost/sign-in");
+    expect(res.headers.get("location")).toBe("http://localhost/");
   });
 
-  it("redirects /play/math to /sign-in", async () => {
+  it("redirects /play/math to /", async () => {
     const res = await middleware(req("/play/math"));
     expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost/sign-in");
+    expect(res.headers.get("location")).toBe("http://localhost/");
   });
 
-  it("allows /sign-in through", async () => {
-    const res = await middleware(req("/sign-in"));
+  it("allows / through", async () => {
+    const res = await middleware(req("/"));
     expect(res.status).toBe(200);
   });
 
@@ -63,8 +63,8 @@ describe("unauthenticated user", () => {
 // ── authenticated ──────────────────────────────────────────────────────────
 
 describe("authenticated user", () => {
-  it("redirects /sign-in to /dashboard", async () => {
-    const res = await middleware(req("/sign-in"));
+  it("redirects / to /dashboard", async () => {
+    const res = await middleware(req("/"));
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("http://localhost/dashboard");
   });
@@ -89,7 +89,7 @@ it("treats getUser() network errors as unauthenticated", async () => {
 
   const res = await middleware(req("/dashboard"));
   expect(res.status).toBe(307);
-  expect(res.headers.get("location")).toBe("http://localhost/sign-in");
+  expect(res.headers.get("location")).toBe("http://localhost/");
 });
 
 // ── cookie forwarding ──────────────────────────────────────────────────────

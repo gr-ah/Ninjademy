@@ -6,7 +6,7 @@ import { PasscodeSetup } from "@/components/parent/passcode-setup";
 
 export default async function ParentSettingsPage() {
   const profile = await getProfile();
-  if (!profile) redirect("/sign-in");
+  if (!profile) redirect("/");
   if (profile.role !== "parent") redirect("/parent/dashboard");
 
   const admin = createAdminClient();

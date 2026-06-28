@@ -17,7 +17,7 @@ import { DELEGATE_COOKIE } from "@/lib/delegate";
 
 export default async function KidDashboardPage() {
   const profile = await getProfile();
-  if (!profile) redirect("/sign-in");
+  if (!profile) redirect("/");
 
   const jar = await cookies();
   const delegateChildId = jar.get(DELEGATE_COOKIE)?.value ?? null;

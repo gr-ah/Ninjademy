@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/sign-in");
+  redirect("/");
 }
 
 export async function abandonSession(sessionId: string) {

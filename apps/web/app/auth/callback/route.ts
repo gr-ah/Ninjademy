@@ -17,5 +17,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/sign-in?error=auth`);
+  return NextResponse.redirect(`${origin}/?error=auth`);
 }

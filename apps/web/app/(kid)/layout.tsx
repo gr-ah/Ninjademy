@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 export default async function KidLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect("/");
 
   return (
     <div

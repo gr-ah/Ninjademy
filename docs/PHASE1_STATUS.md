@@ -100,3 +100,31 @@ Show kids a ranked list of players sorted by total XP (or per-subject XP), visib
 - Data source: aggregate query over `subject_levels` table — already has `user_id`, `subject`, `xp` columns
 - Scope: web (`/dashboard`) and mobile (`(app)/index`); read-only, no new writes needed
 - RLS note: leaderboard query must use a Supabase RPC or view scoped to non-sensitive columns only
+
+### Student Level Reset
+
+Allow students to reset their progress for a subject at a specific belt level — either restarting from the very beginning or replaying a level they are currently on or have already passed.
+
+**Behaviour**
+- "Reset level 1" from any level → go back to the very beginning: `level = 1, xp = 0`
+- "Reset level N" (current or past level) → restart from the beginning of that level: `level = N, xp = 0`
+- Resetting a past level (e.g. reset level 1 while on level 3) resets the entire progression back to that point — a student cannot "replay" a lower level while keeping their current level
+
+**Entry point**
+- Per-subject card on the kid dashboard — expand subject card to show individual belt levels, each with a "Reset" action
+- Only levels already reached are shown as resettable
+
+**API**
+- `POST /api/subject-levels/[subject]/reset` with body `{ targetLevel: number }`
+- Sets `level = targetLevel, xp = 0` in `subject_levels`
+- Closes any open game session for that subject
+
+**XP on reset**
+- Simplest and recommended starting point: always set `xp = 0` on any reset regardless of target level — XP restarts from zero at the chosen belt
+- XP floor constants per level (Option B) can be layered on later if the zero-XP display feels wrong after user testing; would require adding a `XP_FLOOR[N]` map to `lib/belts.ts`
+- Tracking per-level XP separately from total XP (Option C) is the cleanest long-term model but requires a schema migration (`level_xp` column)
+
+**Other**
+- Confirmation step required before resetting (destructive — XP is permanently lost)
+- Optionally surface the reset event in the parent dashboard session history
+- RLS: scoped to the authenticated user's own row; no admin key needed

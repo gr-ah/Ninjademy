@@ -7,7 +7,7 @@ import { StarField } from "@/components/landing/StarField";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
 
-  if (!user) redirect("/sign-in");
+  if (!user) redirect("/");
 
   return (
     <div

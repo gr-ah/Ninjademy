@@ -15,7 +15,7 @@ test.describe("Session completion", () => {
     "Set TEST_USER_EMAIL and SUPABASE_SERVICE_ROLE_KEY to run authenticated tests"
   );
 
-  test.beforeEach(async ({ context }) => {
+  test.beforeEach(async ({ context, page }) => {
     // Playing through a full 20-question session takes 60-100 s on CI (3-5 s per
     // Supabase round-trip). The default 60 s test timeout fires mid-session and
     // surfaces as the pending toBeVisible() assertion timing out. Give each test
@@ -25,6 +25,16 @@ test.describe("Session completion", () => {
     const cookies = await context.cookies("http://localhost:3000");
     if (!cookies.some((c) => c.name.includes("-auth-token"))) {
       test.skip();
+    }
+
+    // Quit any open session before each test so a failed retry doesn't leave
+    // a partial session that the next test's /play/math load picks up and
+    // resumes in an unexpected state.
+    await page.goto("/play/math");
+    const noQuestions = await waitForPlayPage(page);
+    if (!noQuestions) {
+      await page.getByRole("button", { name: "Quit" }).click();
+      await page.waitForURL(/\/dashboard/, { timeout: 15000 }).catch(() => {});
     }
   });
 

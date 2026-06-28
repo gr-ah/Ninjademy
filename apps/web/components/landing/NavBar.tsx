@@ -29,19 +29,20 @@ export function NavBar() {
   const [showCta, setShowCta] = useState(false);
 
   useEffect(() => {
-    const hero = document.getElementById("hero-section");
-    if (!hero) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => setShowCta(!entry!.isIntersecting),
-      { threshold: 0 }
-    );
-    obs.observe(hero);
-    return () => obs.disconnect();
+    // Lazy lookup: hero may not be in the DOM yet when NavBar hydrates (streaming SSR)
+    const check = () => {
+      const hero = document.getElementById("hero-section");
+      setShowCta(!!hero && hero.getBoundingClientRect().bottom < 64);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
   }, []);
 
   return (
     <nav
       aria-label="Main"
+      data-show-cta={showCta ? "true" : "false"}
       style={{
         position: "sticky",
         top: 0,

@@ -97,11 +97,11 @@ All hook scripts in `hooks/` must include a timestamp in every log entry.
 
 ## Git Workflow
 
-All changes must go through a PR — never push directly to `main`.
+All changes must go through a PR. Feature/fix branches target `dev`; `main` is release-only. Never push directly to `main` or `dev`.
 
 1. Create a branch: `git checkout -b <type>/<short-description>` (e.g. `feat/rate-limiting`, `fix/answer-timing`)
 2. Commit changes on the branch
-3. Open a PR with `gh pr create`
+3. Open a PR against `dev` with `gh pr create --base dev`
 4. Merge via `gh pr merge --squash` only after confirming with the user
 
 Branch naming: `feat/`, `fix/`, `chore/`, `docs/`

@@ -20,6 +20,8 @@ export function SubjectPillRow() {
           <Text style={[styles.pillText, { color: p.text }]}>{p.label}</Text>
         </View>
       ))}
+      {/* Trailing spacer so the last pill is fully visible on Android */}
+      <View style={{ width: 24 }} />
     </ScrollView>
   );
 }

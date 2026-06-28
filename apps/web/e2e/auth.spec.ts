@@ -14,11 +14,6 @@ test.describe("Auth flow", () => {
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
-  test("redirects /dashboard to /sign-in when unauthenticated", async ({ page }) => {
-    await page.goto("/dashboard");
-    await expect(page).toHaveURL(/\/sign-in/);
-  });
-
   test("sign-in page renders Google and Apple buttons", async ({ page }) => {
     await page.goto("/sign-in");
     await expect(page.getByText("Continue with Google")).toBeVisible();

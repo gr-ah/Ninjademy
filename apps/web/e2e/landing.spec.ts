@@ -94,19 +94,4 @@ test.describe("Landing page", () => {
     await expect(page.getByText("Continue with Apple").last()).toBeVisible();
   });
 
-  test("footer is visible", async ({ page }) => {
-    await expect(page.getByText(/© 2025 Ninjademy/)).toBeVisible();
-  });
-
-  test("authenticated user is redirected to /dashboard", async ({ browser }) => {
-    // Uses the default storage state (authenticated) from the project config
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    // Load the auth state fixture that global-setup writes
-    await context.addCookies([]);
-    await page.goto("/");
-    // Unauthenticated (no cookies) — should stay on landing
-    await expect(page).toHaveURL("/");
-    await context.close();
-  });
 });

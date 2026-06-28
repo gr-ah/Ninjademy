@@ -31,8 +31,12 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev",
+    command: process.env["CI"]
+      ? "npm run build && npm run start"
+      : "npm run dev",
     port: 3000,
     reuseExistingServer: !process.env["CI"],
+    // next build takes 2-3 min in CI; keep 60 s for local dev mode
+    timeout: process.env["CI"] ? 300_000 : 60_000,
   },
 });

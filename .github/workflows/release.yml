@@ -229,6 +229,10 @@ jobs:
     name: Recreate dev branch if deleted
     runs-on: ubuntu-latest
     needs: github-release
+    # Run even when an upstream job (e.g. the temporarily-disabled
+    # eas-build-prod) is skipped — otherwise the default success() gate skips
+    # this recovery job and dev stays deleted after a release.
+    if: ${{ !cancelled() && !failure() }}
     permissions:
       contents: write
     steps:

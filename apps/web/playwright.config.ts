@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { config as loadEnv } from "dotenv";
-import { AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE } from "./e2e/global-setup";
+import { AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE, AUTH_STATE_FILE_PARENT } from "./e2e/global-setup";
 
 // Load .env.local so TEST_USER_EMAIL / SUPABASE_SERVICE_ROLE_KEY reach global-setup
 loadEnv({ path: ".env.local" });
@@ -19,23 +19,37 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   projects: [
+    // ── Parallel projects ────────────────────────────────────────────────────
+    // These three projects run concurrently. Each uses a distinct auth state
+    // so they never touch the same Supabase user at the same time.
     {
       name: "chromium",
-      // Session-state and sign-out specs are isolated to their own projects
-      // (below) with explicit dependencies so they never run concurrently:
-      // - session-resume and session-completion share the same Supabase user;
-      //   running them in parallel causes "Failed to record answer" (RLS blocks
-      //   writes to ended sessions when another spec calls Quit mid-session).
-      // - sign-out invalidates the shared auth session server-side.
-      testIgnore: /(session-completion|session-resume|sign-out)\.spec\.ts/,
+      // Session-state and sign-out specs are isolated to their own serial
+      // projects below. parent-settings-save runs as its own parallel project.
+      testIgnore: /(session-completion|session-resume|sign-out|parent-settings-save)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE_FILE },
     },
     {
       // Dedicated mobile test user prevents session-state conflicts when both
       // projects run concurrently against the same Supabase instance.
+      // Exclude specs that skip on non-chromium browsers to reduce noise.
       name: "mobile",
+      testIgnore: /(session-completion|session-resume|sign-out|parent-settings-save)\.spec\.ts/,
       use: { ...devices["iPhone 14"], storageState: AUTH_STATE_FILE_MOBILE },
     },
+    {
+      // Uses AUTH_STATE_FILE_PARENT — completely independent of the student
+      // auth state, so this project runs in parallel with chromium and mobile.
+      // Internal serial ordering (save → verify → cleanup) is handled by
+      // test.describe.configure({ mode: "serial" }) inside the spec itself.
+      name: "chromium-parent-settings",
+      testMatch: /parent-settings-save\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE_FILE_PARENT },
+    },
+
+    // ── Serial projects ──────────────────────────────────────────────────────
+    // These projects share the student auth state and must run in sequence.
+    // Each depends on the previous one completing cleanly.
     {
       // Runs after chromium (which includes play.spec.ts) so play.spec.ts's
       // Quit test can't end the session that session-resume is using.

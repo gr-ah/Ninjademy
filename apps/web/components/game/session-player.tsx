@@ -76,11 +76,16 @@ export function SessionPlayer({
     const questionSnapshot = question;
     setSubmitting(true);
     setSubmitError(null);
+    const controller = new AbortController();
+    // Abort after 30 s so the Submit button is restored and the user (or the
+    // E2E completeSession helper) can retry rather than hanging indefinitely.
+    const timeoutId = setTimeout(() => controller.abort(), 30_000);
     try {
       const res = await fetch(`/api/sessions/${sessionId}/answer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ questionId: questionSnapshot.id, answer: selectedAnswer }),
+        signal: controller.signal,
       });
       const json = await res.json() as ApiResponse<AnswerResult>;
       if (json.error || !json.data) {
@@ -101,9 +106,14 @@ export function SessionPlayer({
       if (result.leveledUp && getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name) {
         setShowBeltUp(true);
       }
-    } catch {
-      setSubmitError("Network error. Please try again.");
+    } catch (err) {
+      setSubmitError(
+        err instanceof DOMException && err.name === "AbortError"
+          ? "Taking too long — please try again."
+          : "Network error. Please try again."
+      );
     } finally {
+      clearTimeout(timeoutId);
       setSubmitting(false);
     }
   };

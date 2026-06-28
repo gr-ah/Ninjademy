@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { waitForPlayPage, selectAnswer } from "./helpers/game";
+import { waitForPlayPage, selectAnswer, submitAnswer } from "./helpers/game";
 
 // ── unauthenticated ────────────────────────────────────────────────────────
 
@@ -64,8 +64,7 @@ test.describe("Play page (authenticated)", () => {
   test("submitting an answer shows correct or incorrect feedback", async ({ page }) => {
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) test.skip();
-    await selectAnswer(page);
-    await page.getByRole("button", { name: "Submit" }).click();
+    await submitAnswer(page);
     // 20 s to accommodate cold Supabase connection on first answer submission.
     await expect(
       page.getByText("Correct!").or(page.getByText("Incorrect"))
@@ -75,8 +74,7 @@ test.describe("Play page (authenticated)", () => {
   test("feedback shows Next button after answering", async ({ page }) => {
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) test.skip();
-    await selectAnswer(page);
-    await page.getByRole("button", { name: "Submit" }).click();
+    await submitAnswer(page);
     await expect(
       page.getByRole("button", { name: /^(Next|See results)$/ })
     ).toBeVisible({ timeout: 20000 });

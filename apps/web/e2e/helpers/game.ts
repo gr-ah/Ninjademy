@@ -36,6 +36,21 @@ export async function selectAnswer(page: Page): Promise<void> {
 const NEXT_OR_SEE_RESULTS = /^(Next|See results)$/;
 const NEXT_OR_SEE_RESULTS_OR_FINISHING = /^(Next|See results|Finishing…)$/;
 
+// The /answer route rejects submissions faster than MIN_ANSWER_MS (1500 ms) with
+// a 429 "Answer submitted too fast". On fast CI runners the helper would submit
+// under that threshold, the answer wouldn't record, and the feedback button would
+// never appear. Wait out the guard (plus margin) before each submit.
+const MIN_ANSWER_MS = 1700;
+
+// Selects an answer and submits it, waiting out the timing guard first so the
+// submission isn't rejected with a 429 on fast runners. Use this anywhere a
+// session answer is submitted rather than clicking Submit directly.
+export async function submitAnswer(page: Page): Promise<void> {
+  await selectAnswer(page);
+  await page.waitForTimeout(MIN_ANSWER_MS);
+  await page.getByRole("button", { name: "Submit" }).click();
+}
+
 export async function completeSession(page: Page): Promise<void> {
   for (let i = 0; i < 50; i++) {
     // Wait for any known phase indicator. 60 s covers the end-session fetch on
@@ -57,8 +72,7 @@ export async function completeSession(page: Page): Promise<void> {
       continue;
     }
 
-    await selectAnswer(page);
-    await page.getByRole("button", { name: "Submit" }).click();
+    await submitAnswer(page);
     // Wait for feedback phase. Include Finishing… so this doesn't time out
     // when React transitions "See results" → "Finishing…" before we check.
     // 45 s: the /answer Supabase round-trip can be slow on cold CI connections

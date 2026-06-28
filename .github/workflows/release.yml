@@ -172,6 +172,9 @@ jobs:
   # iOS excluded until Apple Developer Program enrollment + eas credentials.
   eas-build-prod:
     name: EAS production build
+    # TEMP: disabled to conserve expo.dev build minutes.
+    # Re-enable by deleting the `if: false` line below.
+    if: false
     runs-on: ubuntu-latest
     needs: e2e-smoke                 # runs in parallel with migrate-prod
     environment: "Production – ninjademy-prod"
@@ -197,6 +200,9 @@ jobs:
     name: Create GitHub Release
     runs-on: ubuntu-latest
     needs: [deploy-web-prod, deploy-functions-prod, eas-build-prod]
+    # Still release when eas-build-prod is skipped (temporarily disabled), but
+    # remain blocked by any genuine upstream failure/cancellation.
+    if: ${{ !cancelled() && !failure() }}
     permissions:
       contents: write
     steps:

@@ -38,8 +38,9 @@ cd apps/web && npm run test:watch
 npm run typecheck
 npm run lint
 
-# E2E — web (requires dev server running)
-cd apps/web && npx playwright test
+# E2E — web
+cd apps/web && npm run test:e2e        # always use this — sets CI=1 for a fresh server
+cd apps/web && npx playwright test     # reuses existing dev server (stale if hot-reloading)
 
 # E2E — mobile (see docs/MOBILE_E2E.md for full setup)
 cd apps/mobile && npm run test:e2e:auth  # authenticated: dashboard + game
@@ -94,13 +95,17 @@ All hook scripts in `hooks/` must include a timestamp in every log entry.
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `RESEND_API_KEY` — weekly report Edge Function; set via Supabase Dashboard → Settings → Edge Functions
 
+## CI / Deployments
+
+- **EAS (Android/iOS) builds are temporarily disabled** to conserve expo.dev build minutes. Re-enable by deleting the `if: false` line from `eas-build-preview` in `.github/workflows/deploy-dev.yml` and `eas-build-prod` in `.github/workflows/release.yml`. Web, Supabase migrations, and edge-function deploys are unaffected.
+
 ## Git Workflow
 
-All changes must go through a PR — never push directly to `main`.
+All changes must go through a PR. Feature/fix branches target `dev`; `main` is release-only. Never push directly to `main` or `dev`.
 
 1. Create a branch: `git checkout -b <type>/<short-description>` (e.g. `feat/rate-limiting`, `fix/answer-timing`)
 2. Commit changes on the branch
-3. Open a PR with `gh pr create`
+3. Open a PR against `dev` with `gh pr create --base dev`
 4. Merge via `gh pr merge --squash` only after confirming with the user
 
 Branch naming: `feat/`, `fix/`, `chore/`, `docs/`

@@ -1,6 +1,17 @@
 // Security headers (next.config.ts) and robots.txt (PR #168)
 import { test, expect } from "@playwright/test";
 
+// These responses are global — headers come from next.config.ts and robots.txt
+// is a single static file, so they're identical across device and auth state.
+// Run only on chromium; the authenticated mobile project adds a redundant
+// Supabase round-trip (middleware getUser) and a flake vector with no coverage gain.
+test.beforeEach(({}, testInfo) => {
+  test.skip(
+    testInfo.project.name === "mobile",
+    "Global response — covered by the chromium project"
+  );
+});
+
 test.describe("Security headers", () => {
   test("X-Content-Type-Options: nosniff is set", async ({ request }) => {
     const res = await request.get("/");

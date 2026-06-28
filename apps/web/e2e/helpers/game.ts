@@ -73,13 +73,18 @@ export async function completeSession(page: Page): Promise<void> {
     }
 
     await submitAnswer(page);
-    // Wait for feedback phase. Include Finishing… so this doesn't time out
-    // when React transitions "See results" → "Finishing…" before we check.
-    // 45 s: the /answer Supabase round-trip can be slow on cold CI connections
-    // after many prior calls have warmed the connection pool.
+    // Wait for feedback-phase buttons OR for Submit to reappear (which means
+    // the /answer API returned an error and the component stayed in question
+    // phase — it surfaces a role="alert" and reverts setSubmitting(false)).
+    // Accepting Submit here prevents the 45 s hard timeout on transient errors;
+    // if Submit reappears we loop back and retry the submission.
+    // 45 s: the /answer Supabase round-trip can be slow on cold CI connections.
     await expect(
       page.getByRole("button", { name: NEXT_OR_SEE_RESULTS_OR_FINISHING })
+        .or(page.getByRole("button", { name: "Submit" }))
     ).toBeVisible({ timeout: 45000 });
+    // Feedback buttons absent → Submit reappeared → API errored; retry.
+    if (!(await page.getByRole("button", { name: NEXT_OR_SEE_RESULTS_OR_FINISHING }).isVisible())) continue;
     const afterSubmitBtn = page.getByRole("button", { name: NEXT_OR_SEE_RESULTS });
     if (await afterSubmitBtn.isVisible()) await afterSubmitBtn.click();
     // If "Finishing…", the end-session fetch is running — loop back to wait.

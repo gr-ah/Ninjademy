@@ -6,12 +6,17 @@ import { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Easing,
-  Image,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+
+// 10 belt levels: white → yellow → orange → green → blue → purple → red → brown → black → gold
+const BELT_COLORS = [
+  "#f1f5f9", "#fbbf24", "#f97316", "#4ade80",
+  "#38bdf8", "#a78bfa", "#ef4444", "#92400e", "#1e293b", "#ffd700",
+];
 
 export default function SignInScreen() {
   const [oauthError, setOauthError] = useState("");
@@ -63,11 +68,9 @@ export default function SignInScreen() {
     >
       {/* Logo row */}
       <View style={styles.logoRow}>
-        <Image
-          source={require("../../assets/icon.png")}
-          style={styles.logoIcon}
-          accessibilityLabel="Mochi the Ninjademy mascot"
-        />
+        <View style={styles.logoIcon}>
+          <Text style={styles.logoEmoji}>🥷</Text>
+        </View>
         <Text style={styles.logoText}>Ninjademy</Text>
       </View>
 
@@ -77,12 +80,19 @@ export default function SignInScreen() {
         <Text style={styles.liveText}>Kids training right now</Text>
       </View>
 
-      {/* Mascot */}
+      {/* Mascot — adaptive-icon has transparent bg, no borderRadius needed */}
       <Animated.Image
-        source={require("../../assets/icon.png")}
+        source={require("../../assets/adaptive-icon.png")}
         style={[styles.mascot, { transform: [{ translateY: floatAnim }] }]}
         accessibilityLabel="Mochi the Ninjademy mascot"
       />
+
+      {/* Belt level preview */}
+      <View style={styles.beltRow}>
+        {BELT_COLORS.map((bg, i) => (
+          <View key={i} style={[styles.beltDot, { backgroundColor: bg }]} />
+        ))}
+      </View>
 
       {/* Headlines */}
       <View style={styles.headlineWrap}>
@@ -146,6 +156,13 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 6,
+    backgroundColor: color.brand,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoEmoji: {
+    fontSize: 16,
+    lineHeight: 20,
   },
   logoText: {
     fontSize: 20,
@@ -176,9 +193,20 @@ const styles = StyleSheet.create({
     color: color.brand,
   },
   mascot: {
-    width: 90,
-    height: 90,
-    borderRadius: 20,
+    width: 110,
+    height: 110,
+  },
+  beltRow: {
+    flexDirection: "row",
+    gap: 5,
+    alignItems: "center",
+  },
+  beltDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.15)",
   },
   headlineWrap: {
     alignItems: "center",

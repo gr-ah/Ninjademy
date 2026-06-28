@@ -233,7 +233,7 @@ export async function checkParentPasscode(
 
 export async function switchToChild(childId: string): Promise<void> {
   const user = await getUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect("/");
   const supabase = await createClient();
   // Verify ownership before setting cookie
   const { data } = await supabase

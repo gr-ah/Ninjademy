@@ -19,7 +19,7 @@ export default async function ParentDashboardPage({
   searchParams: Promise<{ childId?: string; page?: string }>;
 }) {
   const user = await getUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect("/");
 
   const { childId: selectedChildId, page: pageParam } = await searchParams;
   const page = Math.max(1, parseInt(pageParam ?? "1", 10));

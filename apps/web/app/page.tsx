@@ -3,6 +3,7 @@ import { StarField } from "@/components/landing/StarField";
 import { NavBar } from "@/components/landing/NavBar";
 import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { AuthErrorBanner } from "@/components/auth/auth-error-banner";
 
 export const dynamic = "force-dynamic";
 
@@ -155,7 +156,7 @@ export default function LandingPage() {
           5 subjects. 10 belt levels. Endless questions that adapt to your child&apos;s pace. This isn&apos;t homework — it&apos;s a dojo.
         </p>
 
-        {/* CTA buttons — link to /sign-in */}
+        {/* CTA buttons — scroll to inline sign-in form */}
         <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap", marginBottom: 56 }}>
           <a
             href="#sign-in"
@@ -694,6 +695,8 @@ export default function LandingPage() {
             gap: 12,
           }}
         >
+          <AuthErrorBanner />
+
           <EmailSignIn />
 
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>

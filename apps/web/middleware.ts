@@ -34,13 +34,13 @@ export async function middleware(request: NextRequest) {
   const isAuth = !!user;
   const { pathname } = request.nextUrl;
 
-  const PUBLIC_PREFIXES = ["/sign-in", "/auth"];
+  const PUBLIC_PREFIXES = ["/auth"];
   const PUBLIC_STATIC = ["/robots.txt", "/sitemap.xml", "/favicon.ico"];
   const isPublic =
     pathname === "/" ||
     PUBLIC_STATIC.includes(pathname) ||
     PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-  const isAuthRoute = pathname === "/" || pathname.startsWith("/sign-in");
+  const isAuthRoute = pathname === "/";
   const isApi = pathname.startsWith("/api/");
 
   // A parent in delegate mode should be allowed through kid routes (/dashboard, /play/*).
@@ -51,7 +51,7 @@ export async function middleware(request: NextRequest) {
   if (!isAuth && !isPublic && !isApi) {
     return copyCookies(
       response,
-      NextResponse.redirect(new URL("/sign-in", request.url))
+      NextResponse.redirect(new URL("/", request.url))
     );
   }
 

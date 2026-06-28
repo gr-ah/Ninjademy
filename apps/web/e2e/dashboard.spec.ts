@@ -6,14 +6,14 @@ import { AUTH_STATE_FILE, AUTH_STATE_FILE_PARENT } from "./global-setup";
 test.describe("Dashboard (unauthenticated)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("redirects /dashboard to /sign-in", async ({ page }) => {
+  test("redirects /dashboard to /", async ({ page }) => {
     await page.goto("/dashboard");
-    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page).toHaveURL("/");
   });
 
-  test("redirects /parent/dashboard to /sign-in", async ({ page }) => {
+  test("redirects /parent/dashboard to /", async ({ page }) => {
     await page.goto("/parent/dashboard");
-    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page).toHaveURL("/");
   });
 });
 
@@ -24,7 +24,7 @@ test.describe("Dashboard (unauthenticated)", () => {
 test.describe("Student dashboard", () => {
   test.use({ storageState: AUTH_STATE_FILE });
   // Auth cookies are Supabase sessions tied to the chromium test user; webkit
-  // handles them inconsistently on CI (slow cold connections → /sign-in redirect).
+  // handles them inconsistently on CI (slow cold connections → / redirect).
   // Dashboard content is server-rendered — no browser-specific behavior to cover.
   test.skip(({ browserName }) => browserName !== "chromium");
   test.skip(

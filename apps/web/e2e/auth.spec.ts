@@ -9,29 +9,24 @@ test.describe("Auth flow", () => {
     await expect(page.getByText("Learn like a ninja.")).toBeVisible();
   });
 
-  test("redirects unauthenticated users to /sign-in from protected routes", async ({ page }) => {
+  test("redirects unauthenticated users to / from protected routes", async ({ page }) => {
     await page.goto("/dashboard");
-    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page).toHaveURL("/");
   });
 
-  test("sign-in page renders Google and Apple buttons", async ({ page }) => {
-    await page.goto("/sign-in");
+  test("landing page renders Google and Apple buttons", async ({ page }) => {
+    await page.goto("/");
     await expect(page.getByText("Continue with Google")).toBeVisible();
     await expect(page.getByText("Continue with Apple")).toBeVisible();
   });
 
-  test("sign-in page shows app title", async ({ page }) => {
-    await page.goto("/sign-in");
-    await expect(page.getByText("Ninjademy")).toBeVisible();
-  });
-
-  test("auth callback redirects to /sign-in on missing code", async ({ page }) => {
+  test("auth callback redirects to / on missing code", async ({ page }) => {
     await page.goto("/auth/callback");
-    await expect(page).toHaveURL(/\/sign-in\?error=auth/, { timeout: 10000 });
+    await expect(page).toHaveURL(/\/\?error=auth/, { timeout: 10000 });
   });
 
-  test("redirects unauthenticated users to /sign-in from /play/math", async ({ page }) => {
+  test("redirects unauthenticated users to / from /play/math", async ({ page }) => {
     await page.goto("/play/math");
-    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page).toHaveURL("/");
   });
 });

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { waitForPlayPage, selectAnswer } from "./helpers/game";
+import { waitForPlayPage, submitAnswer } from "./helpers/game";
 import { AUTH_STATE_FILE } from "./global-setup";
 
 // Tests the resume card on the student dashboard.
@@ -27,8 +27,7 @@ test.describe("Session resume card", () => {
     // Start a session, answer one question, navigate away without ending it.
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) test.skip();
-    await selectAnswer(page);
-    await page.getByRole("button", { name: "Submit" }).click();
+    await submitAnswer(page);
     // Anchored pattern avoids matching the Next.js Dev Tools overlay button
     // whose aria-label "Open Next.js Dev Tools" contains the word "Next".
     await expect(

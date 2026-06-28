@@ -38,8 +38,9 @@ cd apps/web && npm run test:watch
 npm run typecheck
 npm run lint
 
-# E2E — web (requires dev server running)
-cd apps/web && npx playwright test
+# E2E — web
+cd apps/web && npm run test:e2e        # always use this — sets CI=1 for a fresh server
+cd apps/web && npx playwright test     # reuses existing dev server (stale if hot-reloading)
 
 # E2E — mobile (see docs/MOBILE_E2E.md for full setup)
 cd apps/mobile && npm run test:e2e:auth  # authenticated: dashboard + game

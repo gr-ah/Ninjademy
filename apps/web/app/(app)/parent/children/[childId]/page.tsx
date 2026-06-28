@@ -10,7 +10,7 @@ export default async function EditChildPage({
   params: Promise<{ childId: string }>;
 }) {
   const user = await getUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect("/");
 
   const { childId } = await params;
   const supabase = await createClient();

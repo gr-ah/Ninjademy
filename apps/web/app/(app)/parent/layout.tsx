@@ -5,7 +5,7 @@ import { RoleGateBanner } from "@/components/parent/role-gate-banner";
 
 export default async function ParentLayout({ children }: { children: React.ReactNode }) {
   const profile = await getProfile();
-  if (!profile) redirect("/sign-in");
+  if (!profile) redirect("/");
 
   if (profile.role !== "parent") {
     return (

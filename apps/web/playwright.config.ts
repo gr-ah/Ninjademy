@@ -21,6 +21,13 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      // Session-state and sign-out specs are isolated to their own projects
+      // (below) with explicit dependencies so they never run concurrently:
+      // - session-resume and session-completion share the same Supabase user;
+      //   running them in parallel causes "Failed to record answer" (RLS blocks
+      //   writes to ended sessions when another spec calls Quit mid-session).
+      // - sign-out invalidates the shared auth session server-side.
+      testIgnore: /(session-completion|session-resume|sign-out)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE_FILE },
     },
     {
@@ -28,6 +35,30 @@ export default defineConfig({
       // projects run concurrently against the same Supabase instance.
       name: "mobile",
       use: { ...devices["iPhone 14"], storageState: AUTH_STATE_FILE_MOBILE },
+    },
+    {
+      // Runs after chromium (which includes play.spec.ts) so play.spec.ts's
+      // Quit test can't end the session that session-resume is using.
+      name: "chromium-session-resume",
+      dependencies: ["chromium"],
+      testMatch: /session-resume\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE_FILE },
+    },
+    {
+      // Runs after session-resume (including its cleanup test) so the shared
+      // math session is fully closed before completeSession() creates a new one.
+      name: "chromium-session-completion",
+      dependencies: ["chromium-session-resume"],
+      testMatch: /session-completion\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE_FILE },
+    },
+    {
+      // Sign-out invalidates the Supabase session server-side. Runs last so
+      // the shared session remains valid for all other authenticated specs.
+      name: "chromium-signout",
+      dependencies: ["chromium-session-completion"],
+      testMatch: /sign-out\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE_FILE },
     },
   ],
   webServer: {

@@ -36,6 +36,5 @@ test.describe("robots.txt", () => {
     const body = await res.text();
     expect(body).toContain("Disallow: /api/");
     expect(body).toContain("Disallow: /play/");
-    expect(body).toContain("Allow: /sign-in");
   });
 });

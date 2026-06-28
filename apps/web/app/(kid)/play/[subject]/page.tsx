@@ -27,7 +27,7 @@ export default async function PlayPage({
   if (!SUBJECTS.includes(subject as Subject)) notFound();
 
   const user = await getUser();
-  if (!user) redirect("/sign-in");
+  if (!user) redirect("/");
 
   // Re-check pause on every page render to catch client-side nav within /play/*
   const profile = await getProfile();

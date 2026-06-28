@@ -6,14 +6,14 @@ import { waitForPlayPage, selectAnswer, submitAnswer } from "./helpers/game";
 test.describe("Play page (unauthenticated)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("redirects /play/math to /sign-in", async ({ page }) => {
+  test("redirects /play/math to / for unauthenticated users", async ({ page }) => {
     await page.goto("/play/math");
-    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page).toHaveURL("/");
   });
 
-  test("redirects unknown subject to /sign-in for unauthenticated users", async ({ page }) => {
+  test("redirects unknown subject to / for unauthenticated users", async ({ page }) => {
     await page.goto("/play/invalid");
-    await expect(page).toHaveURL(/\/sign-in/);
+    await expect(page).toHaveURL("/");
   });
 });
 
@@ -24,7 +24,7 @@ test.describe("Play page (authenticated)", () => {
   // so running them concurrently within a project causes session state conflicts.
   test.describe.configure({ mode: "serial" });
   // Supabase auth cookies are unreliable on webkit in CI (slow cold connections
-  // cause the middleware getUser() to fail → redirect to /sign-in). Game logic
+  // cause the middleware getUser() to fail → redirect to /). Game logic
   // is server-rendered — no browser-specific behavior to cover on mobile.
   test.skip(({ browserName }) => browserName !== "chromium");
   test.skip(
@@ -33,7 +33,7 @@ test.describe("Play page (authenticated)", () => {
   );
   // storageState is set per-project in playwright.config.ts; if the project's
   // auth file has no cookies (e.g. mobile without TEST_USER_EMAIL_MOBILE set),
-  // skip gracefully rather than letting the test fail with a redirect to /sign-in.
+  // skip gracefully rather than letting the test fail with a redirect to /.
   test.beforeEach(async ({ context }) => {
     const cookies = await context.cookies("http://localhost:3000");
     if (!cookies.some((c) => c.name.includes("-auth-token"))) {
@@ -84,7 +84,9 @@ test.describe("Play page (authenticated)", () => {
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) test.skip();
     await page.getByRole("button", { name: "Quit" }).click();
-    await expect(page).toHaveURL(/\/dashboard/, { timeout: 10000 });
+    // handleQuit awaits /api/sessions/[id]/end before navigating — allow 20 s
+    // to match the budget used by session-resume's cleanup test.
+    await expect(page).toHaveURL(/\/dashboard/, { timeout: 20000 });
   });
 
   test("no-questions fallback shows back-to-dashboard link", async ({ page }) => {

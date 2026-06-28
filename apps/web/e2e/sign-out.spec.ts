@@ -28,8 +28,8 @@ test.describe("Sign-out (student dashboard)", () => {
     // signOut() server action redirects to "/"
     await page.waitForURL("/", { timeout: 10000 });
     await expect(page).toHaveURL("/");
-    // Session cleared — /dashboard should now redirect to /sign-in
+    // Session cleared — /dashboard should now redirect to /
     await page.goto("/dashboard");
-    await expect(page).toHaveURL(/\/sign-in/, { timeout: 8000 });
+    await expect(page).toHaveURL("/", { timeout: 8000 });
   });
 });

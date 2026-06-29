@@ -1,20 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { PasscodeGate } from "@/components/parent/passcode-gate";
 import { exitChildView } from "@/app/(kid)/actions";
 
 export function ParentModeButton() {
   const [showGate, setShowGate] = useState(false);
-  const router = useRouter();
 
   async function handleVerify(pin: string) {
     return exitChildView(pin);
   }
 
   function handleSuccess() {
-    router.push("/parent/dashboard");
+    // Full nav (not router.push) so the parent dashboard re-reads the child's
+    // levels instead of serving a stale Router Cache payload after a level-up.
+    window.location.assign("/parent/dashboard");
   }
 
   return (

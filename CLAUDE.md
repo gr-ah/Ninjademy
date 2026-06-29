@@ -110,6 +110,16 @@ All changes must go through a PR. Feature/fix branches target `dev`; `main` is r
 
 Branch naming: `feat/`, `fix/`, `chore/`, `docs/`
 
+### Releases
+
+Releases are tagged on `main` (`v*.*.*`), which triggers `release.yml`.
+
+1. Open a `dev → main` PR titled `chore(release): merge dev into main for vX.Y.Z`.
+2. After CI passes, squash-merge it **with `--delete-branch`** — deleting `dev` lets `release.yml`'s `ensure-dev-branch` job recreate it from `main`. This delete+recreate **resets `dev` to `main`** and is what prevents squash-divergence.
+3. Tag `main` with `vX.Y.Z` and push the tag. `release.yml` gates prod migrations behind a manual approval on the `Production – ninjademy-prod` environment.
+
+**Always reset `dev` to `main` after a release.** Skipping the delete+recreate leaves `dev` carrying old commits whose content is already on `main` as squashes, so the next `dev → main` merge conflicts (history artifact, not real divergence). If that happens: don't fight the history — build a `release/vX.Y.Z` branch off `main`, apply `dev`'s content (`git checkout origin/dev -- .`, verify `git diff origin/dev` is empty), PR it to `main`, tag, then reset `dev` to `main` (`git push --force-with-lease origin origin/main:refs/heads/dev`).
+
 ## Hard Rules
 - Don’t assume. Don’t hide confusion. Surface tradeoffs.
 - Minimum code that solves the problem. Nothing speculative.

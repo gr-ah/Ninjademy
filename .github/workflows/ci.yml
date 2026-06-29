@@ -32,6 +32,12 @@ jobs:
     name: web E2E (Playwright)
     runs-on: ubuntu-latest
     needs: checks
+    # Serialize all E2E runs globally — concurrent runs against the shared dev
+    # Supabase instance cause flaky failures. Queue rather than cancel so every
+    # PR gets coverage.
+    concurrency:
+      group: e2e-web
+      cancel-in-progress: false
     # "ci" environment: all-branches, no approval gate, dev Supabase credentials.
     # Kept separate from "dev" (main-only, staging deploys) so PRs can run E2E
     # without weakening the deployment environment's branch restrictions.

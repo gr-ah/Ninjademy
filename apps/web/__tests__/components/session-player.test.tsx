@@ -110,7 +110,7 @@ describe("SessionPlayer", () => {
 
   it("shows level-up notification with belt name when leveledUp is true", async () => {
     vi.mocked(global.fetch).mockResolvedValueOnce(
-      mockAnswerResponse({ leveledUp: true, newLevel: 11, xpEarned: 35, levelComplete: true }) as Response
+      mockAnswerResponse({ leveledUp: true, newLevel: 6, xpEarned: 35, levelComplete: false }) as Response
     );
     render(<SessionPlayer {...defaultProps} />);
 
@@ -118,10 +118,10 @@ describe("SessionPlayer", () => {
     await userEvent.click(screen.getByRole("radio", { name: "A" }));
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
+    // Within-belt level-up (level 5 → 6, both White Belt) shows LevelUpModal
     await screen.findByText(/Level up!/);
-    // Level 11 = Yellow Belt, Level 1 — appears in both progress line and feedback banner
-    const yellowBeltEls = screen.getAllByText(/Yellow Belt/);
-    expect(yellowBeltEls.length).toBeGreaterThan(0);
+    const whiteBeltEls = screen.getAllByText(/White Belt/);
+    expect(whiteBeltEls.length).toBeGreaterThan(0);
   });
 
   it("Next button advances to the next question", async () => {

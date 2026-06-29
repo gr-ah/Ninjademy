@@ -1,3 +1,5 @@
+import type { Subject } from "@ninjademy/types";
+
 export type Belt = {
   name: string;
   description: string;
@@ -74,4 +76,75 @@ export function getLevelWithinBelt(level: number): number {
 /** Maps a user level (1–100) to a question difficulty tier (1–10). */
 export function getBeltDifficulty(level: number): number {
   return Math.min(Math.ceil(level / LEVELS_PER_BELT), BELTS.length);
+}
+
+// 10 rank titles per subject, indexed by level-within-belt (0 = level 1, 9 = level 10).
+// Ranks repeat across belts — the same 10 names cycle at each new belt.
+export const NINJA_RANKS: Record<Subject, readonly string[]> = {
+  math: [
+    "Number Scrub",
+    "Digit Scout",
+    "Fraction Fighter",
+    "Formula Phantom",
+    "Equation Ninja",
+    "Ratio Ronin",
+    "Algebra Adept",
+    "Geometry Guardian",
+    "Calculus Crusher",
+    "Math Shogun",
+  ],
+  reading: [
+    "Word Watcher",
+    "Story Scout",
+    "Page Phantom",
+    "Sentence Samurai",
+    "Paragraph Paladin",
+    "Chapter Champion",
+    "Verse Viking",
+    "Prose Protector",
+    "Tale Titan",
+    "Reading Ronin",
+  ],
+  science: [
+    "Lab Lurker",
+    "Atom Adept",
+    "Cell Sentinel",
+    "Circuit Scout",
+    "Element Enforcer",
+    "Force Fighter",
+    "Matter Master",
+    "Energy Envoy",
+    "System Shogun",
+    "Science Sensei",
+  ],
+  writing: [
+    "Ink Initiate",
+    "Draft Disciple",
+    "Clause Climber",
+    "Essay Enforcer",
+    "Paragraph Pioneer",
+    "Voice Vigilante",
+    "Style Striker",
+    "Prose Paladin",
+    "Thesis Titan",
+    "Writing Ronin",
+  ],
+  coding: [
+    "Bug Tracker",
+    "Loop Learner",
+    "Variable Viking",
+    "Function Fighter",
+    "Array Adept",
+    "Object Oracle",
+    "Algorithm Ace",
+    "Data Defender",
+    "System Samurai",
+    "Code Ninja",
+  ],
+};
+
+/** Returns the ninja rank title for a subject at a given global level (1–100). */
+export function getNinjaRank(subject: Subject, level: number): string {
+  const withinBelt = getLevelWithinBelt(level); // 1–10
+  return NINJA_RANKS[subject][withinBelt - 1] ?? "Ninja";
 }

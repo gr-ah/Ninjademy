@@ -7,10 +7,11 @@ import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, QUESTIONS_PER_LEVEL } from "@/lib/belts";
 import { KidButton } from "@/components/kid/kid-button";
 import { StatChip } from "@/components/kid/stat-chip";
 import { BeltUpModal } from "@/components/kid/belt-up-modal";
+import { LevelUpModal } from "@/components/kid/level-up-modal";
 export type { ClientQuestion } from "@/lib/questions";
 
 interface AnswerResult {
@@ -74,9 +75,10 @@ export function SessionPlayer({
   const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [currentLevel, setCurrentLevel] = useState(initialLevel);
-  const [, setFirstAttemptsAnswered] = useState(initialFirstAttemptsAnswered);
+  const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(initialFirstAttemptsAnswered);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const [showBeltUp, setShowBeltUp] = useState(false);
+  const [showLevelUp, setShowLevelUp] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
   const [streak, setStreak] = useState(0);
@@ -85,9 +87,11 @@ export function SessionPlayer({
   const question = queue[currentIndex];
   if (!question) return null;
 
-  const progressPct = Math.round((currentIndex / queue.length) * 100);
   const belt = getBeltForLevel(currentLevel);
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
+  const ninjaRank = getNinjaRank(subject, currentLevel);
+  // Brand green fill per design spec: green = progress within belt, amber = XP/reward only
+  const levelProgressPct = Math.min(Math.round((firstAttemptsAnswered / QUESTIONS_PER_LEVEL) * 100), 100);
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;
@@ -125,9 +129,14 @@ export function SessionPlayer({
 
       setPhase("feedback");
 
-      // Detect belt change for celebration modal
-      if (result.leveledUp && getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name) {
-        setShowBeltUp(true);
+      // Route level-up to the right modal: BeltUpModal for belt crossings, LevelUpModal within-belt
+      if (result.leveledUp) {
+        const beltChanged = getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name;
+        if (beltChanged) {
+          setShowBeltUp(true);
+        } else {
+          setShowLevelUp(true);
+        }
       }
     } catch (err) {
       setSubmitError(
@@ -213,20 +222,62 @@ export function SessionPlayer({
       {showBeltUp && lastResult && (
         <BeltUpModal
           beltName={getBeltForLevel(lastResult.newLevel).name}
+          subject={subject}
+          newLevel={lastResult.newLevel}
           xpEarned={lastResult.xpEarned}
           onContinue={() => setShowBeltUp(false)}
         />
       )}
 
-      {/* Top bar */}
+      {showLevelUp && lastResult && (
+        <LevelUpModal
+          subject={subject}
+          newLevel={lastResult.newLevel}
+          xpEarned={lastResult.xpEarned}
+          onContinue={() => setShowLevelUp(false)}
+        />
+      )}
+
+      {/* Top bar — row 1: ninja rank chip + question position */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 8 }}>
-        <StatChip tone="brand">{`${belt.name} · Lv ${levelWithinBelt}/${LEVELS_PER_BELT} · ${subject}`}</StatChip>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
-            {currentIndex + 1} of {queue.length}
+        <StatChip tone="brand">{`${ninjaRank} · ${belt.name} · ${levelWithinBelt}/${LEVELS_PER_BELT}`}</StatChip>
+        <span style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
+          Q {currentIndex + 1} of {queue.length}
+        </span>
+      </div>
+
+      {/* Top bar — row 2: streak badge (amber chip per spec) + level progress bar (brand green per spec) */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {streak >= 5 && (
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              background: "rgba(245,158,11,.14)",
+              border: "1px solid rgba(245,158,11,.28)",
+              borderRadius: 999,
+              padding: "3px 10px",
+              fontSize: 11,
+              fontWeight: 700,
+              color: "#fbbf24",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2c0 6-6 8-6 14a6 6 0 0 0 12 0c0-6-6-8-6-14z" />
+              <path d="M12 12c0 3-2 4-2 7a2 2 0 0 0 4 0c0-3-2-4-2-7z" />
+            </svg>
+            {streak} streak{streak >= 10 ? " · 2×" : " · 1.5×"}
+          </div>
+        )}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
+          <span style={{ fontSize: 11, color: "var(--color-kid-text-tertiary)" }}>
+            {`${firstAttemptsAnswered}/${QUESTIONS_PER_LEVEL}`}
           </span>
-          <div style={{ width: 80, height: 6, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden" }}>
-            <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${progressPct}%`, transition: "width .3s ease" }} />
+          {/* Brand green fill — green = progress within belt per design spec */}
+          <div style={{ width: 80, height: 5, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden" }}>
+            <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${levelProgressPct}%`, transition: "width .4s ease" }} />
           </div>
         </div>
       </div>
@@ -353,22 +404,7 @@ export function SessionPlayer({
         </div>
       )}
 
-      {/* Inline level-up message */}
-      {phase === "feedback" && lastResult?.leveledUp && (
-        <div
-          style={{
-            background: "rgba(245,158,11,.12)",
-            border: "1px solid var(--color-accent)",
-            borderRadius: "var(--kid-radius-tile)",
-            padding: "10px 16px",
-            textAlign: "center",
-          }}
-        >
-          <p style={{ fontWeight: 800, fontSize: 14, color: "#fbbf24", margin: 0 }}>
-            Level up! You&apos;re now {getBeltForLevel(lastResult.newLevel).name}, Level {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
-          </p>
-        </div>
-      )}
+      {/* Level-up celebration handled by LevelUpModal (within-belt) and BeltUpModal (belt crossing) */}
 
       {/* CTA row */}
       <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
@@ -453,7 +489,8 @@ function Summary({
         {[
           { label: "Score", value: `${correctCount} / ${total}`, color: "var(--color-kid-text)" },
           { label: "XP earned", value: `+${xpEarned} XP`, color: "#fbbf24" },
-          { label: "Belt rank", value: `${belt.name}, Lv ${levelWithinBelt}/${LEVELS_PER_BELT}`, color: "var(--color-brand-400)" },
+          { label: "Rank", value: getNinjaRank(subject, currentLevel), color: "var(--color-brand-400)" },
+          { label: "Belt", value: `${belt.name}, Lv ${levelWithinBelt}/${LEVELS_PER_BELT}`, color: "var(--color-kid-text-secondary)" },
         ].map(({ label, value, color }) => (
           <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ fontSize: 14, color: "var(--color-kid-text-secondary)" }}>{label}</span>

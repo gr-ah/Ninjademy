@@ -64,10 +64,10 @@ function MultipleChoice({
             onPress={() => !disabled && onSelect(opt)}
             style={[
               styles.optionBtn,
-              selected && { borderColor: accentColor, backgroundColor: color.surface },
+              selected && { borderColor: accentColor, borderWidth: 2 },
             ]}
           >
-            <Text style={[styles.optionText, selected && { color: accentColor }]}>{opt}</Text>
+            <Text style={[styles.optionText, selected && { color: accentColor, fontWeight: "700" }]}>{opt}</Text>
           </Pressable>
         );
       })}
@@ -96,10 +96,10 @@ function TrueFalse({
             onPress={() => !disabled && onSelect(val)}
             style={[
               styles.tfBtn,
-              selected && { borderColor: accentColor, backgroundColor: color.surface },
+              selected && { borderColor: accentColor, borderWidth: 2 },
             ]}
           >
-            <Text style={[styles.tfText, selected && { color: accentColor }]}>
+            <Text style={[styles.tfText, selected && { color: accentColor, fontWeight: "700" }]}>
               {val.charAt(0).toUpperCase() + val.slice(1)}
             </Text>
           </Pressable>

@@ -9,6 +9,7 @@ import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-level
 import { QUESTIONS_PER_LEVEL, PASS_THRESHOLD } from "@/lib/belts";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { normalizeAnswer } from "@/lib/normalize-answer";
 
 const XP_PER_CORRECT = 10;
 const XP_LEVELUP_BONUS = 25;
@@ -119,8 +120,8 @@ export async function POST(
   }
 
   const correct =
-    String(answer).trim().toLowerCase() ===
-    String(question.answer).trim().toLowerCase();
+    normalizeAnswer(String(answer)) ===
+    normalizeAnswer(String(question.answer));
 
   // do not award XP if the answer failed to record
   const { error: recordError } = await recordAnswer(supabase, sessionId, questionId, answer, correct);

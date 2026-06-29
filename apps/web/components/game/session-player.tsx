@@ -26,6 +26,22 @@ interface AnswerResult {
 
 type Phase = "question" | "feedback" | "summary";
 
+const STREAK_CHEERS = [
+  "5 in a row! You're on fire! 🔥",
+  "10 in a row! Keep it up! 🔥🔥",
+  "15 in a row! Ninja in the making! 🥷",
+  "20 in a row! UNSTOPPABLE! ⚡",
+  "25 in a row! LEGENDARY! 🏆",
+];
+
+function getStreakCheer(streak: number): string | null {
+  if (streak > 0 && streak % 5 === 0) {
+    const idx = Math.min(streak / 5 - 1, STREAK_CHEERS.length - 1);
+    return STREAK_CHEERS[idx] ?? null;
+  }
+  return null;
+}
+
 interface SessionPlayerProps {
   sessionId: string;
   subject: Subject;
@@ -63,6 +79,8 @@ export function SessionPlayer({
   const [showBeltUp, setShowBeltUp] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
+  const [streak, setStreak] = useState(0);
+  const [streakCheer, setStreakCheer] = useState<string | null>(null);
 
   const question = queue[currentIndex];
   if (!question) return null;
@@ -100,6 +118,11 @@ export function SessionPlayer({
       setCurrentLevel(result.newLevel);
       setFirstAttemptsAnswered(result.firstAttemptsAnswered);
       setSubmittedQuestion(questionSnapshot);
+
+      const newStreak = result.correct ? streak + 1 : 0;
+      setStreak(newStreak);
+      setStreakCheer(getStreakCheer(newStreak));
+
       setPhase("feedback");
 
       // Detect belt change for celebration modal
@@ -313,6 +336,23 @@ export function SessionPlayer({
         </div>
       )}
 
+      {/* Streak cheer */}
+      {phase === "feedback" && streakCheer && (
+        <div
+          style={{
+            background: "rgba(251,191,36,.12)",
+            border: "1px solid rgba(251,191,36,.35)",
+            borderRadius: "var(--kid-radius-tile)",
+            padding: "10px 16px",
+            textAlign: "center",
+          }}
+        >
+          <p style={{ fontWeight: 800, fontSize: 14, color: "#fbbf24", margin: 0 }}>
+            {streakCheer}
+          </p>
+        </div>
+      )}
+
       {/* Inline level-up message */}
       {phase === "feedback" && lastResult?.leveledUp && (
         <div
@@ -439,7 +479,7 @@ function Summary({
       )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto" }}>
-        <Link
+        <a
           href={`/play/${subject}`}
           className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           style={{
@@ -460,7 +500,7 @@ function Summary({
           }}
         >
           Train again
-        </Link>
+        </a>
         <Link
           href="/dashboard"
           className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"

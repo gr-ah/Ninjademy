@@ -42,7 +42,8 @@ test.describe("Session completion", () => {
     await expect(page.getByText(/\d+ \/ \d+/)).toBeVisible();
     await expect(page.getByText("XP earned")).toBeVisible();
     await expect(page.getByText(/\+\d+ XP/)).toBeVisible();
-    await expect(page.getByText("Belt rank")).toBeVisible();
+    await expect(page.getByText("Rank")).toBeVisible();
+    await expect(page.getByText("Belt")).toBeVisible();
     await expect(page.getByRole("link", { name: "Train again" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Back to dojo" })).toBeVisible();
   });

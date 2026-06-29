@@ -16,7 +16,7 @@ export function PasscodeSetup({ hasPasscode }: Props) {
   const [isPending, startTransition] = useTransition();
 
   const inputClass =
-    "bg-neutral-900 border border-neutral-700 rounded-md px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:ring-2 focus:ring-brand-400 w-full tracking-[0.5em] text-center";
+    "bg-surface border border-border-strong rounded-md px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 w-full tracking-[0.5em] text-center";
 
   function reset() {
     setPin("");
@@ -52,22 +52,22 @@ export function PasscodeSetup({ hasPasscode }: Props) {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div>
-          <p className="text-sm font-medium text-neutral-300">Parent passcode</p>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <p className="text-sm font-medium text-fg-muted">Parent passcode</p>
+          <p className="text-xs text-fg-faint mt-0.5">
             {hasPasscode ? "4-digit PIN is set." : "No passcode set — settings are open."}
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <button
             onClick={() => setMode(hasPasscode ? "change" : "set")}
-            className="px-3 py-1.5 rounded-md bg-neutral-800 border border-neutral-700 text-neutral-200 text-xs font-medium hover:bg-neutral-700 transition-colors"
+            className="px-3 py-1.5 rounded-md bg-surface-raised border border-border-strong text-fg text-xs font-medium hover:bg-border-strong transition-colors"
           >
             {hasPasscode ? "Change" : "Set passcode"}
           </button>
           {hasPasscode && (
             <button
               onClick={() => setMode("clear")}
-              className="px-3 py-1.5 rounded-md bg-neutral-800 border border-neutral-700 text-red-400 text-xs font-medium hover:bg-neutral-700 transition-colors"
+              className="px-3 py-1.5 rounded-md bg-surface-raised border border-border-strong text-red-400 text-xs font-medium hover:bg-border-strong transition-colors"
             >
               Remove
             </button>
@@ -80,8 +80,8 @@ export function PasscodeSetup({ hasPasscode }: Props) {
   if (mode === "clear") {
     return (
       <form onSubmit={handleClear} className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-300">Remove passcode</h2>
-        <p className="text-xs text-neutral-500">
+        <h2 className="text-sm font-medium text-fg-muted">Remove passcode</h2>
+        <p className="text-xs text-fg-faint">
           Parent settings and child switching will no longer require a PIN.
         </p>
         {error && <p className="text-xs text-red-400">{error}</p>}
@@ -92,7 +92,7 @@ export function PasscodeSetup({ hasPasscode }: Props) {
             Remove
           </button>
           <button type="button" onClick={reset}
-            className="px-4 py-2 rounded-md bg-neutral-800 border border-neutral-700 text-neutral-400 text-sm hover:bg-neutral-700 transition-colors">
+            className="px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg-muted text-sm hover:bg-border-strong transition-colors">
             Cancel
           </button>
         </div>
@@ -102,10 +102,10 @@ export function PasscodeSetup({ hasPasscode }: Props) {
 
   return (
     <form onSubmit={handleSet} className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium text-neutral-300">
+      <h2 className="text-sm font-medium text-fg-muted">
         {mode === "change" ? "Change passcode" : "Set a passcode"}
       </h2>
-      <p className="text-xs text-neutral-500">4 digits. Required to change settings or return to parent view.</p>
+      <p className="text-xs text-fg-faint">4 digits. Required to change settings or return to parent view.</p>
       <input
         type="password"
         inputMode="numeric"
@@ -134,7 +134,7 @@ export function PasscodeSetup({ hasPasscode }: Props) {
           Save
         </button>
         <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-md bg-neutral-800 border border-neutral-700 text-neutral-400 text-sm hover:bg-neutral-700 transition-colors">
+          className="px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg-muted text-sm hover:bg-border-strong transition-colors">
           Cancel
         </button>
       </div>

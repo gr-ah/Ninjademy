@@ -8,6 +8,7 @@ export type UserProfile = {
   role: string;
   paused: boolean;
   parent_id: string | null;
+  theme: "system" | "light" | "dark";
   created_at: string;
 };
 
@@ -23,10 +24,17 @@ export const getProfile = cache(async (): Promise<UserProfile | null> => {
   const user = await getUser();
   if (!user) return null;
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("users")
-    .select("id, email, name, role, paused, parent_id, created_at")
+    .select("id, email, name, role, paused, parent_id, theme, created_at")
     .eq("id", user.id)
     .single();
+  // PGRST116 = no matching row — a legitimate "no profile yet", return null.
+  // Any other error (missing column after a not-yet-applied migration, RLS, etc.)
+  // must surface: collapsing it to null makes every authed page redirect to "/",
+  // which the middleware bounces back to /dashboard — an infinite redirect loop.
+  if (error && error.code !== "PGRST116") {
+    throw new Error(`getProfile failed for ${user.id}: ${error.message}`);
+  }
   return (data as UserProfile | null) ?? null;
 });

@@ -34,9 +34,9 @@ export function ResumeBanner({ sessions }: { sessions: OpenSession[] }) {
       {sessions.map((s) => (
         <div
           key={s.id}
-          className="flex items-center justify-between rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2.5 text-sm"
+          className="flex items-center justify-between rounded-md border border-border-strong bg-surface px-4 py-2.5 text-sm"
         >
-          <span className="text-neutral-300 capitalize">
+          <span className="text-fg-muted capitalize">
             Unfinished <span className="text-brand-400">{s.subject}</span> session
           </span>
           <div className="flex gap-3">
@@ -49,7 +49,7 @@ export function ResumeBanner({ sessions }: { sessions: OpenSession[] }) {
             <button
               disabled={pending.has(s.id)}
               onClick={() => abandon(s.id)}
-              className="text-neutral-500 hover:text-neutral-300 transition-colors text-xs disabled:opacity-50 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+              className="text-fg-faint hover:text-fg-muted transition-colors text-xs disabled:opacity-50 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             >
               Start Fresh
             </button>

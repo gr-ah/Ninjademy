@@ -56,17 +56,17 @@ export function EditChildForm({ childId, currentName }: Props) {
   }
 
   const inputClass =
-    "bg-neutral-900 border border-neutral-700 rounded-md px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:ring-2 focus:ring-brand-400 w-full";
+    "bg-surface border border-border-strong rounded-md px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 w-full";
   const primaryBtn =
     "self-start px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors disabled:opacity-50";
   const secondaryBtn =
-    "self-start px-4 py-2 rounded-md bg-neutral-800 border border-neutral-700 text-neutral-200 text-sm font-medium hover:bg-neutral-700 transition-colors disabled:opacity-50";
+    "self-start px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg text-sm font-medium hover:bg-border-strong transition-colors disabled:opacity-50";
 
   return (
     <div className="flex flex-col gap-8">
       {/* Name */}
       <form onSubmit={handleName} className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-300">Display name</h2>
+        <h2 className="text-sm font-medium text-fg-muted">Display name</h2>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -82,7 +82,7 @@ export function EditChildForm({ childId, currentName }: Props) {
 
       {/* Password */}
       <form onSubmit={handlePassword} className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-300">New password</h2>
+        <h2 className="text-sm font-medium text-fg-muted">New password</h2>
         <input
           type="password"
           value={password}
@@ -104,9 +104,9 @@ export function EditChildForm({ childId, currentName }: Props) {
       </form>
 
       {/* Remove */}
-      <div className="flex flex-col gap-3 border-t border-neutral-800 pt-6">
+      <div className="flex flex-col gap-3 border-t border-border pt-6">
         <h2 className="text-sm font-medium text-red-400">Remove child</h2>
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-fg-faint">
           Unlink removes them from your account but keeps their progress intact. Delete permanently removes their account.
         </p>
         {removeError && <p className="text-xs text-red-400">{removeError}</p>}
@@ -119,12 +119,12 @@ export function EditChildForm({ childId, currentName }: Props) {
           </button>
         ) : (
           <div className="flex flex-col gap-2">
-            <p className="text-xs text-neutral-400">Choose how to remove:</p>
+            <p className="text-xs text-fg-muted">Choose how to remove:</p>
             <div className="flex gap-2 flex-wrap">
               <button
                 onClick={() => handleRemove(false)}
                 disabled={isPending}
-                className="px-4 py-2 rounded-md border border-neutral-700 text-neutral-300 text-sm hover:bg-neutral-800 transition-colors disabled:opacity-50"
+                className="px-4 py-2 rounded-md border border-border-strong text-fg-muted text-sm hover:bg-surface-raised transition-colors disabled:opacity-50"
               >
                 Unlink
               </button>
@@ -137,7 +137,7 @@ export function EditChildForm({ childId, currentName }: Props) {
               </button>
               <button
                 onClick={() => setConfirmRemove(false)}
-                className="px-4 py-2 rounded-md text-neutral-500 text-sm hover:text-neutral-300 transition-colors"
+                className="px-4 py-2 rounded-md text-fg-faint text-sm hover:text-fg-muted transition-colors"
               >
                 Cancel
               </button>

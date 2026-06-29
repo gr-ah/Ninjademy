@@ -54,8 +54,8 @@ export function PrivacyControls({ childId, paused }: Props) {
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-neutral-200">Account status</p>
-            <p className="text-xs text-neutral-500">Paused accounts cannot start or resume sessions.</p>
+            <p className="text-sm font-medium text-fg">Account status</p>
+            <p className="text-xs text-fg-faint">Paused accounts cannot start or resume sessions.</p>
           </div>
           <button
             onClick={togglePause}
@@ -74,14 +74,14 @@ export function PrivacyControls({ childId, paused }: Props) {
 
       {/* Subject resets */}
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-neutral-200 mb-2">Reset subject progress</p>
+        <p className="text-sm font-medium text-fg mb-2">Reset subject progress</p>
         <div className="flex flex-wrap gap-2">
           {SUBJECTS.map((subject) => (
             <button
               key={subject}
               onClick={() => openResetDialog(subject)}
               disabled={resetPending}
-              className="px-2.5 py-1 rounded border border-neutral-700 text-xs text-neutral-400 hover:border-neutral-500 hover:text-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
+              className="px-2.5 py-1 rounded border border-border-strong text-xs text-fg-muted hover:border-fg-faint hover:text-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
             >
               Reset {SUBJECT_CONFIG[subject].label}
             </button>
@@ -93,16 +93,16 @@ export function PrivacyControls({ childId, paused }: Props) {
       {/* Confirmation dialog */}
       <dialog
         ref={dialogRef}
-        className="rounded-md border border-neutral-700 bg-neutral-950 text-neutral-100 p-5 max-w-xs w-full backdrop:bg-black/60"
+        className="rounded-md border border-border-strong bg-bg text-fg p-5 max-w-xs w-full backdrop:bg-black/60"
       >
         <p className="text-sm font-medium mb-1">Reset progress?</p>
-        <p className="text-xs text-neutral-400 mb-4">
+        <p className="text-xs text-fg-muted mb-4">
           This resets level, XP, and streak to zero for this subject. This cannot be undone.
         </p>
         <div className="flex gap-2 justify-end">
           <button
             onClick={() => dialogRef.current?.close()}
-            className="px-3 py-1.5 rounded border border-neutral-700 text-xs text-neutral-400 hover:border-neutral-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="px-3 py-1.5 rounded border border-border-strong text-xs text-fg-muted hover:border-fg-faint transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Cancel
           </button>

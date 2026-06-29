@@ -5,7 +5,7 @@ export default function NewChildPage() {
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-lg font-semibold">Add child account</h1>
-        <p className="mt-1 text-sm text-neutral-400">
+        <p className="mt-1 text-sm text-fg-muted">
           Your child will use this email and password to sign in.
         </p>
       </div>

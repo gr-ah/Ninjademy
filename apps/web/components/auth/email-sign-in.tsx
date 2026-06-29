@@ -37,11 +37,11 @@ export function EmailSignIn() {
   if (status === "success") {
     return (
       <div className="flex flex-col gap-1 w-full">
-        <p className="text-sm text-neutral-400">
+        <p className="text-sm text-fg-muted">
           Check your inbox — we sent a link to{" "}
           <span className="text-brand-400">{email}</span>.
         </p>
-        <p className="text-xs text-neutral-500">The link expires in 1 hour.</p>
+        <p className="text-xs text-fg-faint">The link expires in 1 hour.</p>
       </div>
     );
   }
@@ -56,7 +56,7 @@ export function EmailSignIn() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         disabled={status === "loading"}
-        className="w-full px-3 py-2.5 rounded-md bg-neutral-900 border border-neutral-700 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+        className="w-full px-3 py-2.5 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
       />
       <button
         type="submit"

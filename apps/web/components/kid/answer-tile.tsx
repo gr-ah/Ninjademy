@@ -24,7 +24,9 @@ export function AnswerTile({ selected = false, correct = false, children, style,
     border = "2px solid var(--color-brand-400, #4ade80)";
     color = "#fff";
   } else if (selected) {
-    border = "2px solid var(--kid-border-strong, rgba(255,255,255,.14))";
+    background = "rgba(74, 222, 128, 0.08)";
+    border = "2px solid var(--color-brand-400, #4ade80)";
+    color = "var(--color-kid-text, #f6f4ff)";
   }
 
   return (

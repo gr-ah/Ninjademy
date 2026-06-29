@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import type { ApiResponse } from "@ninjademy/types";
 import { authRequest } from "@/lib/api-auth";
 import { getSession } from "@/lib/queries/sessions";
 import { getFullQuestion } from "@/lib/queries/answers";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 export async function POST(
   request: Request,
@@ -54,6 +55,13 @@ export async function POST(
     );
   }
 
+  if (question.hint) {
+    return NextResponse.json<ApiResponse<{ hint: string }>>({
+      data: { hint: question.hint },
+      error: null,
+    });
+  }
+
   const optionsLine = question.options?.length
     ? `Answer choices: ${question.options.join(" | ")}\n`
     : "";
@@ -75,6 +83,12 @@ Give a hint that guides the student toward the correct answer without revealing 
   });
 
   const hint = message.content[0]?.type === "text" ? message.content[0].text.trim() : "";
+
+  if (hint) {
+    after(async () => {
+      await createAdminClient().from("questions").update({ hint }).eq("id", questionId);
+    });
+  }
 
   return NextResponse.json<ApiResponse<{ hint: string }>>({
     data: { hint },

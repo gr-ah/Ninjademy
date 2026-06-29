@@ -72,7 +72,7 @@ export async function countCorrectInSession(
   return count ?? 0;
 }
 
-type FullQuestionRow = { prompt: string; options: string[] | null; answer: string; explanation: string | null; level: number };
+type FullQuestionRow = { prompt: string; options: string[] | null; answer: string; explanation: string | null; hint: string | null; level: number };
 
 export async function getFullQuestion(
   supabase: DBClient,
@@ -80,7 +80,7 @@ export async function getFullQuestion(
 ): Promise<FullQuestionRow | null> {
   const { data } = await supabase
     .from("questions")
-    .select("prompt, options, answer, explanation, level")
+    .select("prompt, options, answer, explanation, hint, level")
     .eq("id", questionId)
     .single();
   return data as FullQuestionRow | null;

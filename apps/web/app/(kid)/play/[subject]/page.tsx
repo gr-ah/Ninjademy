@@ -68,7 +68,7 @@ export default async function PlayPage({
       return (
         <div className="max-w-xl">
           <h1 className="text-lg font-semibold mb-2 capitalize">{subject}</h1>
-          <p className="text-sm text-neutral-400 mb-4">
+          <p className="text-sm text-fg-muted mb-4">
             No questions available for this subject yet. Check back soon!
           </p>
           <Link href="/dashboard" className="text-sm text-brand-400 hover:text-brand-300 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">

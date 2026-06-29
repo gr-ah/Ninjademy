@@ -27,6 +27,7 @@ export const useAuthStore = create<AuthState>((set) => ({
             email: session.user.email ?? "",
             name: (session.user.user_metadata?.["full_name"] as string) ?? "",
             role: "student",
+            theme: "system",
             createdAt: session.user.created_at,
           }
         : null,

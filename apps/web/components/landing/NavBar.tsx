@@ -51,9 +51,9 @@ export function NavBar() {
         alignItems: "center",
         justifyContent: "space-between",
         padding: "18px 48px",
-        background: "rgba(10, 9, 22, 0.8)",
+        background: "var(--color-kid-surface)",
         backdropFilter: "blur(16px)",
-        borderBottom: "1px solid rgba(255,255,255,0.07)",
+        borderBottom: "1px solid var(--kid-border)",
       }}
     >
       <div
@@ -76,23 +76,23 @@ export function NavBar() {
             <a
               href={`#${label.toLowerCase().replace(/ /g, "-")}`}
               className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded"
-              style={{ textDecoration: "none", color: "#b7b2dc", fontSize: 14, fontWeight: 700 }}
+              style={{ textDecoration: "none", color: "var(--color-kid-text-secondary)", fontSize: 14, fontWeight: 700 }}
             >
               {label}
             </a>
           </li>
         ))}
         {/* Divider */}
-        <li aria-hidden="true" style={{ width: 1, height: 16, background: "rgba(255,255,255,0.12)" }} />
+        <li aria-hidden="true" style={{ width: 1, height: 16, background: "var(--kid-border-strong)" }} />
         <li>
           <a
             href="#sign-in"
             style={{
               textDecoration: "none",
-              color: "#f6f4ff",
+              color: "var(--color-kid-text)",
               fontSize: 14,
               fontWeight: 700,
-              borderBottom: "1px solid rgba(255,255,255,0.25)",
+              borderBottom: "1px solid var(--kid-border-strong)",
               paddingBottom: 1,
             }}
           >

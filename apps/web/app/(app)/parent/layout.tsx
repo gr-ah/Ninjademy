@@ -17,22 +17,22 @@ export default async function ParentLayout({ children }: { children: React.React
 
   return (
     <div className="max-w-4xl">
-      <nav className="flex gap-4 mb-6 text-sm border-b border-neutral-800 pb-3">
+      <nav className="flex gap-4 mb-6 text-sm border-b border-border pb-3">
         <Link
           href="/parent/dashboard"
-          className="text-neutral-400 hover:text-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+          className="text-fg-muted hover:text-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
         >
           Overview
         </Link>
         <Link
           href="/parent/children/new"
-          className="text-neutral-400 hover:text-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+          className="text-fg-muted hover:text-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
         >
           Add child
         </Link>
         <Link
           href="/parent/settings"
-          className="text-neutral-400 hover:text-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+          className="text-fg-muted hover:text-fg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
         >
           Settings
         </Link>

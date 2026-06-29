@@ -5,12 +5,12 @@ export function RoleGateBanner() {
     <div className="max-w-lg">
       <div className="rounded-md border border-brand-600 bg-brand-400/5 px-6 py-5 flex flex-col gap-4">
         <div>
-          <h1 className="text-base font-semibold text-neutral-100">Parent Dashboard</h1>
-          <p className="mt-1 text-sm text-neutral-400">
+          <h1 className="text-base font-semibold text-fg">Parent Dashboard</h1>
+          <p className="mt-1 text-sm text-fg-muted">
             Monitor your children&apos;s learning progress, manage their accounts, and receive weekly reports.
           </p>
         </div>
-        <ul className="text-sm text-neutral-400 flex flex-col gap-1 list-disc list-inside">
+        <ul className="text-sm text-fg-muted flex flex-col gap-1 list-disc list-inside">
           <li>View subject levels and XP for each child</li>
           <li>See session history and accuracy trends</li>
           <li>Pause accounts or reset subject progress</li>

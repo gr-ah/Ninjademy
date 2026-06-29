@@ -19,7 +19,7 @@ function formatWeek(iso: string): string {
 export function AccuracyChartInner({ data }: { data: WeeklyAccuracyPoint[] }) {
   if (!data.length) {
     return (
-      <div className="h-48 flex items-center justify-center text-sm text-neutral-500">
+      <div className="h-48 flex items-center justify-center text-sm text-fg-faint">
         No session data yet.
       </div>
     );
@@ -45,21 +45,21 @@ export function AccuracyChartInner({ data }: { data: WeeklyAccuracyPoint[] }) {
       <LineChart data={pivoted} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
         <XAxis
           dataKey="week"
-          tick={{ fontSize: 11, fill: "#737373" }}
+          tick={{ fontSize: 11, fill: "var(--fg-faint)" }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
           domain={[0, 100]}
-          tick={{ fontSize: 11, fill: "#737373" }}
+          tick={{ fontSize: 11, fill: "var(--fg-faint)" }}
           axisLine={false}
           tickLine={false}
           tickFormatter={(v) => `${v}%`}
         />
         <Tooltip
-          contentStyle={{ backgroundColor: "#171717", border: "1px solid #404040", borderRadius: 6, fontSize: 12 }}
+          contentStyle={{ backgroundColor: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 6, fontSize: 12 }}
           formatter={(value) => [`${value}%`]}
-          labelStyle={{ color: "#a3a3a3" }}
+          labelStyle={{ color: "var(--fg-muted)" }}
         />
         <Legend
           wrapperStyle={{ fontSize: 11, paddingTop: 8 }}

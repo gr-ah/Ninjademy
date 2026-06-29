@@ -67,8 +67,8 @@ export default function LandingPage() {
     <div
       style={{
         fontFamily: "'Nunito', system-ui, sans-serif",
-        background: "#0f0e1a",
-        color: "#f6f4ff",
+        background: "var(--color-kid-bg)",
+        color: "var(--color-kid-text)",
         minHeight: "100vh",
         overflowX: "clip",
         position: "relative",
@@ -138,7 +138,7 @@ export default function LandingPage() {
             letterSpacing: "-0.02em",
           }}
         >
-          <span style={{ display: "block", color: "#f6f4ff" }}>Learn like a ninja.</span>
+          <span style={{ display: "block", color: "var(--color-kid-text)" }}>Learn like a ninja.</span>
           <span
             style={{
               display: "block",
@@ -152,7 +152,7 @@ export default function LandingPage() {
           </span>
         </h1>
 
-        <p style={{ fontSize: 18, color: "#b7b2dc", maxWidth: 520, lineHeight: 1.6, marginBottom: 40 }}>
+        <p style={{ fontSize: 18, color: "var(--color-kid-text-secondary)", maxWidth: 520, lineHeight: 1.6, marginBottom: 40 }}>
           5 subjects. 10 belt levels. Endless questions that adapt to your child&apos;s pace. This isn&apos;t homework — it&apos;s a dojo.
         </p>
 
@@ -179,11 +179,11 @@ export default function LandingPage() {
             style={{
               textDecoration: "none",
               background: "transparent",
-              color: "#f6f4ff",
+              color: "var(--color-kid-text)",
               fontWeight: 700,
               fontSize: 16,
               padding: "18px 28px",
-              border: "1px solid rgba(255,255,255,0.12)",
+              border: "1px solid var(--kid-border-strong)",
               borderRadius: 999,
             }}
           >
@@ -267,9 +267,9 @@ export default function LandingPage() {
         style={{
           position: "relative",
           zIndex: 1,
-          background: "#1a1833",
-          borderTop: "1px solid rgba(255,255,255,0.07)",
-          borderBottom: "1px solid rgba(255,255,255,0.07)",
+          background: "var(--color-kid-surface)",
+          borderTop: "1px solid var(--kid-border)",
+          borderBottom: "1px solid var(--kid-border)",
         }}
       >
         <div
@@ -291,13 +291,13 @@ export default function LandingPage() {
               style={{
                 textAlign: "center",
                 padding: "0 32px",
-                borderRight: i < 2 ? "1px solid rgba(255,255,255,0.07)" : "none",
+                borderRight: i < 2 ? "1px solid var(--kid-border)" : "none",
               }}
             >
               <div style={{ fontSize: 48, fontWeight: 900, lineHeight: 1, color: "#4ade80", marginBottom: 4 }}>
                 {stat.num}
               </div>
-              <div style={{ fontSize: 13, color: "#b7b2dc", fontWeight: 700 }}>{stat.label}</div>
+              <div style={{ fontSize: 13, color: "var(--color-kid-text-secondary)", fontWeight: 700 }}>{stat.label}</div>
             </div>
           ))}
         </div>
@@ -337,8 +337,8 @@ export default function LandingPage() {
             <div
               key={step.n}
               style={{
-                background: "#1a1833",
-                border: "1px solid rgba(255,255,255,0.07)",
+                background: "var(--color-kid-surface)",
+                border: "1px solid var(--kid-border)",
                 borderRadius: 18,
                 padding: "32px 28px",
                 position: "relative",
@@ -350,7 +350,7 @@ export default function LandingPage() {
                   fontSize: 64,
                   fontWeight: 900,
                   lineHeight: 1,
-                  color: "rgba(255,255,255,0.05)",
+                  color: "var(--kid-border-strong)",
                   position: "absolute",
                   top: 12,
                   right: 16,
@@ -360,7 +360,7 @@ export default function LandingPage() {
               </div>
               <div style={{ fontSize: 32, marginBottom: 16 }}>{step.emoji}</div>
               <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 8 }}>{step.title}</h3>
-              <p style={{ fontSize: 14, color: "#b7b2dc", lineHeight: 1.55 }}>{step.body}</p>
+              <p style={{ fontSize: 14, color: "var(--color-kid-text-secondary)", lineHeight: 1.55 }}>{step.body}</p>
               <span
                 style={{
                   display: "inline-block",
@@ -386,8 +386,8 @@ export default function LandingPage() {
         style={{
           position: "relative",
           zIndex: 1,
-          background: "#1a1833",
-          borderTop: "1px solid rgba(255,255,255,0.07)",
+          background: "var(--color-kid-surface)",
+          borderTop: "1px solid var(--kid-border)",
         }}
       >
         <div style={{ maxWidth: 1000, margin: "0 auto", padding: "80px 40px" }}>
@@ -526,8 +526,8 @@ export default function LandingPage() {
         style={{
           position: "relative",
           zIndex: 1,
-          borderTop: "1px solid rgba(255,255,255,0.07)",
-          borderBottom: "1px solid rgba(255,255,255,0.07)",
+          borderTop: "1px solid var(--kid-border)",
+          borderBottom: "1px solid var(--kid-border)",
           padding: "32px 40px",
         }}
       >
@@ -537,7 +537,7 @@ export default function LandingPage() {
             fontWeight: 700,
             letterSpacing: "0.1em",
             textTransform: "uppercase",
-            color: "#8a85b4",
+            color: "var(--color-kid-text-tertiary)",
             textAlign: "center",
             marginBottom: 20,
           }}
@@ -570,10 +570,10 @@ export default function LandingPage() {
                     }}
                   />
                 </div>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#8a85b4" }}>{belt.name}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--color-kid-text-tertiary)" }}>{belt.name}</span>
               </div>
               {i < BELT_SWATCHES.length - 1 && (
-                <span style={{ fontSize: 14, color: "rgba(255,255,255,0.14)", marginBottom: 14 }}>›</span>
+                <span style={{ fontSize: 14, color: "var(--color-kid-text-tertiary)", marginBottom: 14 }}>›</span>
               )}
             </div>
           ))}
@@ -586,7 +586,7 @@ export default function LandingPage() {
         style={{
           position: "relative",
           zIndex: 1,
-          borderTop: "1px solid rgba(255,255,255,0.07)",
+          borderTop: "1px solid var(--kid-border)",
         }}
       >
         <div style={{ maxWidth: 700, margin: "0 auto", padding: "96px 40px" }}>
@@ -598,10 +598,10 @@ export default function LandingPage() {
               marginBottom: 24,
             }}
           >
-            <span style={{ display: "block", color: "#f6f4ff" }}>Questions that</span>
+            <span style={{ display: "block", color: "var(--color-kid-text)" }}>Questions that</span>
             <span style={{ display: "block", color: "#4ade80" }}>grow with them.</span>
           </h2>
-          <p style={{ fontSize: 18, color: "#9ca3af", lineHeight: 1.65, marginBottom: 48, maxWidth: 520 }}>
+          <p style={{ fontSize: 18, color: "var(--color-kid-text-secondary)", lineHeight: 1.65, marginBottom: 48, maxWidth: 520 }}>
             Every session adapts in real time — harder when they&apos;re flying, easier when they need it. Progress is always visible, always meaningful.
           </p>
 
@@ -631,8 +631,8 @@ export default function LandingPage() {
                   </svg>
                 </div>
                 <div>
-                  <div style={{ fontSize: 17, fontWeight: 800, color: "#f6f4ff", marginBottom: 4 }}>{item.title}</div>
-                  <div style={{ fontSize: 15, color: "#9ca3af", lineHeight: 1.5 }}>{item.body}</div>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: "var(--color-kid-text)", marginBottom: 4 }}>{item.title}</div>
+                  <div style={{ fontSize: 15, color: "var(--color-kid-text-secondary)", lineHeight: 1.5 }}>{item.body}</div>
                 </div>
               </li>
             ))}
@@ -680,7 +680,7 @@ export default function LandingPage() {
         >
           Your child&apos;s first belt is waiting.
         </h2>
-        <p style={{ fontSize: 17, color: "#b7b2dc", marginBottom: 40, lineHeight: 1.6 }}>
+        <p style={{ fontSize: 17, color: "var(--color-kid-text-secondary)", marginBottom: 40, lineHeight: 1.6 }}>
           Sign up free. Works on web and mobile. No credit card required.
         </p>
 
@@ -700,14 +700,14 @@ export default function LandingPage() {
           <EmailSignIn />
 
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.08)" }} />
-            <span style={{ fontSize: 12, color: "#8a85b4" }}>or</span>
-            <div style={{ flex: 1, height: 1, background: "rgba(255,255,255,0.08)" }} />
+            <div style={{ flex: 1, height: 1, background: "var(--kid-border)" }} />
+            <span style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)" }}>or</span>
+            <div style={{ flex: 1, height: 1, background: "var(--kid-border)" }} />
           </div>
 
           <OAuthButtons />
 
-          <p style={{ fontSize: 12, color: "#8a85b4", marginTop: 4 }}>
+          <p style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: 4 }}>
             No account? We&apos;ll create one when you click the link.
           </p>
         </div>
@@ -718,13 +718,13 @@ export default function LandingPage() {
         style={{
           position: "relative",
           zIndex: 1,
-          borderTop: "1px solid rgba(255,255,255,0.07)",
+          borderTop: "1px solid var(--kid-border)",
           padding: "24px 40px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
           fontSize: 13,
-          color: "#8a85b4",
+          color: "var(--color-kid-text-tertiary)",
         }}
       >
         <span>© 2025 Ninjademy</span>

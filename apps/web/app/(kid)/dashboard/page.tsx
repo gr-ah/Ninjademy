@@ -12,6 +12,7 @@ import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belt
 import { SubjectTile } from "@/components/kid/subject-tile";
 import { StatChip } from "@/components/kid/stat-chip";
 import { ParentModeButton } from "@/components/kid/parent-mode-button";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut } from "@/app/(kid)/actions";
 import { DELEGATE_COOKIE } from "@/lib/delegate";
 
@@ -27,10 +28,10 @@ export default async function KidDashboardPage() {
   let effectiveProfile = profile;
   if (delegateChildId && profile.role === "parent") {
     const admin = createAdminClient();
-    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; created_at: string };
+    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; theme: "system" | "light" | "dark"; created_at: string };
     const { data: childRow } = await admin
       .from("users")
-      .select("id, name, role, paused, email, parent_id, created_at")
+      .select("id, name, role, paused, email, parent_id, theme, created_at")
       .eq("id", delegateChildId)
       .eq("parent_id", profile.id)
       .single() as { data: UserRow | null };
@@ -178,7 +179,8 @@ export default async function KidDashboardPage() {
       </div>
 
       {/* Bottom actions */}
-      <div style={{ textAlign: "center", marginTop: 32, display: "flex", justifyContent: "center", gap: 16 }}>
+      <div style={{ textAlign: "center", marginTop: 32, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+        <ThemeToggle variant="kid" />
         {delegateChildId ? (
           <ParentModeButton />
         ) : (

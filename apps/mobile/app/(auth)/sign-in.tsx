@@ -1,8 +1,8 @@
 import { MagicLinkInput } from "@/components/auth/MagicLinkInput";
 import { OAuthButton } from "@/components/auth/OAuthButton";
 import { SubjectPillRow } from "@/components/landing/SubjectPillRow";
-import { color } from "@/lib/theme";
-import { useEffect, useRef, useState } from "react";
+import { useTheme, type Colors } from "@/lib/theme";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
@@ -20,6 +20,8 @@ const BELT_COLORS = [
 
 export default function SignInScreen() {
   const [oauthError, setOauthError] = useState("");
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const floatAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -135,10 +137,11 @@ export default function SignInScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
   scroll: {
     flex: 1,
-    backgroundColor: color.kidBg,
+    backgroundColor: c.kidBg,
   },
   container: {
     flexGrow: 1,
@@ -156,7 +159,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 6,
-    backgroundColor: color.brand,
+    backgroundColor: c.brand,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -167,7 +170,7 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 20,
     fontWeight: "900",
-    color: color.brand,
+    color: c.brand,
     letterSpacing: -0.3,
   },
   liveBadge: {
@@ -185,12 +188,12 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: color.brand,
+    backgroundColor: c.brand,
   },
   liveText: {
     fontSize: 11,
     fontWeight: "700",
-    color: color.brand,
+    color: c.brand,
   },
   mascot: {
     width: 110,
@@ -206,7 +209,7 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.15)",
+    borderColor: c.kidBorder,
   },
   headlineWrap: {
     alignItems: "center",
@@ -216,14 +219,14 @@ const styles = StyleSheet.create({
   h1White: {
     fontSize: 32,
     fontWeight: "900",
-    color: color.kidText,
+    color: c.kidText,
     textAlign: "center",
     letterSpacing: -0.5,
   },
   h1Green: {
     fontSize: 32,
     fontWeight: "900",
-    color: color.brand,
+    color: c.brand,
     textAlign: "center",
     letterSpacing: -0.5,
   },
@@ -232,7 +235,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
-    color: color.kidTextSecondary,
+    color: c.kidTextSecondary,
     textAlign: "center",
     lineHeight: 22,
     paddingHorizontal: 32,
@@ -250,23 +253,23 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: color.kidBorder,
+    backgroundColor: c.kidBorder,
   },
   dividerText: {
     fontSize: 12,
-    color: color.kidTextSecondary,
+    color: c.kidTextSecondary,
   },
   oauthWrap: {
     gap: 10,
   },
   error: {
     fontSize: 13,
-    color: color.error,
+    color: c.error,
     textAlign: "center",
   },
   fine: {
     fontSize: 12,
-    color: color.kidTextSecondary,
+    color: c.kidTextSecondary,
     textAlign: "center",
     paddingHorizontal: 32,
   },

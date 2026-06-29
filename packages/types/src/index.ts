@@ -1,12 +1,16 @@
 // Subjects
 export type Subject = "math" | "reading" | "science" | "writing" | "coding";
 
+// Theme preference ('system' follows the OS setting)
+export type ThemePreference = "system" | "light" | "dark";
+
 // User & auth
 export interface User {
   id: string;
   email: string;
   name: string;
   role: "student" | "parent" | "admin";
+  theme: ThemePreference;
   createdAt: string;
 }
 

@@ -34,7 +34,7 @@ export function CreateChildForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-sm">
       <div className="flex flex-col gap-1">
-        <label htmlFor="child-name" className="text-xs text-neutral-400">Name</label>
+        <label htmlFor="child-name" className="text-xs text-fg-muted">Name</label>
         <input
           id="child-name"
           required
@@ -42,11 +42,11 @@ export function CreateChildForm() {
           onChange={(e) => setName(e.target.value)}
           disabled={loading}
           placeholder="Alex"
-          className="px-3 py-2 rounded-md bg-neutral-900 border border-neutral-700 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="child-email" className="text-xs text-neutral-400">Email</label>
+        <label htmlFor="child-email" className="text-xs text-fg-muted">Email</label>
         <input
           id="child-email"
           type="email"
@@ -55,11 +55,11 @@ export function CreateChildForm() {
           onChange={(e) => setEmail(e.target.value)}
           disabled={loading}
           placeholder="alex@example.com"
-          className="px-3 py-2 rounded-md bg-neutral-900 border border-neutral-700 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="child-password" className="text-xs text-neutral-400">Password</label>
+        <label htmlFor="child-password" className="text-xs text-fg-muted">Password</label>
         <input
           id="child-password"
           type="password"
@@ -69,7 +69,7 @@ export function CreateChildForm() {
           onChange={(e) => setPassword(e.target.value)}
           disabled={loading}
           placeholder="At least 8 characters"
-          className="px-3 py-2 rounded-md bg-neutral-900 border border-neutral-700 text-sm text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
         />
       </div>
       {error && <p className="text-xs text-error">{error}</p>}

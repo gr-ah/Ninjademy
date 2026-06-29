@@ -19,7 +19,7 @@ export function StarField() {
       s.style.cssText = `
         position: absolute;
         border-radius: 50%;
-        background: #fff;
+        background: var(--star-color);
         left: ${Math.random() * 100}%;
         top: ${Math.random() * 100}%;
         width: ${size}px;

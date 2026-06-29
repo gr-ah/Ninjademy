@@ -1,8 +1,10 @@
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
+import { useThemeStore } from "@/lib/theme-store";
 import { registerPushToken, routeFromNotification } from "@/lib/notifications";
 import { syncOfflineQueue } from "@/lib/sync";
-import { color } from "@/lib/theme";
+import { useTheme, type Colors } from "@/lib/theme";
+import type { ThemePreference } from "@ninjademy/types";
 import NetInfo from "@react-native-community/netinfo";
 import * as Linking from "expo-linking";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -10,7 +12,7 @@ import * as Notifications from "expo-notifications";
 import { Slot, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -34,6 +36,8 @@ export default function RootLayout() {
   // confirmed by Face ID yet (cold-start only; new sign-ins skip the gate).
   const [biometricPending, setBiometricPending] = useState(false);
   const biometricTriggered = useRef(false);
+  const { colors, scheme } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   function hideSplash() {
     if (!splashHidden.current) {
@@ -100,7 +104,7 @@ export default function RootLayout() {
           setTimeout(() => {
             supabase
               .from("users")
-              .select("role")
+              .select("role, theme")
               .eq("id", sessionUserId)
               .single()
               .then(
@@ -110,6 +114,9 @@ export default function RootLayout() {
                     useAuthStore.getState().session?.user.id === sessionUserId
                   ) {
                     updateUserRole(data.role as "student" | "parent" | "admin");
+                  }
+                  if (data?.theme) {
+                    useThemeStore.getState().hydrateFromServer(data.theme as ThemePreference);
                   }
                 },
                 () => {}, // Fix: swallow RLS/network errors — role defaults to 'student'.
@@ -200,11 +207,11 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       {biometricPending ? (
         <View style={styles.lockScreen}>
           <Text style={styles.lockTitle}>Ninjademy</Text>
-          <ActivityIndicator color={color.brand} style={{ marginTop: 24 }} />
+          <ActivityIndicator color={colors.brand} style={{ marginTop: 24 }} />
           <Text style={styles.lockSub}>Waiting for Face ID…</Text>
         </View>
       ) : (
@@ -214,14 +221,15 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-  lockScreen: {
-    flex: 1,
-    backgroundColor: color.bg,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-  },
-  lockTitle: { fontSize: 32, fontWeight: "700", color: color.brand },
-  lockSub: { fontSize: 14, color: color.textMuted, marginTop: 8 },
-});
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    lockScreen: {
+      flex: 1,
+      backgroundColor: c.bg,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+    },
+    lockTitle: { fontSize: 32, fontWeight: "700", color: c.brand },
+    lockSub: { fontSize: 14, color: c.textMuted, marginTop: 8 },
+  });

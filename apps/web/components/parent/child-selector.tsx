@@ -29,7 +29,7 @@ export function ChildSelector({ children, selectedChildId }: Props) {
           className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
             child.id === selectedChildId
               ? "bg-brand-400 text-neutral-950"
-              : "border border-neutral-700 text-neutral-400 hover:border-neutral-500 hover:text-neutral-200"
+              : "border border-border-strong text-fg-muted hover:border-fg-faint hover:text-fg"
           }`}
         >
           {child.name}

@@ -8,6 +8,7 @@ export type UserProfile = {
   role: string;
   paused: boolean;
   parent_id: string | null;
+  theme: "system" | "light" | "dark";
   created_at: string;
 };
 
@@ -25,7 +26,7 @@ export const getProfile = cache(async (): Promise<UserProfile | null> => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("users")
-    .select("id, email, name, role, paused, parent_id, created_at")
+    .select("id, email, name, role, paused, parent_id, theme, created_at")
     .eq("id", user.id)
     .single();
   return (data as UserProfile | null) ?? null;

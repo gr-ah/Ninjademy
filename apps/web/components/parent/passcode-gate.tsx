@@ -84,8 +84,8 @@ export function PasscodeGate({
     >
       <div
         style={{
-          background: "#1a1928",
-          border: "1px solid rgba(255,255,255,0.1)",
+          background: "var(--color-kid-surface)",
+          border: "1px solid var(--kid-border-strong)",
           borderRadius: 20,
           padding: "32px 28px",
           width: "100%",
@@ -97,11 +97,11 @@ export function PasscodeGate({
         }}
       >
         <div style={{ textAlign: "center" }}>
-          <p style={{ fontSize: 18, fontWeight: 700, color: "#f6f4ff", marginBottom: 6 }}>
+          <p style={{ fontSize: 18, fontWeight: 700, color: "var(--color-kid-text)", marginBottom: 6 }}>
             {title}
           </p>
           {description && (
-            <p style={{ fontSize: 13, color: "rgba(255,255,255,0.45)" }}>{description}</p>
+            <p style={{ fontSize: 13, color: "var(--color-kid-text-tertiary)" }}>{description}</p>
           )}
         </div>
 
@@ -127,9 +127,9 @@ export function PasscodeGate({
                 borderRadius: 12,
                 border: error
                   ? "2px solid #f87171"
-                  : "2px solid rgba(255,255,255,0.15)",
-                background: "rgba(255,255,255,0.06)",
-                color: "#f6f4ff",
+                  : "2px solid var(--kid-border-strong)",
+                background: "var(--color-kid-surface-sunken)",
+                color: "var(--color-kid-text)",
                 outline: "none",
                 transition: "border-color 0.15s",
               }}
@@ -145,7 +145,7 @@ export function PasscodeGate({
         )}
 
         {loading && (
-          <p style={{ fontSize: 12, color: "rgba(255,255,255,0.4)" }}>Verifying…</p>
+          <p style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)" }}>Verifying…</p>
         )}
 
         {onCancel && (
@@ -154,7 +154,7 @@ export function PasscodeGate({
             disabled={loading}
             style={{
               fontSize: 13,
-              color: "rgba(255,255,255,0.35)",
+              color: "var(--color-kid-text-tertiary)",
               background: "none",
               border: "none",
               cursor: "pointer",

@@ -41,17 +41,17 @@ export function ParentSettingsForm({ currentName, currentEmail }: Props) {
   }
 
   const inputClass =
-    "bg-neutral-900 border border-neutral-700 rounded-md px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:ring-2 focus:ring-brand-400 w-full";
+    "bg-surface border border-border-strong rounded-md px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 w-full";
   const primaryBtn =
     "self-start px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors disabled:opacity-50";
   const secondaryBtn =
-    "self-start px-4 py-2 rounded-md bg-neutral-800 border border-neutral-700 text-neutral-200 text-sm font-medium hover:bg-neutral-700 transition-colors disabled:opacity-50";
+    "self-start px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg text-sm font-medium hover:bg-border-strong transition-colors disabled:opacity-50";
 
   return (
     <div className="flex flex-col gap-8">
       {/* Name */}
       <form onSubmit={handleName} className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-300">Display name</h2>
+        <h2 className="text-sm font-medium text-fg-muted">Display name</h2>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -67,7 +67,7 @@ export function ParentSettingsForm({ currentName, currentEmail }: Props) {
 
       {/* Email */}
       <form onSubmit={handleEmail} className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-neutral-300">Email address</h2>
+        <h2 className="text-sm font-medium text-fg-muted">Email address</h2>
         <input
           type="email"
           value={email}
@@ -75,7 +75,7 @@ export function ParentSettingsForm({ currentName, currentEmail }: Props) {
           required
           className={inputClass}
         />
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-fg-faint">
           A confirmation link will be sent to the new address.
         </p>
         {emailError && <p className="text-xs text-red-400">{emailError}</p>}

@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
-import { color } from "@/lib/theme";
+import { useTheme, type Colors } from "@/lib/theme";
 import * as Linking from "expo-linking";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -16,6 +16,8 @@ export function MagicLinkInput() {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   async function handleSend() {
     const trimmed = email.trim();
@@ -54,7 +56,7 @@ export function MagicLinkInput() {
       <TextInput
         style={styles.input}
         placeholder="Email address"
-        placeholderTextColor={color.textMuted}
+        placeholderTextColor={colors.textMuted}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -69,7 +71,7 @@ export function MagicLinkInput() {
         style={({ pressed }) => [styles.btn, (pressed || loading || !email.trim()) && styles.btnDim]}
       >
         {loading ? (
-          <ActivityIndicator size="small" color={color.onBrand} />
+          <ActivityIndicator size="small" color={colors.onBrand} />
         ) : (
           <Text style={styles.btnLabel}>Send magic link</Text>
         )}
@@ -79,31 +81,32 @@ export function MagicLinkInput() {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { width: "100%", gap: 10 },
-  input: {
-    width: "100%",
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: color.border,
-    backgroundColor: color.surface,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    fontSize: 15,
-    color: color.text,
-  },
-  btn: {
-    width: "100%",
-    backgroundColor: color.brand,
-    borderRadius: 8,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  btnDim: { opacity: 0.5 },
-  btnLabel: { fontSize: 15, fontWeight: "600", color: color.onBrand },
-  error: { fontSize: 13, color: color.error, textAlign: "center" },
-  sentWrap: { alignItems: "center", gap: 8 },
-  sentText: { fontSize: 16, fontWeight: "600", color: color.text },
-  sentSub: { fontSize: 13, color: color.textMuted, textAlign: "center" },
-  resend: { fontSize: 13, color: color.brand, marginTop: 4 },
-});
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    wrap: { width: "100%", gap: 10 },
+    input: {
+      width: "100%",
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: c.border,
+      backgroundColor: c.surface,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      fontSize: 15,
+      color: c.text,
+    },
+    btn: {
+      width: "100%",
+      backgroundColor: c.brand,
+      borderRadius: 8,
+      paddingVertical: 12,
+      alignItems: "center",
+    },
+    btnDim: { opacity: 0.5 },
+    btnLabel: { fontSize: 15, fontWeight: "600", color: c.onBrand },
+    error: { fontSize: 13, color: c.error, textAlign: "center" },
+    sentWrap: { alignItems: "center", gap: 8 },
+    sentText: { fontSize: 16, fontWeight: "600", color: c.text },
+    sentSub: { fontSize: 13, color: c.textMuted, textAlign: "center" },
+    resend: { fontSize: 13, color: c.brand, marginTop: 4 },
+  });

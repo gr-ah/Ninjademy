@@ -15,13 +15,15 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import type { SubjectLevel } from "@ninjademy/types";
-import { color } from "@/lib/theme";
+import { useTheme, type Colors } from "@/lib/theme";
 
 export default function DashboardScreen() {
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
   const user = useAuthStore((s) => s.user);
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [levels, setLevels] = useState<SubjectLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -67,7 +69,7 @@ export default function DashboardScreen() {
         </Text>
       )}
       {loading ? (
-        <ActivityIndicator color={color.brand} style={{ marginTop: 32 }} />
+        <ActivityIndicator color={colors.brand} style={{ marginTop: 32 }} />
       ) : error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
@@ -108,44 +110,45 @@ export default function DashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: color.bg },
-  container: { padding: 16, gap: 12 },
-  containerLandscape: { paddingHorizontal: 40 },
-  heading: { fontSize: 16, fontWeight: "600", color: color.text, marginBottom: 4 },
-  syncText: { fontSize: 11, color: color.textMuted },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  card: {
-    width: "47%",
-    backgroundColor: color.surface,
-    borderWidth: 1,
-    borderColor: color.border,
-    borderRadius: 8,
-    padding: 16,
-    gap: 4,
-  },
-  cardPressed: { opacity: 0.6 },
-  subjectLabel: {
-    fontSize: 10,
-    letterSpacing: 1.5,
-    textTransform: "uppercase",
-    color: color.textMuted,
-  },
-  beltName: { fontSize: 15, fontWeight: "700" },
-  levelText: { fontSize: 11, color: color.textMuted },
-  xp: { fontSize: 12, color: color.textMuted },
-  errorWrap: { alignItems: "center", gap: 12, marginTop: 32 },
-  errorText: { fontSize: 13, color: color.error, textAlign: "center" },
-  retryBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: color.borderStrong,
-  },
-  retryText: { fontSize: 13, color: color.text },
-});
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    scroll: { flex: 1, backgroundColor: c.bg },
+    container: { padding: 16, gap: 12 },
+    containerLandscape: { paddingHorizontal: 40 },
+    heading: { fontSize: 16, fontWeight: "600", color: c.text, marginBottom: 4 },
+    syncText: { fontSize: 11, color: c.textMuted },
+    grid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 12,
+    },
+    card: {
+      width: "47%",
+      backgroundColor: c.surface,
+      borderWidth: 1,
+      borderColor: c.border,
+      borderRadius: 8,
+      padding: 16,
+      gap: 4,
+    },
+    cardPressed: { opacity: 0.6 },
+    subjectLabel: {
+      fontSize: 10,
+      letterSpacing: 1.5,
+      textTransform: "uppercase",
+      color: c.textMuted,
+    },
+    beltName: { fontSize: 15, fontWeight: "700" },
+    levelText: { fontSize: 11, color: c.textMuted },
+    xp: { fontSize: 12, color: c.textMuted },
+    errorWrap: { alignItems: "center", gap: 12, marginTop: 32 },
+    errorText: { fontSize: 13, color: c.error, textAlign: "center" },
+    retryBtn: {
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: 6,
+      borderWidth: 1,
+      borderColor: c.borderStrong,
+    },
+    retryText: { fontSize: 13, color: c.text },
+  });

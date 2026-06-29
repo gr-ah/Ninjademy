@@ -4,7 +4,7 @@ import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belt
 import { getChildren, getChildSubjectLevels, getChildRecentSessions } from "@/lib/queries/parent";
 import type { ChildRow, SubjectLevelRow, SessionRow } from "@/lib/queries/parent";
 import { apiFetch, getAuthHeader } from "@/lib/game-api";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -14,7 +14,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { color } from "@/lib/theme";
+import { useTheme, type Colors } from "@/lib/theme";
 import type { Subject } from "@ninjademy/types";
 
 function formatAccuracy(count: number, total: number): string {
@@ -28,6 +28,8 @@ function formatDate(iso: string): string {
 
 export default function ParentDashboardScreen() {
   const user = useAuthStore((s) => s.user);
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [children, setChildren] = useState<ChildRow[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [levels, setLevels] = useState<SubjectLevelRow[]>([]);
@@ -92,7 +94,7 @@ export default function ParentDashboardScreen() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={color.brand} />
+        <ActivityIndicator color={colors.brand} />
       </View>
     );
   }
@@ -146,15 +148,15 @@ export default function ParentDashboardScreen() {
               value={selectedChild.paused}
               onValueChange={togglePause}
               disabled={pausePending}
-              trackColor={{ false: color.border, true: color.brand }}
-              thumbColor={color.text}
+              trackColor={{ false: colors.border, true: colors.brand }}
+              thumbColor={colors.text}
             />
           </View>
 
           {/* Subject levels */}
           <Text style={styles.sectionHeading}>Progress</Text>
           {detailLoading ? (
-            <ActivityIndicator color={color.brand} style={{ marginVertical: 16 }} />
+            <ActivityIndicator color={colors.brand} style={{ marginVertical: 16 }} />
           ) : (
             <View style={styles.grid}>
               {SUBJECTS.map((subject) => {
@@ -205,21 +207,22 @@ export default function ParentDashboardScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: color.bg },
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: c.bg },
   container: { padding: 16, gap: 12 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
-  errorText: { color: color.error, fontSize: 13, textAlign: "center" },
-  emptyText: { color: color.text, fontSize: 14, fontWeight: "600" },
-  emptySubtext: { color: color.textMuted, fontSize: 12 },
+  errorText: { color: c.error, fontSize: 13, textAlign: "center" },
+  emptyText: { color: c.text, fontSize: 14, fontWeight: "600" },
+  emptySubtext: { color: c.textMuted, fontSize: 12 },
   retryBtn: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: color.borderStrong,
+    borderColor: c.borderStrong,
   },
-  retryText: { fontSize: 13, color: color.text },
+  retryText: { fontSize: 13, color: c.text },
   chipRow: { marginBottom: 4 },
   chip: {
     flexDirection: "row",
@@ -228,53 +231,53 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: c.border,
     marginRight: 8,
   },
-  chipActive: { backgroundColor: color.brand, borderColor: color.brand },
-  chipText: { fontSize: 13, color: color.textSecondary },
-  chipTextActive: { color: color.onBrand, fontWeight: "600" },
-  pausedDot: { color: color.error, fontSize: 13 },
+  chipActive: { backgroundColor: c.brand, borderColor: c.brand },
+  chipText: { fontSize: 13, color: c.textSecondary },
+  chipTextActive: { color: c.onBrand, fontWeight: "600" },
+  pausedDot: { color: c.error, fontSize: 13 },
   row: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: color.border,
+    borderBottomColor: c.border,
   },
-  sectionLabel: { fontSize: 13, color: color.textSecondary },
+  sectionLabel: { fontSize: 13, color: c.textSecondary },
   sectionHeading: {
     fontSize: 11,
     fontWeight: "700",
     letterSpacing: 1,
     textTransform: "uppercase",
-    color: color.textMuted,
+    color: c.textMuted,
     marginTop: 8,
   },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   card: {
     width: "47%",
-    backgroundColor: color.surface,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: c.border,
     borderRadius: 8,
     padding: 12,
     gap: 3,
   },
   subjectLabel: { fontSize: 9, letterSpacing: 1.5, textTransform: "uppercase" },
   beltName: { fontSize: 14, fontWeight: "700" },
-  levelText: { fontSize: 11, color: color.textMuted },
-  xpText: { fontSize: 11, color: color.textMuted },
+  levelText: { fontSize: 11, color: c.textMuted },
+  xpText: { fontSize: 11, color: c.textMuted },
   sessionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: color.border,
+    borderBottomColor: c.border,
   },
   sessionSubject: { fontSize: 13, fontWeight: "600", flex: 1 },
-  sessionDate: { fontSize: 12, color: color.textMuted, marginRight: 12 },
-  sessionAccuracy: { fontSize: 12, color: color.textSecondary, width: 40, textAlign: "right" },
+  sessionDate: { fontSize: 12, color: c.textMuted, marginRight: 12 },
+  sessionAccuracy: { fontSize: 12, color: c.textSecondary, width: 40, textAlign: "right" },
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition, useRef, useState } from "react";
-import { pauseChild, resetSubjectProgress } from "@/app/(app)/parent/actions";
+import { pauseChild, resetSubjectProgress, resetSessionHistory } from "@/app/(app)/parent/actions";
 import type { Subject } from "@ninjademy/types";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 
@@ -13,9 +13,12 @@ interface Props {
 export function PrivacyControls({ childId, paused }: Props) {
   const [pausePending, startPauseTransition] = useTransition();
   const [resetPending, startResetTransition] = useTransition();
+  const [historyPending, startHistoryTransition] = useTransition();
   const [pauseError, setPauseError] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const historyDialogRef = useRef<HTMLDialogElement>(null);
   const pendingSubjectRef = useRef<Subject | null>(null);
 
   const togglePause = () => {
@@ -44,6 +47,18 @@ export function PrivacyControls({ childId, paused }: Props) {
         await resetSubjectProgress(childId, subject);
       } catch (e) {
         setResetError(e instanceof Error ? e.message : "Failed to reset progress");
+      }
+    });
+  };
+
+  const confirmHistoryReset = () => {
+    historyDialogRef.current?.close();
+    setHistoryError(null);
+    startHistoryTransition(async () => {
+      try {
+        await resetSessionHistory(childId);
+      } catch (e) {
+        setHistoryError(e instanceof Error ? e.message : "Failed to reset history");
       }
     });
   };
@@ -90,7 +105,25 @@ export function PrivacyControls({ childId, paused }: Props) {
         {resetError && <p className="text-xs text-error">{resetError}</p>}
       </div>
 
-      {/* Confirmation dialog */}
+      {/* Session history reset */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-fg">Session history</p>
+            <p className="text-xs text-fg-faint">Clears all recorded sessions and accuracy history.</p>
+          </div>
+          <button
+            onClick={() => historyDialogRef.current?.showModal()}
+            disabled={historyPending}
+            className="px-3 py-1.5 rounded-md text-xs font-medium border border-error text-error bg-error/10 hover:bg-error/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
+          >
+            {historyPending ? "…" : "Reset history"}
+          </button>
+        </div>
+        {historyError && <p className="text-xs text-error">{historyError}</p>}
+      </div>
+
+      {/* Subject reset confirmation dialog */}
       <dialog
         ref={dialogRef}
         className="rounded-md border border-border-strong bg-bg text-fg p-5 max-w-xs w-full backdrop:bg-black/60"
@@ -108,6 +141,32 @@ export function PrivacyControls({ childId, paused }: Props) {
           </button>
           <button
             onClick={confirmReset}
+            className="px-3 py-1.5 rounded bg-error text-white text-xs font-medium hover:bg-error/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Reset
+          </button>
+        </div>
+      </dialog>
+
+      {/* Session history reset confirmation dialog */}
+      <dialog
+        ref={historyDialogRef}
+        className="rounded-md border border-border-strong bg-bg text-fg p-5 max-w-xs w-full backdrop:bg-black/60"
+      >
+        <p className="text-sm font-medium mb-1">Reset session history?</p>
+        <p className="text-xs text-fg-muted mb-4">
+          This permanently deletes all recorded sessions and the weekly accuracy chart. Level and XP are
+          unaffected. This cannot be undone.
+        </p>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => historyDialogRef.current?.close()}
+            className="px-3 py-1.5 rounded border border-border-strong text-xs text-fg-muted hover:border-fg-faint transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={confirmHistoryReset}
             className="px-3 py-1.5 rounded bg-error text-white text-xs font-medium hover:bg-error/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Reset

@@ -40,6 +40,9 @@ export function AccuracyChartInner({ data }: { data: WeeklyAccuracyPoint[] }) {
   // Only render lines for subjects that have data
   const activeSubjects = SUBJECTS.filter((s) => data.some((d) => d.subject === s));
 
+  // A single week has no segment to draw — show dots so the point is visible
+  const showDots = weeks.length === 1;
+
   return (
     <ResponsiveContainer width="100%" height={192}>
       <LineChart data={pivoted} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
@@ -72,7 +75,7 @@ export function AccuracyChartInner({ data }: { data: WeeklyAccuracyPoint[] }) {
             dataKey={subject}
             stroke={SUBJECT_CONFIG[subject].chartColor}
             strokeWidth={2}
-            dot={false}
+            dot={showDots ? { r: 4, fill: SUBJECT_CONFIG[subject].chartColor } : false}
             connectNulls
           />
         ))}

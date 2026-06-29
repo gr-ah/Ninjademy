@@ -66,6 +66,26 @@ jobs:
       - name: Install Playwright browsers
         working-directory: apps/web
         run: npx playwright install --with-deps chromium webkit
+      # Apply pending migrations to dev BEFORE E2E. E2E runs pre-merge against the
+      # shared dev DB, but migrations otherwise only land on push to dev
+      # (deploy-dev.yml) — i.e. post-merge. Without this, any PR that adds a
+      # migration plus code depending on it sends every authed page into a
+      # redirect loop (missing column → null profile → "/" → /dashboard → …).
+      # `db push` applies only not-yet-applied migrations, so it's idempotent with
+      # the post-merge push. Safe for additive migrations; a destructive migration
+      # would hit shared dev early — land those with care.
+      # Requires the SUPABASE_*_DEV secrets to be available to the `ci` environment.
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Apply migrations to dev
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_DEV }}
+          SUPABASE_DB_PASSWORD:  ${{ secrets.SUPABASE_DB_PASSWORD_DEV }}
+          SUPABASE_PROJECT_ID:   ${{ secrets.SUPABASE_PROJECT_ID_DEV }}
+        run: |
+          supabase link --project-ref $SUPABASE_PROJECT_ID --password $SUPABASE_DB_PASSWORD
+          supabase db push
       # Run ONLY the web Playwright suite. Root `npm run test:e2e` is `turbo
       # test:e2e`, which also fans out to the mobile Maestro suite (needs an iOS
       # simulator — not available in CI). Under CI, Playwright's webServer runs a

@@ -68,8 +68,8 @@ jobs:
         run: npx playwright install --with-deps chromium webkit
       # Run ONLY the web Playwright suite. Root `npm run test:e2e` is `turbo
       # test:e2e`, which also fans out to the mobile Maestro suite (needs an iOS
-      # simulator — not available in CI). Playwright starts/stops its own dev
-      # server here (reuseExistingServer: !CI).
+      # simulator — not available in CI). Under CI, Playwright's webServer runs a
+      # production build (next build + start), not dev — see playwright.config.ts.
       - name: Run web E2E
         working-directory: apps/web
         run: npm run test:e2e

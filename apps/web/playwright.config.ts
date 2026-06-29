@@ -30,11 +30,15 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE_FILE },
     },
     {
-      // Dedicated mobile test user prevents session-state conflicts when both
-      // projects run concurrently against the same Supabase instance.
-      // Exclude specs that skip on non-chromium browsers to reduce noise.
+      // Mobile is a viewport/touch smoke check — limit it to specs whose UI
+      // actually differs by viewport (landing, dashboard, play). Other specs
+      // (auth, redirects, security, parent flows) are viewport-independent and
+      // fully covered by chromium, so re-running them here was pure duplication.
+      // Uses a dedicated mobile user to avoid session-state conflicts with chromium.
       name: "mobile",
-      testIgnore: /(session-completion|session-resume|sign-out|parent-settings-save)\.spec\.ts/,
+      // Leading separator anchors the name so "dashboard" doesn't also match
+      // "parent-dashboard.spec.ts".
+      testMatch: /\/(landing|dashboard|play)\.spec\.ts$/,
       use: { ...devices["iPhone 14"], storageState: AUTH_STATE_FILE_MOBILE },
     },
     {
@@ -76,8 +80,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "npm run dev",
+    // CI runs against a production build (next build + start). Dev mode compiles
+    // each route on first hit (15-20 s/route), which dominated E2E wall time and
+    // caused mid-test timeouts; a prebuilt server serves instantly. Local runs
+    // stay on `next dev` for fast iteration.
+    command: process.env["CI"] ? "npm run build && npm run start" : "npm run dev",
     port: 3000,
     reuseExistingServer: !process.env["CI"],
+    // Cover the one-off production build on cold CI runners.
+    timeout: process.env["CI"] ? 180_000 : 120_000,
   },
 });

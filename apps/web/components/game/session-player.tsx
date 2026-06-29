@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
@@ -538,7 +537,8 @@ function Summary({
         >
           Train again
         </a>
-        <Link
+        {/* Full nav (not Link) so the dashboard re-reads levels after a level-up */}
+        <a
           href="/dashboard"
           className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           style={{
@@ -556,7 +556,7 @@ function Summary({
           }}
         >
           Back to dojo
-        </Link>
+        </a>
       </div>
     </div>
   );

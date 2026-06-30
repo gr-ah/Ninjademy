@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Brain-Dojo — Character Sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Nunito', system-ui, sans-serif;
+    color: #2b2b30;
+    background-color: #f1f1f4;
+    background-image: radial-gradient(rgba(0,0,0,.045) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sheet { max-width: 1120px; margin: 0 auto; padding: 28px 20px 56px; }
+
+  .topbar { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+  .printbtn {
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 14px;
+    color: #33333a; background: #fff; border: 1px solid #d9d9e0;
+    border-radius: 999px; padding: 9px 16px; cursor: pointer;
+  }
+  .printbtn:hover { background: #f3f3f6; }
+  .printbtn:focus-visible { outline: 3px solid #9D5BD2; outline-offset: 2px; }
+
+  .hero { text-align: center; margin: 4px 0 30px; }
+  .logo { font-size: 42px; line-height: 1; }
+  .title {
+    font-family: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif; font-weight: 800;
+    font-size: clamp(34px, 6vw, 58px); color: #23232a; margin: 4px 0 6px; letter-spacing: -.5px;
+  }
+  .tag { font-size: clamp(15px, 2.4vw, 18px); color: #5a5a64; margin: 0 0 16px; font-weight: 600; }
+  .ladder { font-size: 13px; color: #8a8a93; margin: 0 0 14px; font-weight: 600; letter-spacing: .01em; }
+  .strip { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .strip span { width: 34px; height: 11px; border-radius: 6px; border: 1px solid rgba(0,0,0,.10); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+
+  .card {
+    --cd: color-mix(in srgb, var(--c) 60%, black);
+    background: color-mix(in srgb, var(--c) 7%, white);
+    border: 1px solid color-mix(in srgb, var(--c) 22%, white);
+    border-radius: 18px; overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 10px 24px rgba(0,0,0,.08); }
+
+  .belt { display: flex; align-items: center; gap: 13px; padding: 16px 18px; background: var(--c); position: relative; }
+  .rank { position: absolute; top: 10px; right: 14px; font-size: 12px; font-weight: 800; font-family: 'Baloo 2', sans-serif; color: rgba(255,255,255,.85); }
+  .rank-d { color: rgba(0,0,0,.4); }
+  .vstripe { position: absolute; right: 40px; top: 0; bottom: 0; width: 8px; background: #F4F4F7; }
+  .lightbelt { border-color: #e2e2e8; }
+  .lightbelt .belt { border-bottom: 1px solid #e2e2e8; }
+  .lightbelt .cname { color: #2e2e34; text-shadow: none; }
+  .lightbelt .canimal { color: rgba(0,0,0,.5); text-shadow: none; }
+  .lightbelt .dot { background: #c9c9cf; }
+  .lightbelt .phrase { border-left-color: #cfcfd6; }
+  .emblem {
+    width: 46px; height: 46px; border-radius: 50%; background: #fff; flex: none;
+    display: flex; align-items: center; justify-content: center; font-size: 24px;
+  }
+  .cname {
+    margin: 0; font-family: 'Baloo 2', 'Trebuchet MS', sans-serif; font-weight: 700;
+    font-size: 25px; color: #fff; line-height: 1.05; text-shadow: 0 1px 3px rgba(0,0,0,.28);
+  }
+  .canimal {
+    margin: 2px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: rgba(255,255,255,.92); text-shadow: 0 1px 2px rgba(0,0,0,.22);
+  }
+
+  .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 13px; }
+  .facts { display: grid; gap: 9px; }
+  .fact { display: grid; grid-template-columns: 62px 1fr; gap: 10px; align-items: start; }
+  .flbl {
+    font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--cd); padding-top: 2px;
+  }
+  .fval { font-size: 14.5px; color: #34343a; line-height: 1.5; }
+  .dot {
+    display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+    background: var(--c); margin-right: 7px; vertical-align: middle; border: 1px solid rgba(0,0,0,.12);
+  }
+  .movename {
+    margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 15px; color: var(--cd);
+  }
+  .movedesc { margin: 1px 0 0; font-size: 13.5px; color: #5a5a62; line-height: 1.45; }
+
+  .phrase {
+    margin: 2px 0 0; border-left: 4px solid var(--c); border-radius: 0; padding: 3px 0 3px 14px;
+    font-family: 'Nunito', sans-serif; font-style: italic; font-weight: 700; font-size: 17px; color: var(--cd);
+  }
+
+  .foot { margin-top: 34px; text-align: center; }
+  .easter {
+    display: inline-block; max-width: 640px; background: #fff; border: 1px solid #e6e6ec;
+    border-radius: 14px; padding: 14px 18px; font-size: 14px; color: #565660; line-height: 1.6;
+  }
+  .easter b { color: #33333a; }
+  .sign { margin-top: 14px; font-family: 'Baloo 2', sans-serif; font-weight: 700; color: #8a8a93; font-size: 15px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card { transition: none; }
+    .card:hover { transform: none; }
+  }
+  @media print {
+    body { background: #fff; }
+    .topbar { display: none; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { break-inside: avoid; box-shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <div class="topbar">
+    <button class="printbtn" onclick="window.print()">Print / Save as PDF</button>
+  </div>
+
+  <header class="hero">
+    <div class="logo" aria-hidden="true">🥋</div>
+    <h1 class="title">The Brain-Dojo</h1>
+    <p class="tag">Ten little masters. One mission: battle boredom.</p>
+    <p class="ladder">Belt ladder: white → yellow → orange → green → purple → blue → brown → red → black stripe → black</p>
+    <div class="strip" aria-hidden="true">
+      <span style="background:#F2F2F5"></span>
+      <span style="background:#FCC419"></span>
+      <span style="background:#F5901E"></span>
+      <span style="background:#7CB342"></span>
+      <span style="background:#9D5BD2"></span>
+      <span style="background:#2D6BE0"></span>
+      <span style="background:#6B4226"></span>
+      <span style="background:#D92D2D"></span>
+      <span style="background:#2B2B30;position:relative;overflow:hidden"><i style="position:absolute;right:7px;top:0;bottom:0;width:4px;background:#F4F4F7"></i></span>
+      <span style="background:#1C1C22"></span>
+    </div>
+  </header>
+
+  <section class="grid">
+
+    <article class="card lightbelt" style="--c:#F2F2F5">
+      <div class="belt">
+        <span class="rank rank-d" aria-hidden="true">1</span>
+        <span class="emblem" aria-hidden="true">🗂️</span>
+        <div><h2 class="cname">Bun</h2><p class="canimal">White rabbit</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>White belt</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Flashcards</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Memory &amp; quick thinking</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Flashcard Flurry</p><p class="movedesc">A blink-fast burst of flashcards.</p></span></div>
+        </div>
+        <p class="phrase">“Every black belt starts here!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#FCC419">
+      <div class="belt">
+        <span class="rank rank-d" aria-hidden="true">2</span>
+        <span class="emblem" aria-hidden="true">📏</span>
+        <div><h2 class="cname" style="color:#3a3320;text-shadow:none">Henry</h2><p class="canimal" style="color:rgba(0,0,0,.5);text-shadow:none">African hippo</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Sunny yellow</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Giant ruler-staff</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Measuring, shapes &amp; geometry</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Square-Up Shield</p><p class="movedesc">Stacks shapes into an unbreakable wall.</p></span></div>
+        </div>
+        <p class="phrase">“Measure twice, stand strong!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#F5901E">
+      <div class="belt">
+        <span class="rank" aria-hidden="true">3</span>
+        <span class="emblem" aria-hidden="true">🖍️</span>
+        <div><h2 class="cname">Mango</h2><p class="canimal">Monkey</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Mango orange</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Rainbow crayons</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Art, color &amp; creativity</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Rainbow Crayon Cyclone</p><p class="movedesc">A whirl of crayons paints the whole field.</p></span></div>
+        </div>
+        <p class="phrase">“Let's color outside the lines!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#7CB342">
+      <div class="belt">
+        <span class="rank" aria-hidden="true">4</span>
+        <span class="emblem" aria-hidden="true">🌱</span>
+        <div><h2 class="cname">Sprout</h2><p class="canimal">Green mantis</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Matcha green</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Watering can</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Plants, nature &amp; growing things</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Beanstalk Bloom</p><p class="movedesc">One splash grows a towering vine.</p></span></div>
+        </div>
+        <p class="phrase">“Plant it, water it, watch it grow!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#9D5BD2">
+      <div class="belt">
+        <span class="rank" aria-hidden="true">5</span>
+        <span class="emblem" aria-hidden="true">🖌️</span>
+        <div><h2 class="cname">Mochi</h2><p class="canimal">Shiba Inu</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Ube purple</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Calligraphy brush</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Letters, spelling &amp; handwriting</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Ink Ribbon Twirl</p><p class="movedesc">Spins the brush into a ribbon of glowing letters.</p></span></div>
+        </div>
+        <p class="phrase">“Watch me make my mark!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#2D6BE0">
+      <div class="belt">
+        <span class="rank" aria-hidden="true">6</span>
+        <span class="emblem" aria-hidden="true">🎵</span>
+        <div><h2 class="cname">Noodle</h2><p class="canimal">Snake</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Cobalt blue</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Bendy flute</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Music, rhythm &amp; sound</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Snake-Charm Serenade</p><p class="movedesc">A tune that lulls trouble off to sleep.</p></span></div>
+        </div>
+        <p class="phrase">“Just follow the rhythm!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#6B4226">
+      <div class="belt">
+        <span class="rank" aria-hidden="true">7</span>
+        <span class="emblem" aria-hidden="true">📖</span>
+        <div><h2 class="cname">Balu</h2><p class="canimal">Great bear</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Chocolate brown</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Giant storybook</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Reading &amp; big stories</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Pages-to-Life</p><p class="movedesc">A story hero leaps out to lend a paw.</p></span></div>
+        </div>
+        <p class="phrase">“Let's turn the page together!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#D92D2D">
+      <div class="belt">
+        <span class="rank" aria-hidden="true">8</span>
+        <span class="emblem" aria-hidden="true">🔭</span>
+        <div><h2 class="cname">Talon</h2><p class="canimal">Bald eagle</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Chilli red</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Telescope</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Stars, space &amp; looking far</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Eagle-Eye Scan</p><p class="movedesc">Spots every hidden foe across the field.</p></span></div>
+        </div>
+        <p class="phrase">“Nothing escapes my sight!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#2B2B30">
+      <div class="belt">
+        <span class="rank" aria-hidden="true">9</span>
+        <span class="vstripe" aria-hidden="true"></span>
+        <span class="emblem" aria-hidden="true">♟️</span>
+        <div><h2 class="cname">Domino</h2><p class="canimal">Zebra</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Black stripe belt</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Chess set</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">Strategy, logic &amp; patterns</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Checkmate Charge</p><p class="movedesc">Boxes a foe in three moves ahead.</p></span></div>
+        </div>
+        <p class="phrase">“Earn your stripes!”</p>
+      </div>
+    </article>
+
+    <article class="card" style="--c:#1C1C22">
+      <div class="belt">
+        <span class="rank" aria-hidden="true">10</span>
+        <span class="emblem" aria-hidden="true">🔍</span>
+        <div><h2 class="cname">Cleo</h2><p class="canimal">Egypt cat</p></div>
+      </div>
+      <div class="body">
+        <div class="facts">
+          <div class="fact"><span class="flbl">Belt</span><span class="fval"><span class="dot"></span>Obsidian black</span></div>
+          <div class="fact"><span class="flbl">Weapon</span><span class="fval">Magnifying glass</span></div>
+          <div class="fact"><span class="flbl">Trains</span><span class="fval">History &amp; uncovering secrets</span></div>
+          <div class="fact"><span class="flbl">Move</span><span class="fval"><p class="movename">Eye of Truth</p><p class="movedesc">A beam that reveals every hidden clue.</p></span></div>
+        </div>
+        <p class="phrase">“Every secret leaves a clue.”</p>
+      </div>
+    </article>
+
+  </section>
+
+  <footer class="foot">
+    <p class="easter">🍡 <b>House secret:</b> the snack thread runs deep — Mochi, Mango, Balu (chocolate), Sprout (matcha), Bun (a literal bread bun), and Talon's chilli red. Started as a happy accident, now it's part of the team.</p>
+    <p class="sign">Keep training! 🥋</p>
+  </footer>
+
+</main>
+</body>
+</html>

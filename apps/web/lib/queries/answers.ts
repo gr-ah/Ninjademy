@@ -72,6 +72,27 @@ export async function countCorrectInSession(
   return count ?? 0;
 }
 
+// Trailing run of correct answers, newest first — the just-recorded answer is the
+// most recent, so the returned streak includes it.
+export async function getCurrentStreak(
+  supabase: DBClient,
+  sessionId: string
+): Promise<number> {
+  const { data } = await supabase
+    .from("session_questions")
+    .select("correct, answered_at")
+    .eq("session_id", sessionId)
+    .not("answered_at", "is", null)
+    .order("answered_at", { ascending: false });
+  if (!data) return 0;
+  let streak = 0;
+  for (const row of data as { correct: boolean | null }[]) {
+    if (!row.correct) break;
+    streak++;
+  }
+  return streak;
+}
+
 type FullQuestionRow = { prompt: string; options: string[] | null; answer: string; explanation: string | null; hint: string | null; level: number };
 
 export async function getFullQuestion(

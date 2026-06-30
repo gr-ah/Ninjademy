@@ -52,6 +52,7 @@ function makeSupabase({
   levelUpsert = { error: null as unknown },
   sessionAnsweredCount = 19,
   sessionCorrectCount = 0,
+  streakRows = null as unknown,
 } = {}) {
   let countCallIndex = 0;
   return {
@@ -74,7 +75,18 @@ function makeSupabase({
                 : { count: sessionCorrectCount };
               return chain(countResult);
             }
-            return chain(existingAnswer);
+            // Non-head select is shared: getAnswerRecord resolves via .single()
+            // (existingAnswer), getCurrentStreak resolves via await ({ data: streakRows }).
+            const self: Record<string, unknown> = {
+              eq: () => self,
+              is: () => self,
+              not: () => self,
+              order: () => self,
+              single: () => Promise.resolve(existingAnswer),
+              then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
+                Promise.resolve({ data: streakRows }).then(res, rej),
+            };
+            return self;
           },
           update: () => chain(recordUpdate),
         };
@@ -143,6 +155,41 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(data.levelComplete).toBe(false);
     expect(data.leveledUp).toBe(false);
     expect(sendLevelUpPush).not.toHaveBeenCalled();
+  });
+
+  it("5-answer correct streak applies the 1.5× multiplier (15 XP)", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        streakRows: Array(5).fill({ correct: true }),
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.correct).toBe(true);
+    expect(data.xpEarned).toBe(15);
+  });
+
+  it("10-answer correct streak applies the 2× multiplier (20 XP)", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        streakRows: Array(10).fill({ correct: true }),
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.xpEarned).toBe(20);
+  });
+
+  it("a wrong answer mid-run resets the streak to base XP (10 XP)", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        // newest-first: only 2 correct before a wrong answer breaks the run
+        streakRows: [{ correct: true }, { correct: true }, { correct: false }, { correct: true }],
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.xpEarned).toBe(10);
   });
 
   it("wrong answer earns 0 XP and does not level up", async () => {

@@ -1,9 +1,11 @@
-import { getUser } from "@/lib/auth";
+import { getUser, getProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
+import { needsOnboarding } from "@/lib/onboarding";
 
 export default async function KidLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
   if (!user) redirect("/");
+  if (needsOnboarding(await getProfile())) redirect("/onboarding");
 
   return (
     <div

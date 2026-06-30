@@ -4,11 +4,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createChildAccount } from "@/app/(app)/parent/actions";
 
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS = Array.from({ length: 18 }, (_, i) => CURRENT_YEAR - i);
+
 export function CreateChildForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [birthMonth, setBirthMonth] = useState("");
+  const [birthYear, setBirthYear] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -17,7 +26,13 @@ export function CreateChildForm() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const result = await createChildAccount(name.trim(), email.trim(), password);
+    const result = await createChildAccount(
+      name.trim(),
+      email.trim(),
+      password,
+      Number(birthMonth),
+      Number(birthYear)
+    );
     setLoading(false);
     if (result.error) {
       setError(result.error);
@@ -71,6 +86,37 @@ export function CreateChildForm() {
           placeholder="At least 8 characters"
           className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
         />
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-fg-muted">Date of birth</span>
+        <div className="flex gap-2">
+          <select
+            aria-label="Birth month"
+            required
+            value={birthMonth}
+            onChange={(e) => setBirthMonth(e.target.value)}
+            disabled={loading}
+            className="flex-1 px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          >
+            <option value="" disabled>Month</option>
+            {MONTHS.map((label, i) => (
+              <option key={label} value={i + 1}>{label}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Birth year"
+            required
+            value={birthYear}
+            onChange={(e) => setBirthYear(e.target.value)}
+            disabled={loading}
+            className="flex-1 px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          >
+            <option value="" disabled>Year</option>
+            {YEARS.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </div>
       </div>
       {error && <p className="text-xs text-error">{error}</p>}
       <button

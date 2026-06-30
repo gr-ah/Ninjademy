@@ -46,8 +46,10 @@ async function signInAndSave(
   // the auth.users row survives — the trigger only fires on INSERT, not update.
   // Always set role explicitly so role-based redirects see the correct value.
   const userId = signInData.session.user.id;
+  // birth_month/birth_year set to an adult so the onboarding age gate doesn't
+  // redirect test users away from the routes under test.
   await supabase.from("users").upsert(
-    { id: userId, email, name: email.split("@")[0], role },
+    { id: userId, email, name: email.split("@")[0], role, birth_month: 1, birth_year: 1990 },
     { onConflict: "id" }
   );
   await supabase.from("subject_levels").upsert(

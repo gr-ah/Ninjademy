@@ -13,7 +13,7 @@ export default function ParentLayout() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // Wait for the async role fetch to complete before redirecting — the store
-  // defaults to "student" until updateUserRole fires, so we'd bounce a parent
+  // defaults to "student" until applyProfile fires, so we'd bounce a parent
   // back to (app) on every cold start without this guard.
   useEffect(() => {
     if (roleResolved && user && user.role !== "parent") router.replace("/(app)/");

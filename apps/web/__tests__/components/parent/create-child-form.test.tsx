@@ -21,6 +21,18 @@ beforeEach(() => {
   mockPush.mockClear();
 });
 
+// Fills every required field (incl. the birth month/year selects) so the form
+// actually submits. Tests that assert the call args override name/email/password.
+async function fillRequired(
+  { name = "Alex", email = "alex@example.com", password = "securepass1" } = {}
+) {
+  await userEvent.type(screen.getByLabelText("Name"), name);
+  await userEvent.type(screen.getByLabelText("Email"), email);
+  await userEvent.type(screen.getByLabelText("Password"), password);
+  await userEvent.selectOptions(screen.getByLabelText("Birth month"), "6");
+  await userEvent.selectOptions(screen.getByLabelText("Birth year"), "2015");
+}
+
 describe("CreateChildForm", () => {
   it("renders name, email, and password inputs", () => {
     render(<CreateChildForm />);
@@ -34,23 +46,19 @@ describe("CreateChildForm", () => {
     expect(screen.getByRole("button", { name: "Create account" })).toBeInTheDocument();
   });
 
-  it("calls createChildAccount with trimmed name, email, and password on submit", async () => {
+  it("calls createChildAccount with trimmed name, email, password, and birth date on submit", async () => {
     mockCreateChildAccount.mockResolvedValue({ error: null });
     render(<CreateChildForm />);
-    await userEvent.type(screen.getByLabelText("Name"), "  Alex  ");
-    await userEvent.type(screen.getByLabelText("Email"), "  alex@example.com  ");
-    await userEvent.type(screen.getByLabelText("Password"), "securepass1");
+    await fillRequired({ name: "  Alex  ", email: "  alex@example.com  " });
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(mockCreateChildAccount).toHaveBeenCalledWith("Alex", "alex@example.com", "securepass1");
+    expect(mockCreateChildAccount).toHaveBeenCalledWith("Alex", "alex@example.com", "securepass1", 6, 2015);
   });
 
   it("shows loading state while the request is in flight", async () => {
     let resolve!: (v: { error: null }) => void;
     mockCreateChildAccount.mockReturnValue(new Promise((r) => { resolve = r; }));
     render(<CreateChildForm />);
-    await userEvent.type(screen.getByLabelText("Name"), "Alex");
-    await userEvent.type(screen.getByLabelText("Email"), "alex@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "securepass1");
+    await fillRequired();
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(screen.getByRole("button", { name: "Creating…" })).toBeDisabled();
     resolve({ error: null });
@@ -59,9 +67,7 @@ describe("CreateChildForm", () => {
   it("shows an error message returned by the action", async () => {
     mockCreateChildAccount.mockResolvedValue({ error: "Email already in use" });
     render(<CreateChildForm />);
-    await userEvent.type(screen.getByLabelText("Name"), "Alex");
-    await userEvent.type(screen.getByLabelText("Email"), "taken@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "securepass1");
+    await fillRequired({ email: "taken@example.com" });
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByText("Email already in use")).toBeInTheDocument();
   });
@@ -69,9 +75,7 @@ describe("CreateChildForm", () => {
   it("redirects to /parent/dashboard on success", async () => {
     mockCreateChildAccount.mockResolvedValue({ error: null });
     render(<CreateChildForm />);
-    await userEvent.type(screen.getByLabelText("Name"), "Alex");
-    await userEvent.type(screen.getByLabelText("Email"), "alex@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "securepass1");
+    await fillRequired();
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await screen.findByText(/Child account created/);
     expect(mockPush).toHaveBeenCalledWith("/parent/dashboard");
@@ -81,9 +85,7 @@ describe("CreateChildForm", () => {
     let resolve!: (v: { error: null }) => void;
     mockCreateChildAccount.mockReturnValue(new Promise((r) => { resolve = r; }));
     render(<CreateChildForm />);
-    await userEvent.type(screen.getByLabelText("Name"), "Alex");
-    await userEvent.type(screen.getByLabelText("Email"), "alex@example.com");
-    await userEvent.type(screen.getByLabelText("Password"), "securepass1");
+    await fillRequired();
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(screen.getByLabelText("Name")).toBeDisabled();
     expect(screen.getByLabelText("Email")).toBeDisabled();

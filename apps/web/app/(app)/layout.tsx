@@ -1,14 +1,16 @@
-import { getUser } from "@/lib/auth";
+import { getUser, getProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { signOut } from "./actions";
 import { StarField } from "@/components/landing/StarField";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { needsOnboarding } from "@/lib/onboarding";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
 
   if (!user) redirect("/");
+  if (needsOnboarding(await getProfile())) redirect("/onboarding");
 
   return (
     <div

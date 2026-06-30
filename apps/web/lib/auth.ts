@@ -9,6 +9,8 @@ export type UserProfile = {
   paused: boolean;
   parent_id: string | null;
   theme: "system" | "light" | "dark";
+  birth_month: number | null;
+  birth_year: number | null;
   created_at: string;
 };
 
@@ -26,7 +28,7 @@ export const getProfile = cache(async (): Promise<UserProfile | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("users")
-    .select("id, email, name, role, paused, parent_id, theme, created_at")
+    .select("id, email, name, role, paused, parent_id, theme, birth_month, birth_year, created_at")
     .eq("id", user.id)
     .single();
   // PGRST116 = no matching row — a legitimate "no profile yet", return null.

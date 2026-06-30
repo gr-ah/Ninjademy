@@ -1,6 +1,7 @@
 import { MagicLinkInput } from "@/components/auth/MagicLinkInput";
 import { OAuthButton } from "@/components/auth/OAuthButton";
 import { SubjectPillRow } from "@/components/landing/SubjectPillRow";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useTheme, type Colors } from "@/lib/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -63,6 +64,7 @@ export default function SignInScreen() {
   }, []);
 
   return (
+    <View style={styles.root}>
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.container}
@@ -134,11 +136,27 @@ export default function SignInScreen() {
         No account? We&apos;ll create one when you tap the link.
       </Text>
     </ScrollView>
+
+      {/* Top-right corner — theme switch, same as the in-app settings */}
+      <View style={styles.themeToggle}>
+        <ThemeToggle />
+      </View>
+    </View>
   );
 }
 
 const makeStyles = (c: Colors) =>
   StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: c.kidBg,
+  },
+  themeToggle: {
+    position: "absolute",
+    top: 52,
+    right: 16,
+    zIndex: 10,
+  },
   scroll: {
     flex: 1,
     backgroundColor: c.kidBg,

@@ -11,9 +11,15 @@ const MONTHS = [
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 18 }, (_, i) => CURRENT_YEAR - i);
 
-export function CreateChildForm() {
+export function CreateChildForm({
+  initialName = "",
+  consentToken,
+}: {
+  initialName?: string | undefined;
+  consentToken?: string | undefined;
+} = {}) {
   const router = useRouter();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
@@ -31,7 +37,8 @@ export function CreateChildForm() {
       email.trim(),
       password,
       Number(birthMonth),
-      Number(birthYear)
+      Number(birthYear),
+      consentToken
     );
     setLoading(false);
     if (result.error) {

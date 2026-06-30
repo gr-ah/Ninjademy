@@ -30,7 +30,8 @@ export async function createChildAccount(
   email: string,
   password: string,
   birthMonth?: number,
-  birthYear?: number
+  birthYear?: number,
+  consentToken?: string
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
@@ -75,6 +76,20 @@ export async function createChildAccount(
       console.error("Failed to clean up dangling auth user", authData.user.id, deleteError.message);
     }
     return { error: "Failed to link child account" };
+  }
+
+  // When this child completes a parental-consent request, close it out and link
+  // the consent record to the new child account.
+  if (consentToken) {
+    await admin
+      .from("pending_child_signup")
+      .update({ status: "completed", child_id: authData.user.id })
+      .eq("token", consentToken);
+    await admin
+      .from("parental_consent")
+      .update({ child_id: authData.user.id })
+      .eq("parent_id", profile.id)
+      .is("child_id", null);
   }
 
   revalidatePath("/parent/dashboard");

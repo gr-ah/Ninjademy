@@ -34,7 +34,9 @@ export async function middleware(request: NextRequest) {
   const isAuth = !!user;
   const { pathname } = request.nextUrl;
 
-  const PUBLIC_PREFIXES = ["/auth"];
+  // /consent/<token> must be reachable by a parent who isn't signed in yet so
+  // they can authenticate and approve a child's request.
+  const PUBLIC_PREFIXES = ["/auth", "/consent"];
   const PUBLIC_STATIC = ["/robots.txt", "/sitemap.xml", "/favicon.ico"];
   const isPublic =
     pathname === "/" ||

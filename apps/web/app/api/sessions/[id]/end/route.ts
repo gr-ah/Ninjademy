@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { ApiResponse } from "@ninjademy/types";
-import { authRequest } from "@/lib/api-auth";
+import { authGameplayRequest } from "@/lib/api-auth";
 import { closeSession } from "@/lib/queries/sessions";
 
 export async function POST(
@@ -9,7 +9,7 @@ export async function POST(
 ) {
   const { id: sessionId } = await params;
 
-  const auth = await authRequest(request);
+  const auth = await authGameplayRequest(request);
   if (!auth) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Unauthorized" },
@@ -17,10 +17,10 @@ export async function POST(
     );
   }
 
-  // RLS-scoped client: can only close sessions owned by the authenticated user.
-  // No need for an explicit getSession() ownership check — the DB policy enforces it.
+  // Scoped to auth.userId (the delegated child in delegate mode), so this is safe
+  // under both the RLS-scoped client and the admin client.
   try {
-    await closeSession(auth.supabase, sessionId);
+    await closeSession(auth.supabase, sessionId, auth.userId);
   } catch {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Failed to close session" },

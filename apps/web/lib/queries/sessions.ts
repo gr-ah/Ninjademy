@@ -67,12 +67,16 @@ export async function createSession(
 
 export async function closeSession(
   supabase: DBClient,
-  sessionId: string
+  sessionId: string,
+  userId: string
 ): Promise<void> {
+  // Scope by user_id so this is safe even with the admin client (delegate mode),
+  // where RLS would not otherwise constrain the row.
   const { error } = await supabase
     .from("game_sessions")
     .update({ ended_at: new Date().toISOString() })
     .eq("id", sessionId)
+    .eq("user_id", userId)
     .is("ended_at", null);
   if (error) throw error;
 }

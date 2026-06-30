@@ -6,6 +6,7 @@ import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
+import { streakMultiplier, STREAK_TIER_1 } from "@/lib/streak";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, QUESTIONS_PER_LEVEL } from "@/lib/belts";
 import { KidButton } from "@/components/kid/kid-button";
 import { StatChip } from "@/components/kid/stat-chip";
@@ -247,7 +248,7 @@ export function SessionPlayer({
 
       {/* Top bar — row 2: streak badge (amber chip per spec) + level progress bar (brand green per spec) */}
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        {streak >= 5 && (
+        {streak >= STREAK_TIER_1 && (
           <div
             style={{
               display: "inline-flex",
@@ -267,7 +268,7 @@ export function SessionPlayer({
               <path d="M12 2c0 6-6 8-6 14a6 6 0 0 0 12 0c0-6-6-8-6-14z" />
               <path d="M12 12c0 3-2 4-2 7a2 2 0 0 0 4 0c0-3-2-4-2-7z" />
             </svg>
-            {streak} streak{streak >= 10 ? " · 2×" : " · 1.5×"}
+            {streak} streak{` · ${streakMultiplier(streak)}×`}
           </div>
         )}
         <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>

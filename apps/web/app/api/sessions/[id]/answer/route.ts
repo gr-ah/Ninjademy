@@ -4,7 +4,8 @@ import { authGameplayRequest } from "@/lib/api-auth";
 import { answerRateLimit } from "@/lib/rate-limit";
 import { sendLevelUpPush } from "@/lib/push";
 import { getSession } from "@/lib/queries/sessions";
-import { getQuestion, getAnswerRecord, recordAnswer, countAnsweredInSession, countCorrectInSession } from "@/lib/queries/answers";
+import { getQuestion, getAnswerRecord, recordAnswer, countAnsweredInSession, countCorrectInSession, getCurrentStreak } from "@/lib/queries/answers";
+import { streakMultiplier } from "@/lib/streak";
 import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
 import { QUESTIONS_PER_LEVEL, PASS_THRESHOLD } from "@/lib/belts";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
@@ -136,13 +137,18 @@ export async function POST(
   const currentXp = subjectLevel?.xp ?? 0;
   const currentLevel = subjectLevel?.level ?? 1;
 
-  let xpEarned = correct ? XP_PER_CORRECT : 0;
+  // Streak multiplier is computed server-side from recorded answers so it can't be
+  // spoofed by the client. firstAttemptsAnswered drives level completion below.
+  const [firstAttemptsAnswered, streak] = await Promise.all([
+    countAnsweredInSession(supabase, sessionId),
+    correct ? getCurrentStreak(supabase, sessionId) : Promise.resolve(0),
+  ]);
+
+  let xpEarned = correct ? Math.round(XP_PER_CORRECT * streakMultiplier(streak)) : 0;
   let newXp = currentXp + xpEarned;
   let newLevel = currentLevel;
   let leveledUp = false;
 
-  // Check if all QUESTIONS_PER_LEVEL questions have now been answered for the first time
-  const firstAttemptsAnswered = await countAnsweredInSession(supabase, sessionId);
   const levelComplete = firstAttemptsAnswered >= QUESTIONS_PER_LEVEL;
 
   if (levelComplete) {

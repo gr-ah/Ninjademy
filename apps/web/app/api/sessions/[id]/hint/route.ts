@@ -1,6 +1,6 @@
 import { NextResponse, after } from "next/server";
 import type { ApiResponse } from "@ninjademy/types";
-import { authRequest } from "@/lib/api-auth";
+import { authGameplayRequest } from "@/lib/api-auth";
 import { getSession } from "@/lib/queries/sessions";
 import { getFullQuestion } from "@/lib/queries/answers";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
@@ -12,7 +12,7 @@ export async function POST(
 ) {
   const { id: sessionId } = await params;
 
-  const auth = await authRequest(request);
+  const auth = await authGameplayRequest(request);
   if (!auth) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Unauthorized" },

@@ -99,6 +99,26 @@ export async function resetSubjectProgress(childId: string, subject: Subject) {
   revalidatePath("/parent/dashboard");
 }
 
+export async function resetSessionHistory(childId: string) {
+  const user = await getUser();
+  if (!user) return;
+  const supabase = await createClient();
+
+  const owned = await verifyChildOwnership(supabase, childId, user.id);
+  if (!owned) return;
+
+  // RLS scopes game_sessions to the child; parent must use service role.
+  // session_questions rows cascade on delete.
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("game_sessions")
+    .delete()
+    .eq("user_id", childId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/parent/dashboard");
+}
+
 export async function updateChildName(
   childId: string,
   name: string

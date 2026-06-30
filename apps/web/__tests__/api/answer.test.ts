@@ -4,6 +4,8 @@ import { POST } from "@/app/api/sessions/[id]/answer/route";
 vi.mock("@/lib/supabase", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getUser: vi.fn() }));
 vi.mock("@/lib/push", () => ({ sendLevelUpPush: vi.fn() }));
+// Non-delegate path: no child resolves, so gameplay uses the authed user.
+vi.mock("@/lib/delegate-server", () => ({ resolveDelegateChild: vi.fn().mockResolvedValue(null) }));
 // after() needs a Next request scope; run the callback inline instead.
 vi.mock("next/server", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/server")>();

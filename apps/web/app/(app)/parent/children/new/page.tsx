@@ -1,6 +1,11 @@
 import { CreateChildForm } from "@/components/parent/create-child-form";
 
-export default function NewChildPage() {
+export default async function NewChildPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ name?: string; consent?: string }>;
+}) {
+  const { name, consent } = await searchParams;
   return (
     <div className="flex flex-col gap-4">
       <div>
@@ -9,7 +14,7 @@ export default function NewChildPage() {
           Your child will use this email and password to sign in.
         </p>
       </div>
-      <CreateChildForm />
+      <CreateChildForm initialName={name} consentToken={consent} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { submitOnboarding } from "@/app/onboarding/actions";
+import { ConsentCaptureForm } from "@/components/auth/consent-capture-form";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -44,17 +45,7 @@ export function OnboardingForm() {
   };
 
   if (blockedMinor) {
-    return (
-      <div role="alert" className="flex flex-col gap-2">
-        <p className="text-sm text-fg">
-          You need a parent or guardian to set up your account.
-        </p>
-        <p className="text-sm text-fg-muted">
-          Ask a parent to create an account for you — they can add you from their parent
-          dashboard. We&apos;ll add a way to invite them here soon.
-        </p>
-      </div>
-    );
+    return <ConsentCaptureForm month={month} year={year} />;
   }
 
   return (

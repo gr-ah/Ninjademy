@@ -51,7 +51,7 @@ describe("CreateChildForm", () => {
     render(<CreateChildForm />);
     await fillRequired({ name: "  Alex  ", email: "  alex@example.com  " });
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(mockCreateChildAccount).toHaveBeenCalledWith("Alex", "alex@example.com", "securepass1", 6, 2015);
+    expect(mockCreateChildAccount).toHaveBeenCalledWith("Alex", "alex@example.com", "securepass1", 6, 2015, undefined);
   });
 
   it("shows loading state while the request is in flight", async () => {

@@ -115,6 +115,26 @@ async function main() {
     new Date(session.expires_at * 1000).toISOString()
   );
 
+  // 2b. Back-fill birth_month/birth_year (adult) so the COPPA onboarding age gate
+  // doesn't redirect the test user to /onboarding. Mirrors apps/web/e2e/global-setup.
+  const userId = session.user.id;
+  const birthRes = await fetch(`${SUPABASE_URL}/rest/v1/users`, {
+    method: "POST",
+    headers: { ...adminHeaders, Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify({
+      id: userId,
+      email: TEST_EMAIL,
+      name: TEST_EMAIL.split("@")[0],
+      birth_month: 1,
+      birth_year: 1990,
+    }),
+  });
+  if (!birthRes.ok) {
+    console.warn("Could not back-fill birthdate:", birthRes.status, await birthRes.text());
+  } else {
+    console.log("Birthdate back-filled (age gate bypassed)");
+  }
+
   // 3. Derive the AsyncStorage key @supabase/supabase-js uses on the device
   const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
   const storageKey = `sb-${projectRef}-auth-token`;

@@ -15,6 +15,8 @@ export interface User {
   // until captured at onboarding.
   birthMonth?: number | null;
   birthYear?: number | null;
+  // Login username for students (null for parents/grandfathered accounts).
+  username?: string | null;
   createdAt: string;
 }
 
@@ -75,6 +77,7 @@ export interface ChildProfile {
   id: string;
   email: string;
   name: string;
+  username?: string | null;
   paused: boolean;
   createdAt: string;
 }

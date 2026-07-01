@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { parseBirthInput, isMinor } from "@/lib/age";
 import { isValidUsername, parseLoginIdentifier } from "@/lib/username";
+import { createPendingChildSignupUnauth } from "@/app/consent/actions";
 
 type Mode = "signin" | "signup";
 
@@ -29,6 +30,11 @@ export function StudentAuth() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [blockedMinor, setBlockedMinor] = useState(false);
+  const [consentName, setConsentName] = useState("");
+  const [consentParentEmail, setConsentParentEmail] = useState("");
+  const [consentLoading, setConsentLoading] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  const [consentSent, setConsentSent] = useState(false);
 
   const reset = (next: Mode) => {
     setMode(next);
@@ -58,6 +64,8 @@ export function StudentAuth() {
       return;
     }
     if (isMinor(birth.birthMonth, birth.birthYear)) {
+      // Pre-fill name from username so the consent form doesn't start blank.
+      if (parsed.kind === "username") setConsentName(parsed.username);
       setBlockedMinor(true);
       return;
     }
@@ -110,18 +118,81 @@ export function StudentAuth() {
     }
   };
 
+  const handleConsentSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setConsentError(null);
+    setConsentLoading(true);
+    const result = await createPendingChildSignupUnauth({
+      childName: consentName,
+      month,
+      year,
+      parentEmail: consentParentEmail,
+    });
+    setConsentLoading(false);
+    if (!result.ok) {
+      setConsentError(result.error ?? "Something went wrong.");
+      return;
+    }
+    setConsentSent(true);
+  };
+
   if (blockedMinor) {
+    if (consentSent) {
+      return (
+        <div role="status" className="flex flex-col gap-2">
+          <p className="text-sm text-fg">We&apos;ve emailed your parent or guardian.</p>
+          <p className="text-sm text-fg-muted">
+            Ask them to open the email and approve your account. Once they do, they&apos;ll set
+            up your login.
+          </p>
+          <button type="button" className="text-sm text-brand-400 hover:text-brand-300 self-start"
+            onClick={() => { setBlockedMinor(false); setConsentSent(false); reset("signin"); }}>
+            Back to sign in
+          </button>
+        </div>
+      );
+    }
     return (
-      <div role="alert" className="flex flex-col gap-2">
-        <p className="text-sm text-fg">You need a parent or guardian to set up your account.</p>
+      <form onSubmit={handleConsentSubmit} className="flex flex-col gap-3 w-full">
         <p className="text-sm text-fg-muted">
-          Ask a parent to create an account for you from their parent dashboard.
+          You need a parent or guardian to set up your account. Enter their email and
+          we&apos;ll ask them to approve.
         </p>
-        <button type="button" className="text-sm text-brand-400 hover:text-brand-300 self-start"
-          onClick={() => { setBlockedMinor(false); reset("signin"); }}>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="consent-child-name" className="text-xs text-fg-muted">Your first name</label>
+          <input
+            id="consent-child-name"
+            required
+            value={consentName}
+            onChange={(e) => setConsentName(e.target.value)}
+            disabled={consentLoading}
+            placeholder="Alex"
+            className={inputClass}
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="consent-parent-email" className="text-xs text-fg-muted">Parent or guardian email</label>
+          <input
+            id="consent-parent-email"
+            type="email"
+            required
+            value={consentParentEmail}
+            onChange={(e) => setConsentParentEmail(e.target.value)}
+            disabled={consentLoading}
+            placeholder="parent@example.com"
+            className={inputClass}
+          />
+        </div>
+        {consentError && <p role="alert" className="text-xs text-error">{consentError}</p>}
+        <button type="submit" disabled={consentLoading} className={btnClass}>
+          {consentLoading ? "Sending…" : "Ask my parent"}
+        </button>
+        <button type="button" disabled={consentLoading}
+          className="text-sm text-brand-400 hover:text-brand-300 self-start"
+          onClick={() => { setBlockedMinor(false); reset("signup"); }}>
           Back
         </button>
-      </div>
+      </form>
     );
   }
 

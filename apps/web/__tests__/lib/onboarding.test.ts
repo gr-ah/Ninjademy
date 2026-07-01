@@ -12,6 +12,7 @@ const base: UserProfile = {
   theme: "system",
   birth_month: null,
   birth_year: null,
+  username: null,
   created_at: "2025-01-01",
 };
 

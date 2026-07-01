@@ -40,6 +40,16 @@ npm run test:e2e        # full suite — all 4 flows; clearState flows run last
 
 > **Don't run Maestro and Playwright concurrently** — they share the mobile test user and will corrupt each other's game-session state.
 
+### Targeting a different simulator
+
+The iOS scripts default to a pinned simulator UDID. On a machine without that
+device, set `SIMULATOR_UDID` to a booted simulator's UDID — the auth-setup
+helpers and the `maestro --udid` target both honor it:
+
+```bash
+SIMULATOR_UDID=$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1) npm run test:e2e
+```
+
 ## Running Android tests
 
 Android E2E uses the `Pixel_8` AVD (API 34, 4 KB page-size system image — `google_apis;arm64-v8a`), which is already created. The `android-37/google_apis_playstore_ps16k` image (16 KB pages) is incompatible with React Native 0.76 and must not be used.

@@ -20,8 +20,9 @@ export function CreateChildForm({
 } = {}) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [recoveryEmail, setRecoveryEmail] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
   const [birthYear, setBirthYear] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -34,11 +35,12 @@ export function CreateChildForm({
     setLoading(true);
     const result = await createChildAccount(
       name.trim(),
-      email.trim(),
+      username.trim(),
       password,
       Number(birthMonth),
       Number(birthYear),
-      consentToken
+      consentToken,
+      recoveryEmail.trim() || undefined
     );
     setLoading(false);
     if (result.error) {
@@ -68,17 +70,18 @@ export function CreateChildForm({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="child-email" className="text-xs text-fg-muted">Email</label>
+        <label htmlFor="child-username" className="text-xs text-fg-muted">Username</label>
         <input
-          id="child-email"
-          type="email"
+          id="child-username"
           required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          autoCapitalize="none"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
           disabled={loading}
-          placeholder="alex@example.com"
+          placeholder="alex_01"
           className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
         />
+        <span className="text-[11px] text-fg-faint">3–20 letters, numbers, or underscores. Your child signs in with this.</span>
       </div>
       <div className="flex flex-col gap-1">
         <label htmlFor="child-password" className="text-xs text-fg-muted">Password</label>
@@ -93,6 +96,19 @@ export function CreateChildForm({
           placeholder="At least 8 characters"
           className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
         />
+      </div>
+      <div className="flex flex-col gap-1">
+        <label htmlFor="child-recovery-email" className="text-xs text-fg-muted">Recovery email (optional)</label>
+        <input
+          id="child-recovery-email"
+          type="email"
+          value={recoveryEmail}
+          onChange={(e) => setRecoveryEmail(e.target.value)}
+          disabled={loading}
+          placeholder="you@example.com"
+          className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+        />
+        <span className="text-[11px] text-fg-faint">For password resets. Leave blank if your child has no email.</span>
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-xs text-fg-muted">Date of birth</span>

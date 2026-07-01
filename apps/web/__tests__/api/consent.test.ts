@@ -4,7 +4,7 @@ vi.mock("@/lib/auth", () => ({ getUser: vi.fn(), getProfile: vi.fn() }));
 vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/app/(app)/parent/actions", () => ({ upgradeToParent: vi.fn() }));
 
-import { createPendingChildSignup, approveConsent } from "@/app/consent/actions";
+import { createPendingChildSignup, createPendingChildSignupUnauth, approveConsent } from "@/app/consent/actions";
 import { getUser, getProfile } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { upgradeToParent } from "@/app/(app)/parent/actions";
@@ -73,6 +73,50 @@ describe("createPendingChildSignup", () => {
     vi.mocked(createAdminClient).mockReturnValue(admin as unknown as ReturnType<typeof createAdminClient>);
     const result = await createPendingChildSignup({
       childName: "Alex", month: 6, year: MINOR_YEAR, parentEmail: "not-an-email",
+    });
+    expect(result.ok).toBe(false);
+    expect(insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("createPendingChildSignupUnauth", () => {
+  it("records the request and emails the parent without an auth check or account deletion", async () => {
+    const { admin, insert, deleteUser, invoke } = makeAdmin();
+    vi.mocked(createAdminClient).mockReturnValue(admin as unknown as ReturnType<typeof createAdminClient>);
+    const result = await createPendingChildSignupUnauth({
+      childName: "Alex", month: 6, year: MINOR_YEAR, parentEmail: "Parent@Example.com",
+    });
+    expect(result.ok).toBe(true);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ child_name: "Alex", parent_email: "parent@example.com" }));
+    expect(invoke).toHaveBeenCalledWith("send-consent-email", expect.anything());
+    expect(deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-minor", async () => {
+    const { admin, insert } = makeAdmin();
+    vi.mocked(createAdminClient).mockReturnValue(admin as unknown as ReturnType<typeof createAdminClient>);
+    const result = await createPendingChildSignupUnauth({
+      childName: "Alex", month: 6, year: ADULT_YEAR, parentEmail: "parent@example.com",
+    });
+    expect(result.ok).toBe(false);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid parent email", async () => {
+    const { admin, insert } = makeAdmin();
+    vi.mocked(createAdminClient).mockReturnValue(admin as unknown as ReturnType<typeof createAdminClient>);
+    const result = await createPendingChildSignupUnauth({
+      childName: "Alex", month: 6, year: MINOR_YEAR, parentEmail: "not-an-email",
+    });
+    expect(result.ok).toBe(false);
+    expect(insert).not.toHaveBeenCalled();
+  });
+
+  it("rejects a missing name", async () => {
+    const { admin, insert } = makeAdmin();
+    vi.mocked(createAdminClient).mockReturnValue(admin as unknown as ReturnType<typeof createAdminClient>);
+    const result = await createPendingChildSignupUnauth({
+      childName: "  ", month: 6, year: MINOR_YEAR, parentEmail: "parent@example.com",
     });
     expect(result.ok).toBe(false);
     expect(insert).not.toHaveBeenCalled();

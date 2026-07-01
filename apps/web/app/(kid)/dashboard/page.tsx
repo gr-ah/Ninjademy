@@ -28,10 +28,10 @@ export default async function KidDashboardPage() {
   let effectiveProfile = profile;
   if (delegateChildId && profile.role === "parent") {
     const admin = createAdminClient();
-    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; theme: "system" | "light" | "dark"; birth_month: number | null; birth_year: number | null; created_at: string };
+    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; theme: "system" | "light" | "dark"; birth_month: number | null; birth_year: number | null; username: string | null; created_at: string };
     const { data: childRow } = await admin
       .from("users")
-      .select("id, name, role, paused, email, parent_id, theme, birth_month, birth_year, created_at")
+      .select("id, name, role, paused, email, parent_id, theme, birth_month, birth_year, username, created_at")
       .eq("id", delegateChildId)
       .eq("parent_id", profile.id)
       .single() as { data: UserRow | null };

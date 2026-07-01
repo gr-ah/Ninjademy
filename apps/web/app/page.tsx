@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { StarField } from "@/components/landing/StarField";
 import { NavBar } from "@/components/landing/NavBar";
-import { EmailSignIn } from "@/components/auth/email-sign-in";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { AuthPanel } from "@/components/auth/auth-panel";
 import { AuthErrorBanner } from "@/components/auth/auth-error-banner";
 
 export const dynamic = "force-dynamic";
@@ -697,19 +696,7 @@ export default function LandingPage() {
         >
           <AuthErrorBanner />
 
-          <EmailSignIn />
-
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ flex: 1, height: 1, background: "var(--kid-border)" }} />
-            <span style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)" }}>or</span>
-            <div style={{ flex: 1, height: 1, background: "var(--kid-border)" }} />
-          </div>
-
-          <OAuthButtons />
-
-          <p style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: 4 }}>
-            No account? We&apos;ll create one when you click the link.
-          </p>
+          <AuthPanel />
         </div>
       </section>
 

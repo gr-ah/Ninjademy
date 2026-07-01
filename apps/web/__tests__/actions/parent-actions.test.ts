@@ -112,7 +112,7 @@ describe("upgradeToParent", () => {
 describe("createChildAccount", () => {
   it("returns error when profile is not a parent", async () => {
     vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, role: "student" } as never);
-    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(result.error).toBe("Not a parent account");
   });
 
@@ -120,7 +120,7 @@ describe("createChildAccount", () => {
     vi.mocked(createAdminClient).mockReturnValue(
       makeAdminClient({ createUser: { data: { user: null }, error: { message: "email taken" } } }) as never
     );
-    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(result.error).toBe("email taken");
   });
 
@@ -138,13 +138,13 @@ describe("createChildAccount", () => {
       },
     } as never);
 
-    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(deleteUserMock).toHaveBeenCalledWith("new-child-1");
     expect(result.error).toBe("Failed to link child account");
   });
 
   it("returns null error on full success", async () => {
-    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(result.error).toBeNull();
   });
 });

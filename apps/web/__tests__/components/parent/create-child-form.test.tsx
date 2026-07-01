@@ -22,22 +22,22 @@ beforeEach(() => {
 });
 
 // Fills every required field (incl. the birth month/year selects) so the form
-// actually submits. Tests that assert the call args override name/email/password.
+// actually submits. Tests that assert the call args override name/username/password.
 async function fillRequired(
-  { name = "Alex", email = "alex@example.com", password = "securepass1" } = {}
+  { name = "Alex", username = "alex_01", password = "securepass1" } = {}
 ) {
   await userEvent.type(screen.getByLabelText("Name"), name);
-  await userEvent.type(screen.getByLabelText("Email"), email);
+  await userEvent.type(screen.getByLabelText("Username"), username);
   await userEvent.type(screen.getByLabelText("Password"), password);
   await userEvent.selectOptions(screen.getByLabelText("Birth month"), "6");
   await userEvent.selectOptions(screen.getByLabelText("Birth year"), "2015");
 }
 
 describe("CreateChildForm", () => {
-  it("renders name, email, and password inputs", () => {
+  it("renders name, username, and password inputs", () => {
     render(<CreateChildForm />);
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
-    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Username")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
   });
 
@@ -46,12 +46,12 @@ describe("CreateChildForm", () => {
     expect(screen.getByRole("button", { name: "Create account" })).toBeInTheDocument();
   });
 
-  it("calls createChildAccount with trimmed name, email, password, and birth date on submit", async () => {
+  it("calls createChildAccount with trimmed name, username, password, and birth date on submit", async () => {
     mockCreateChildAccount.mockResolvedValue({ error: null });
     render(<CreateChildForm />);
-    await fillRequired({ name: "  Alex  ", email: "  alex@example.com  " });
+    await fillRequired({ name: "  Alex  ", username: "  alex_01  " });
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(mockCreateChildAccount).toHaveBeenCalledWith("Alex", "alex@example.com", "securepass1", 6, 2015, undefined);
+    expect(mockCreateChildAccount).toHaveBeenCalledWith("Alex", "alex_01", "securepass1", 6, 2015, undefined, undefined);
   });
 
   it("shows loading state while the request is in flight", async () => {
@@ -65,11 +65,11 @@ describe("CreateChildForm", () => {
   });
 
   it("shows an error message returned by the action", async () => {
-    mockCreateChildAccount.mockResolvedValue({ error: "Email already in use" });
+    mockCreateChildAccount.mockResolvedValue({ error: "That username is taken — try another." });
     render(<CreateChildForm />);
-    await fillRequired({ email: "taken@example.com" });
+    await fillRequired();
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(await screen.findByText("Email already in use")).toBeInTheDocument();
+    expect(await screen.findByText("That username is taken — try another.")).toBeInTheDocument();
   });
 
   it("redirects to /parent/dashboard on success", async () => {
@@ -88,7 +88,7 @@ describe("CreateChildForm", () => {
     await fillRequired();
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(screen.getByLabelText("Name")).toBeDisabled();
-    expect(screen.getByLabelText("Email")).toBeDisabled();
+    expect(screen.getByLabelText("Username")).toBeDisabled();
     expect(screen.getByLabelText("Password")).toBeDisabled();
     resolve({ error: null });
   });

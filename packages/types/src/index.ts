@@ -11,6 +11,10 @@ export interface User {
   name: string;
   role: "student" | "parent" | "admin";
   theme: ThemePreference;
+  // Birth month (1-12) + year only — enough to compute age, minimizes PII. Null
+  // until captured at onboarding.
+  birthMonth?: number | null;
+  birthYear?: number | null;
   createdAt: string;
 }
 

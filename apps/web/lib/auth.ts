@@ -1,5 +1,7 @@
 import { cache } from "react";
+import type { User } from "@supabase/supabase-js";
 import { createClient } from "./supabase";
+import { createAdminClient } from "./supabase-admin";
 
 export type UserProfile = {
   id: string;
@@ -9,8 +11,15 @@ export type UserProfile = {
   paused: boolean;
   parent_id: string | null;
   theme: "system" | "light" | "dark";
+  birth_month: number | null;
+  birth_year: number | null;
   created_at: string;
 };
+
+const PROFILE_COLUMNS =
+  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, created_at";
+
+const SUBJECTS = ["math", "reading", "science", "writing", "coding"] as const;
 
 // React.cache() deduplicates calls within a single server render tree,
 // so layout + page both calling getUser() results in one network round-trip.
@@ -26,15 +35,39 @@ export const getProfile = cache(async (): Promise<UserProfile | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("users")
-    .select("id, email, name, role, paused, parent_id, theme, created_at")
+    .select(PROFILE_COLUMNS)
     .eq("id", user.id)
     .single();
-  // PGRST116 = no matching row — a legitimate "no profile yet", return null.
-  // Any other error (missing column after a not-yet-applied migration, RLS, etc.)
-  // must surface: collapsing it to null makes every authed page redirect to "/",
-  // which the middleware bounces back to /dashboard — an infinite redirect loop.
+  // Any error other than "no row" (missing column after a not-yet-applied
+  // migration, RLS, etc.) must surface: collapsing it to null makes every authed
+  // page redirect to "/", which the middleware bounces back to /dashboard — an
+  // infinite redirect loop.
   if (error && error.code !== "PGRST116") {
     throw new Error(`getProfile failed for ${user.id}: ${error.message}`);
   }
-  return (data as UserProfile | null) ?? null;
+  if (data) return data as UserProfile;
+  // Authenticated but no profile row. handle_new_user creates it on signup, but
+  // if it's ever missing (deleted account, trigger didn't fire) the user would
+  // be trapped in a /dashboard <-> / redirect loop. Provision it as a safety net.
+  return provisionProfile(user);
 });
+
+async function provisionProfile(user: User): Promise<UserProfile | null> {
+  const admin = createAdminClient();
+  const metaName: unknown = user.user_metadata?.["name"];
+  const name =
+    (typeof metaName === "string" && metaName) || user.email?.split("@")[0] || "User";
+
+  await admin
+    .from("users")
+    .upsert({ id: user.id, email: user.email, name }, { onConflict: "id", ignoreDuplicates: true });
+  await admin
+    .from("subject_levels")
+    .upsert(
+      SUBJECTS.map((subject) => ({ user_id: user.id, subject, level: 1, xp: 0 })),
+      { onConflict: "user_id,subject", ignoreDuplicates: true }
+    );
+
+  const { data } = await admin.from("users").select(PROFILE_COLUMNS).eq("id", user.id).single();
+  return (data as UserProfile | null) ?? null;
+}

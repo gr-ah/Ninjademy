@@ -11,6 +11,7 @@ import { verifyChildOwnership, setChildPaused } from "@/lib/queries/users";
 import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
+import { parseBirthInput } from "@/lib/age";
 
 export async function upgradeToParent() {
   const profile = await getProfile();
@@ -27,11 +28,21 @@ export async function upgradeToParent() {
 export async function createChildAccount(
   name: string,
   email: string,
-  password: string
+  password: string,
+  birthMonth?: number,
+  birthYear?: number,
+  consentToken?: string
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
   if (profile.role !== "parent") return { error: "Not a parent account" };
+
+  // Birth month/year is optional but, when supplied, must be valid — the parent
+  // attests the child's age here (children skip the self-signup age gate).
+  const birth = parseBirthInput(birthMonth, birthYear);
+  if ((birthMonth !== undefined || birthYear !== undefined) && !birth) {
+    return { error: "Enter a valid birth month and year" };
+  }
 
   const admin = createAdminClient();
 
@@ -49,7 +60,12 @@ export async function createChildAccount(
   // but without a name or parent_id. Update both via service role.
   const { data: updated, error: updateError } = await admin
     .from("users")
-    .update({ name, parent_id: profile.id, role: "student" })
+    .update({
+      name,
+      parent_id: profile.id,
+      role: "student",
+      ...(birth ? { birth_month: birth.birthMonth, birth_year: birth.birthYear } : {}),
+    })
     .eq("id", authData.user.id)
     .select("id");
 
@@ -60,6 +76,20 @@ export async function createChildAccount(
       console.error("Failed to clean up dangling auth user", authData.user.id, deleteError.message);
     }
     return { error: "Failed to link child account" };
+  }
+
+  // When this child completes a parental-consent request, close it out and link
+  // the consent record to the new child account.
+  if (consentToken) {
+    await admin
+      .from("pending_child_signup")
+      .update({ status: "completed", child_id: authData.user.id })
+      .eq("token", consentToken);
+    await admin
+      .from("parental_consent")
+      .update({ child_id: authData.user.id })
+      .eq("parent_id", profile.id)
+      .is("child_id", null);
   }
 
   revalidatePath("/parent/dashboard");

@@ -1,0 +1,44 @@
+import { describe, it, expect } from "vitest";
+import { needsOnboarding } from "@/lib/onboarding";
+import type { UserProfile } from "@/lib/auth";
+
+const base: UserProfile = {
+  id: "u1",
+  email: "a@b.com",
+  name: "A",
+  role: "student",
+  paused: false,
+  parent_id: null,
+  theme: "system",
+  birth_month: null,
+  birth_year: null,
+  created_at: "2025-01-01",
+};
+
+describe("needsOnboarding", () => {
+  it("is false for a null profile", () => {
+    expect(needsOnboarding(null)).toBe(false);
+  });
+
+  it("is true for a self-signup student with no birth data", () => {
+    expect(needsOnboarding(base)).toBe(true);
+  });
+
+  it("is false once birth month + year are set", () => {
+    expect(needsOnboarding({ ...base, birth_month: 6, birth_year: 2000 })).toBe(false);
+  });
+
+  it("is true if only one of month/year is set", () => {
+    expect(needsOnboarding({ ...base, birth_month: 6 })).toBe(true);
+    expect(needsOnboarding({ ...base, birth_year: 2000 })).toBe(true);
+  });
+
+  it("exempts children (parent_id set)", () => {
+    expect(needsOnboarding({ ...base, parent_id: "parent-1" })).toBe(false);
+  });
+
+  it("exempts existing parents and admins", () => {
+    expect(needsOnboarding({ ...base, role: "parent" })).toBe(false);
+    expect(needsOnboarding({ ...base, role: "admin" })).toBe(false);
+  });
+});

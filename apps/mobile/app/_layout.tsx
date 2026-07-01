@@ -26,10 +26,11 @@ export default function RootLayout() {
   const isLoading = useAuthStore((s) => s.isLoading);
   const session = useAuthStore((s) => s.session);
   const setSession = useAuthStore((s) => s.setSession);
-  const updateUserRole = useAuthStore((s) => s.updateUserRole);
+  const applyProfile = useAuthStore((s) => s.applyProfile);
   const router = useRouter();
   const segments = useSegments();
   const role = useAuthStore((s) => s.user?.role);
+  const needsOnboarding = useAuthStore((s) => s.needsOnboarding);
   // Fix: guard so SplashScreen.hideAsync() is only called once.
   const splashHidden = useRef(false);
   // Biometric gate: true when we have a restored session that hasn't been
@@ -104,7 +105,7 @@ export default function RootLayout() {
           setTimeout(() => {
             supabase
               .from("users")
-              .select("role, theme")
+              .select("role, theme, parent_id, birth_month, birth_year")
               .eq("id", sessionUserId)
               .single()
               .then(
@@ -113,7 +114,12 @@ export default function RootLayout() {
                     data?.role &&
                     useAuthStore.getState().session?.user.id === sessionUserId
                   ) {
-                    updateUserRole(data.role as "student" | "parent" | "admin");
+                    applyProfile({
+                      role: data.role as "student" | "parent" | "admin",
+                      parentId: (data.parent_id as string | null) ?? null,
+                      birthMonth: (data.birth_month as number | null) ?? null,
+                      birthYear: (data.birth_year as number | null) ?? null,
+                    });
                   }
                   if (data?.theme) {
                     useThemeStore.getState().hydrateFromServer(data.theme as ThemePreference);
@@ -197,6 +203,13 @@ export default function RootLayout() {
     }
     hideSplash(); // Fix: ref guard ensures this only hides once.
   }, [isLoading, session, segments]);
+
+  // Gate self-signups that haven't told us their age yet (COPPA).
+  useEffect(() => {
+    if (isLoading || !session || !needsOnboarding) return;
+    if (segments[0] === "onboarding") return;
+    router.replace("/onboarding");
+  }, [needsOnboarding, isLoading, session, segments]);
 
   // Route parents to their own dashboard once the async role fetch resolves.
   useEffect(() => {

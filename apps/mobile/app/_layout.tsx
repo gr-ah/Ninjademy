@@ -105,7 +105,7 @@ export default function RootLayout() {
           setTimeout(() => {
             supabase
               .from("users")
-              .select("role, theme, parent_id, birth_month, birth_year")
+              .select("role, theme, parent_id, birth_month, birth_year, username")
               .eq("id", sessionUserId)
               .single()
               .then(
@@ -119,6 +119,7 @@ export default function RootLayout() {
                       parentId: (data.parent_id as string | null) ?? null,
                       birthMonth: (data.birth_month as number | null) ?? null,
                       birthYear: (data.birth_year as number | null) ?? null,
+                      username: (data.username as string | null) ?? null,
                     });
                   }
                   if (data?.theme) {

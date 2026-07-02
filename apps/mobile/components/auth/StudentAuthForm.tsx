@@ -161,6 +161,7 @@ export function StudentAuthForm() {
           we&apos;ll ask them to approve.
         </Text>
         <TextInput
+          testID="student-consent-name"
           style={styles.input}
           value={consentName}
           onChangeText={setConsentName}
@@ -169,6 +170,7 @@ export function StudentAuthForm() {
           editable={!consentLoading}
         />
         <TextInput
+          testID="student-consent-parent-email"
           style={styles.input}
           value={consentParentEmail}
           onChangeText={setConsentParentEmail}
@@ -181,6 +183,7 @@ export function StudentAuthForm() {
         />
         {consentError ? <Text style={styles.error}>{consentError}</Text> : null}
         <Pressable
+          testID="student-consent-submit"
           style={({ pressed }) => [styles.btn, (pressed || consentLoading) && styles.btnDim]}
           onPress={handleConsentSubmit}
           disabled={consentLoading}
@@ -206,6 +209,7 @@ export function StudentAuthForm() {
           return (
             <Pressable
               key={m}
+              testID={`student-auth-tab-${m}`}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
               onPress={() => reset(m)}
@@ -220,6 +224,7 @@ export function StudentAuthForm() {
       </View>
 
       <TextInput
+        testID="student-auth-identifier"
         style={styles.input}
         placeholder="Username or email"
         placeholderTextColor={colors.textMuted}
@@ -230,6 +235,7 @@ export function StudentAuthForm() {
         editable={!loading}
       />
       <TextInput
+        testID="student-auth-password"
         style={styles.input}
         placeholder={mode === "signup" ? "Password (8+ characters)" : "Password"}
         placeholderTextColor={colors.textMuted}
@@ -242,6 +248,7 @@ export function StudentAuthForm() {
       {mode === "signup" && (
         <View style={styles.row}>
           <TextInput
+            testID="student-auth-month"
             style={[styles.input, styles.rowInput]}
             placeholder="Birth month"
             placeholderTextColor={colors.textMuted}
@@ -252,6 +259,7 @@ export function StudentAuthForm() {
             editable={!loading}
           />
           <TextInput
+            testID="student-auth-year"
             style={[styles.input, styles.rowInput]}
             placeholder="Birth year"
             placeholderTextColor={colors.textMuted}
@@ -265,6 +273,7 @@ export function StudentAuthForm() {
       )}
 
       <Pressable
+        testID="student-auth-submit"
         style={({ pressed }) => [styles.btn, (pressed || loading) && styles.btnDim]}
         onPress={handleSubmit}
         disabled={loading}

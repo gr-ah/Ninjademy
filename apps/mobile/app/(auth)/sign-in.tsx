@@ -127,6 +127,7 @@ export default function SignInScreen() {
             return (
               <Pressable
                 key={t}
+                testID={`audience-tab-${t}`}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 onPress={() => setTab(t)}

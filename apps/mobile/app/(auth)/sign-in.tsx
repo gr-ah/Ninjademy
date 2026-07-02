@@ -1,5 +1,6 @@
 import { MagicLinkInput } from "@/components/auth/MagicLinkInput";
 import { OAuthButton } from "@/components/auth/OAuthButton";
+import { StudentAuthForm } from "@/components/auth/StudentAuthForm";
 import { SubjectPillRow } from "@/components/landing/SubjectPillRow";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useTheme, type Colors } from "@/lib/theme";
@@ -7,11 +8,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+
+type AudienceTab = "parent" | "student";
 
 // 10 belt levels: white → yellow → orange → green → blue → purple → red → brown → black → gold
 const BELT_COLORS = [
@@ -21,6 +25,7 @@ const BELT_COLORS = [
 
 export default function SignInScreen() {
   const [oauthError, setOauthError] = useState("");
+  const [tab, setTab] = useState<AudienceTab>("parent");
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -116,24 +121,51 @@ export default function SignInScreen() {
 
       {/* Auth form */}
       <View style={styles.formWrap}>
-        <MagicLinkInput />
-
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
+        <View style={styles.audienceTabs} accessibilityRole="tablist">
+          {(["parent", "student"] as AudienceTab[]).map((t) => {
+            const active = tab === t;
+            return (
+              <Pressable
+                key={t}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => setTab(t)}
+                style={[styles.audienceTab, active && styles.audienceTabActive]}
+              >
+                <Text style={[styles.audienceTabText, active && styles.audienceTabTextActive]}>
+                  {t === "parent" ? "Parent" : "Student"}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        <View style={styles.oauthWrap}>
-          <OAuthButton provider="google" onError={setOauthError} />
-          <OAuthButton provider="apple" onError={setOauthError} />
-        </View>
+        {tab === "parent" ? (
+          <>
+            <MagicLinkInput />
 
-        {oauthError ? <Text style={styles.error}>{oauthError}</Text> : null}
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>or</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <View style={styles.oauthWrap}>
+              <OAuthButton provider="google" onError={setOauthError} />
+              <OAuthButton provider="apple" onError={setOauthError} />
+            </View>
+
+            {oauthError ? <Text style={styles.error}>{oauthError}</Text> : null}
+          </>
+        ) : (
+          <StudentAuthForm />
+        )}
       </View>
 
       <Text style={styles.fine}>
-        No account? We&apos;ll create one when you tap the link.
+        {tab === "parent"
+          ? "No account? We'll create one when you tap the link."
+          : "Ask a parent to set up your account if you're under 13."}
       </Text>
     </ScrollView>
 
@@ -262,6 +294,31 @@ const makeStyles = (c: Colors) =>
     width: "100%",
     paddingHorizontal: 24,
     gap: 12,
+  },
+  audienceTabs: {
+    flexDirection: "row",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: c.kidBorder,
+    borderRadius: 10,
+    padding: 4,
+  },
+  audienceTab: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  audienceTabActive: {
+    backgroundColor: c.brand,
+  },
+  audienceTabText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: c.kidTextSecondary,
+  },
+  audienceTabTextActive: {
+    color: c.onBrand,
   },
   divider: {
     flexDirection: "row",

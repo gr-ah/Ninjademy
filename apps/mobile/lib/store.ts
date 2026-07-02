@@ -7,6 +7,7 @@ interface ProfileFields {
   parentId: string | null;
   birthMonth: number | null;
   birthYear: number | null;
+  username: string | null;
 }
 
 interface AuthState {
@@ -43,9 +44,9 @@ export const useAuthStore = create<AuthState>((set) => ({
           }
         : null,
     }),
-  applyProfile: ({ role, parentId, birthMonth, birthYear }) =>
+  applyProfile: ({ role, parentId, birthMonth, birthYear, username }) =>
     set((state) => ({
-      user: state.user ? { ...state.user, role, birthMonth, birthYear } : null,
+      user: state.user ? { ...state.user, role, birthMonth, birthYear, username } : null,
       roleResolved: true,
       needsOnboarding:
         role === "student" && !parentId && (birthMonth == null || birthYear == null),

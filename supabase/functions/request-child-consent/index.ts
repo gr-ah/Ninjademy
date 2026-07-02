@@ -1,8 +1,15 @@
-// Mobile parental-consent request. Mobile (Expo) can't run the web server action
-// or use the admin client, so it invokes this service-role function instead. It
-// mirrors createPendingChildSignup: verify the caller is an under-13 self-signup,
-// record a pending request, email the parent, and delete the child's account so
-// no under-13 account persists without consent.
+// Mobile parental-consent request. Mobile (Expo) can't run the web server actions
+// or use the admin client, so it invokes this service-role function instead.
+// Two callers share this endpoint:
+//   - Onboarding (authenticated): an existing magic-link/OAuth account turns out
+//     to be under 13. Mirrors createPendingChildSignup — verify the caller is a
+//     self-signup student with no parent, record the request, email the parent,
+//     then delete the provisional account.
+//   - StudentAuthForm signup (unauthenticated): mirrors createPendingChildSignupUnauth
+//     — no account was ever created, so there's nothing to verify or delete.
+// supabase-js always sends *some* bearer (anon key when signed out), so the two
+// cases are told apart by whether that bearer resolves to a real user via
+// /auth/v1/user, not by the header's mere presence.
 // Required env: SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (all
 // injected by the Supabase runtime) + RESEND_API_KEY for the email step.
 
@@ -30,15 +37,19 @@ function json(body: unknown, status = 200): Response {
 Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) return json({ error: "Unauthorized" }, 401);
 
-    // Identify the caller from their JWT.
-    const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { Authorization: authHeader, apikey: ANON_KEY },
-    });
-    if (!userRes.ok) return json({ error: "Unauthorized" }, 401);
-    const user = await userRes.json();
-    const userId: string = user.id;
+    // Resolve a real user from the bearer, if any. An anon-key bearer (signed-out
+    // caller) resolves to no user here — that's the no-account signup path.
+    let userId: string | null = null;
+    if (authHeader) {
+      const userRes = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+        headers: { Authorization: authHeader, apikey: ANON_KEY },
+      });
+      if (userRes.ok) {
+        const user = await userRes.json();
+        userId = user.id ?? null;
+      }
+    }
 
     const { childName, birthMonth, birthYear, parentEmail } = await req.json();
     const name = String(childName ?? "").trim();
@@ -60,15 +71,18 @@ Deno.serve(async (req) => {
       Authorization: `Bearer ${SERVICE_ROLE_KEY}`,
     };
 
-    // Only a student self-signup (no parent yet) may use this path.
-    const profileRes = await fetch(
-      `${SUPABASE_URL}/rest/v1/users?id=eq.${userId}&select=role,parent_id`,
-      { headers: svc },
-    );
-    const rows = await profileRes.json();
-    const profile = Array.isArray(rows) ? rows[0] : null;
-    if (!profile || profile.role !== "student" || profile.parent_id) {
-      return json({ error: "Not available for this account" }, 400);
+    // Authenticated case only: only a student self-signup (no parent yet) may
+    // use this path. Unauthenticated callers have no account to check.
+    if (userId) {
+      const profileRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/users?id=eq.${userId}&select=role,parent_id`,
+        { headers: svc },
+      );
+      const rows = await profileRes.json();
+      const profile = Array.isArray(rows) ? rows[0] : null;
+      if (!profile || profile.role !== "student" || profile.parent_id) {
+        return json({ error: "Not available for this account" }, 400);
+      }
     }
 
     const token = crypto.randomUUID();
@@ -95,11 +109,14 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ token, childName: name, parentEmail: email }),
     }).catch((err) => console.error("consent email invoke failed:", err));
 
-    // Remove the child's provisional account — no account without consent.
-    await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
-      method: "DELETE",
-      headers: svc,
-    });
+    // Remove the child's provisional account, if one exists — no account
+    // persists without consent.
+    if (userId) {
+      await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
+        method: "DELETE",
+        headers: svc,
+      });
+    }
 
     return json({ ok: true });
   } catch (err) {

@@ -1,0 +1,31 @@
+appId: com.ninjademy.app
+---
+# Requires fixture prep: node e2e/helpers/setup-student-auth.js (deletes any
+# leftover e2emobilesignup account so signUp doesn't hit a 409).
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "Don't Allow"
+    commands:
+      - tapOn: "Don't Allow"
+- tapOn:
+    id: "audience-tab-student"
+- tapOn:
+    id: "student-auth-tab-signup"
+- tapOn:
+    id: "student-auth-identifier"
+- inputText: "e2emobilesignup"
+- tapOn:
+    id: "student-auth-password"
+- inputText: "E2e-Test_Local#1!"
+- tapOn:
+    id: "student-auth-month"
+- inputText: "1"
+- tapOn:
+    id: "student-auth-year"
+- inputText: "1990"
+- hideKeyboard
+- tapOn:
+    id: "student-auth-submit"
+- assertVisible: "Your Subjects"

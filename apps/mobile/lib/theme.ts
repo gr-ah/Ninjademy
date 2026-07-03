@@ -2,7 +2,6 @@
 // apps/web/app/globals.css and the canonical DESIGN.md at the repo root.
 // Subject colors live in ./subject-config.ts (per-subject identity, theme-independent).
 
-import { useColorScheme } from "react-native";
 import type { ThemePreference } from "@ninjademy/types";
 import { useThemeStore } from "./theme-store";
 
@@ -49,12 +48,12 @@ export const darkColors: Colors = {
 };
 
 export const lightColors: Colors = {
-  bg: "#ffffff",
-  surface: "#f5f5f5",
-  surfaceRaised: "#ffffff",
-  border: "#e5e5e5",
-  borderStrong: "#d4d4d4",
-  text: "#171717",
+  bg: "#ececec",
+  surface: "#e4e4e4",
+  surfaceRaised: "#f5f5f5",
+  border: "#d4d4d4",
+  borderStrong: "#b8b8b8",
+  text: "#262626",
   textSecondary: "#525252",
   textMuted: "#737373",
   textFaint: "#a3a3a3",
@@ -62,8 +61,8 @@ export const lightColors: Colors = {
   onBrand: "#ffffff",
   error: "#dc2626",
   levelUp: "#b45309",
-  kidBg: "#f3f2fb",
-  kidSurface: "#ffffff",
+  kidBg: "#e8e6f5",
+  kidSurface: "#f5f4fb",
   kidText: "#1e1b3a",
   kidTextSecondary: "#4b466e",
   kidBorder: "rgba(0,0,0,0.08)",
@@ -77,10 +76,7 @@ export function useTheme(): {
   preference: ThemePreference;
 } {
   const preference = useThemeStore((s) => s.preference);
-  const system = useColorScheme();
-  const scheme: ResolvedScheme =
-    preference === "system" ? (system === "light" ? "light" : "dark") : preference;
-  return { colors: scheme === "dark" ? darkColors : lightColors, scheme, preference };
+  return { colors: preference === "dark" ? darkColors : lightColors, scheme: preference, preference };
 }
 
 // Backwards-compatible static export — dark palette. Prefer useTheme() in components.

@@ -1,29 +1,24 @@
 import { test, expect } from "@playwright/test";
 import { AUTH_STATE_FILE } from "./global-setup";
 
-// ── Unauthenticated: no-flash script follows the OS color scheme ─────────────
-// The root layout emits a blocking inline script that sets the theme class on
-// <html> from the `theme` cookie, falling back to prefers-color-scheme.
+// ── Unauthenticated: no-flash default ────────────────────────────────────────
+// The root layout sets the `dark` class server-side unless a `theme` cookie
+// says otherwise — there's no OS-following "system" option, so the class is
+// independent of prefers-color-scheme.
 
-test.describe("Theme — system (unauthenticated)", () => {
+test.describe("Theme — default (unauthenticated)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("dark OS preference applies the dark class", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "dark" });
-    await page.goto("/");
-    await expect(page.locator("html")).toHaveClass(/dark/);
-  });
-
-  test("light OS preference applies the light class", async ({ page }) => {
+  test("with no theme cookie, defaults to the dark class regardless of OS preference", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");
-    await expect(page.locator("html")).toHaveClass(/light/);
+    await expect(page.locator("html")).toHaveClass(/dark/);
   });
 });
 
 // ── Authenticated: the switch updates <html> and persists across reload ──────
 // Uses the student test user; the kid dashboard hosts a theme switch. We reset
-// the preference back to System at the end so CI state isn't mutated.
+// the preference back to Dark at the end so CI state isn't mutated.
 
 test.describe("Theme — toggle persistence", () => {
   test.use({ storageState: AUTH_STATE_FILE });
@@ -41,13 +36,13 @@ test.describe("Theme — toggle persistence", () => {
   test.afterEach(async ({ page }) => {
     // Restore the default so other specs and CI runs start from a clean state.
     await page.goto("/dashboard");
-    await page.getByRole("radio", { name: "System" }).click();
+    await page.getByRole("radio", { name: "Dark" }).click();
     await expect
       .poll(async () => {
         const c = await page.context().cookies("http://localhost:3000");
         return c.find((x) => x.name === "theme")?.value;
       })
-      .toBe("system");
+      .toBe("dark");
   });
 
   test("selecting Dark applies the class and survives a reload", async ({ page, context }) => {

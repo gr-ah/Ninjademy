@@ -10,7 +10,7 @@ export type UserProfile = {
   role: string;
   paused: boolean;
   parent_id: string | null;
-  theme: "system" | "light" | "dark";
+  theme: "light" | "dark";
   birth_month: number | null;
   birth_year: number | null;
   username: string | null;

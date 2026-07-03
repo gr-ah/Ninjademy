@@ -9,7 +9,7 @@ const base: UserProfile = {
   role: "student",
   paused: false,
   parent_id: null,
-  theme: "system",
+  theme: "dark",
   birth_month: null,
   birth_year: null,
   username: null,

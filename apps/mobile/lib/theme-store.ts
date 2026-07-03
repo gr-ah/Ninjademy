@@ -15,7 +15,10 @@ interface ThemeState {
 
 export const useThemeStore = create<ThemeState>((set) => ({
   // MMKV is synchronous, so the first paint already has the right theme.
-  preference: getJSON<ThemePreference>(KEY) ?? "system",
+  // Anything other than an explicit "light" (a stale "system" value cached
+  // locally from before this option was removed, or nothing cached yet)
+  // falls back to dark.
+  preference: getJSON<ThemePreference>(KEY) === "light" ? "light" : "dark",
 
   setPreference: (p) => {
     set({ preference: p });

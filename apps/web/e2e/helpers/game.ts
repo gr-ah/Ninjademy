@@ -1,12 +1,18 @@
 import { expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
+// Scoped to the question card's own radiogroup so it doesn't collide with the
+// page's other radiogroups (e.g. the light/dark ThemeToggle, also role="radio").
+function answerRadios(page: Page) {
+  return page.getByRole("radiogroup", { name: "Answer options" }).getByRole("radio");
+}
+
 // Waits for the play page to settle into "has questions" or "no questions" state.
 // Returns true when no questions are available so callers can skip.
 // Handles multiple-choice/true-false (role="radio") and fill-in (label="Your answer").
 export async function waitForPlayPage(page: Page): Promise<boolean> {
   await expect(
-    page.getByRole("radio").first()
+    answerRadios(page).first()
       .or(page.getByLabel("Your answer"))
       .or(page.getByText("No questions available"))
   ).toBeVisible({ timeout: 10000 });
@@ -15,7 +21,7 @@ export async function waitForPlayPage(page: Page): Promise<boolean> {
 
 // Selects the first available answer regardless of question type.
 export async function selectAnswer(page: Page): Promise<void> {
-  const radio = page.getByRole("radio").first();
+  const radio = answerRadios(page).first();
   if (await radio.isVisible()) {
     await radio.click();
   } else {

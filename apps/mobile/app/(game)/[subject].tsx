@@ -16,6 +16,7 @@ import {
 import { saveBatch, loadBatch, clearBatch, getQueue } from "@/lib/offline-queue";
 import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
+import { ScribblePad } from "@/components/game/ScribblePad";
 import { useTheme, type Colors } from "@/lib/theme";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
 import { DojoBackground } from "@/components/DojoBackground";
@@ -61,6 +62,7 @@ export default function GameScreen() {
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
+  const [scribbleOpen, setScribbleOpen] = useState(false);
   const sessionIdRef = useRef<string>("");
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
@@ -184,6 +186,7 @@ export default function GameScreen() {
       setSubmittedQuestion(null);
       setHint(null);
       setLoadingHint(false);
+      setScribbleOpen(false);
       setPhase("question");
     }
   };
@@ -309,21 +312,28 @@ export default function GameScreen() {
     )
   ) : null;
 
-  const hintSection = phase === "question" ? (
-    hint ? (
-      <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
-        <Text style={[styles.bannerExplanation, { color: colors.brand }]}>{hint}</Text>
-      </View>
-    ) : (
-      <Pressable onPress={handleGetHint} disabled={loadingHint} style={styles.hintBtn}>
-        <Text style={[styles.hintBtnText, { color: loadingHint ? colors.textFaint : colors.brand, opacity: loadingHint ? 0.5 : 1 }]}>
-          {loadingHint ? "Getting hint…" : "Get a Hint"}
-        </Text>
+  const hintSection = phase === "question" && !scribbleOpen ? (
+    <>
+      {hint ? (
+        <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
+          <Text style={[styles.bannerExplanation, { color: colors.brand }]}>{hint}</Text>
+        </View>
+      ) : (
+        <Pressable onPress={handleGetHint} disabled={loadingHint} style={styles.hintBtn}>
+          <Text style={[styles.hintBtnText, { color: loadingHint ? colors.textFaint : colors.brand, opacity: loadingHint ? 0.5 : 1 }]}>
+            {loadingHint ? "Getting hint…" : "Get a Hint"}
+          </Text>
+        </Pressable>
+      )}
+      {/* Own row: the hint banner above (once fetched) is a wide, possibly
+          multi-line box, so the toggle can't safely share a flex row with it. */}
+      <Pressable onPress={() => setScribbleOpen(true)} style={[styles.hintBtn, { alignSelf: "center" }]}>
+        <Text style={[styles.hintBtnText, { color: colors.textSecondary }]}>✏️ Scribble</Text>
       </Pressable>
-    )
+    </>
   ) : null;
 
-  const actionButtons = (
+  const actionButtons = scribbleOpen ? null : (
     <View style={styles.actionRow}>
       {phase === "question" && (
         <Pressable
@@ -373,17 +383,23 @@ export default function GameScreen() {
           {submitError && <Text style={styles.errorText}>{submitError}</Text>}
           {actionButtons}
         </ScrollView>
-        {/* Right: answer choices + hint + feedback */}
+        {/* Right: answer choices + hint + feedback (or the scribble pad) */}
         <ScrollView style={styles.landscapeRight} contentContainerStyle={styles.landscapeRightContent} keyboardShouldPersistTaps="handled">
-          <QuestionCard
-            question={displayQuestion}
-            selectedAnswer={selectedAnswer}
-            onSelect={setSelectedAnswer}
-            disabled={phase === "feedback" || submitting}
-            accentColor={config.color}
-          />
-          {hintSection}
-          {feedbackBanner}
+          {scribbleOpen ? (
+            <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+          ) : (
+            <>
+              <QuestionCard
+                question={displayQuestion}
+                selectedAnswer={selectedAnswer}
+                onSelect={setSelectedAnswer}
+                disabled={phase === "feedback" || submitting}
+                accentColor={config.color}
+              />
+              {hintSection}
+              {feedbackBanner}
+            </>
+          )}
         </ScrollView>
       </View>
       </DojoBackground>
@@ -410,23 +426,29 @@ export default function GameScreen() {
       {/* Prompt */}
       <Text style={styles.prompt}>{displayQuestion.prompt}</Text>
 
-      {/* Answer input */}
-      <QuestionCard
-        question={displayQuestion}
-        selectedAnswer={selectedAnswer}
-        onSelect={setSelectedAnswer}
-        disabled={phase === "feedback" || submitting}
-        accentColor={config.color}
-      />
+      {scribbleOpen ? (
+        <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+      ) : (
+        <>
+          {/* Answer input */}
+          <QuestionCard
+            question={displayQuestion}
+            selectedAnswer={selectedAnswer}
+            onSelect={setSelectedAnswer}
+            disabled={phase === "feedback" || submitting}
+            accentColor={config.color}
+          />
 
-      {/* Submit error */}
-      {submitError && <Text style={styles.errorText}>{submitError}</Text>}
+          {/* Submit error */}
+          {submitError && <Text style={styles.errorText}>{submitError}</Text>}
 
-      {/* Hint */}
-      {hintSection}
+          {/* Hint */}
+          {hintSection}
 
-      {/* Feedback banner */}
-      {feedbackBanner}
+          {/* Feedback banner */}
+          {feedbackBanner}
+        </>
+      )}
 
       {/* Action buttons */}
       {actionButtons}

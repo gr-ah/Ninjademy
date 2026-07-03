@@ -57,8 +57,8 @@ const BELT_SWATCHES = [
   { name: "Blue",   bg: "#3b82f6" },
   { name: "Brown",  bg: "#92400e" },
   { name: "Red",              bg: "#dc2626" },
-  { name: "Black Stripe",    bg: "#1a1a2e" },
-  { name: "Black Belt 1st Dan", bg: "#374151" },
+  { name: "Black Stripe", bg: "repeating-linear-gradient(45deg, #1a1a1a 0px, #1a1a1a 6px, #ffffff 6px, #ffffff 10px)" },
+  { name: "Black Belt",   bg: "#000000" },
 ] as const;
 
 export default function LandingPage() {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
@@ -219,7 +220,21 @@ export function SessionPlayer({
   const correctAnswer = phase === "feedback" && lastResult?.correct ? selectedAnswer : null;
 
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "56px 16px 32px", display: "flex", flexDirection: "column", gap: 16, minHeight: "100vh", position: "relative" }}>
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        maxWidth: 480,
+        margin: "0 auto",
+        padding: "56px 16px 32px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 16,
+        minHeight: "100vh",
+        position: "relative",
+        "--dojo-subject": `var(--color-subject-${subject})`,
+        "--dojo-belt": belt.hex,
+      } as CSSProperties}
+    >
       <div style={{ position: "absolute", top: 16, right: 16, zIndex: 1 }}>
         <ThemeToggle variant="kid" />
       </div>
@@ -470,7 +485,21 @@ function Summary({
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
 
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "32px 16px", display: "flex", flexDirection: "column", gap: 20, minHeight: "100vh" }}>
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        maxWidth: 480,
+        margin: "0 auto",
+        padding: "32px 16px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 20,
+        minHeight: "100vh",
+        position: "relative",
+        "--dojo-subject": `var(--color-subject-${subject})`,
+        "--dojo-belt": belt.hex,
+      } as CSSProperties}
+    >
       <div style={{ textAlign: "center", paddingTop: 16 }}>
         <p style={{ fontWeight: 800, fontSize: 26, lineHeight: 1.2, marginBottom: 4 }}>
           Session complete

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { StarField } from "@/components/landing/StarField";
 import { NavBar } from "@/components/landing/NavBar";
-import { EmailSignIn } from "@/components/auth/email-sign-in";
-import { OAuthButtons } from "@/components/auth/oauth-buttons";
+import { AuthPanel } from "@/components/auth/auth-panel";
 import { AuthErrorBanner } from "@/components/auth/auth-error-banner";
 
 export const dynamic = "force-dynamic";
@@ -58,8 +57,8 @@ const BELT_SWATCHES = [
   { name: "Blue",   bg: "#3b82f6" },
   { name: "Brown",  bg: "#92400e" },
   { name: "Red",              bg: "#dc2626" },
-  { name: "Black Stripe",    bg: "#1a1a2e" },
-  { name: "Black Belt 1st Dan", bg: "#374151" },
+  { name: "Black Stripe", bg: "repeating-linear-gradient(45deg, #1a1a1a 0px, #1a1a1a 6px, #ffffff 6px, #ffffff 10px)" },
+  { name: "Black Belt",   bg: "#000000" },
 ] as const;
 
 export default function LandingPage() {
@@ -697,19 +696,7 @@ export default function LandingPage() {
         >
           <AuthErrorBanner />
 
-          <EmailSignIn />
-
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ flex: 1, height: 1, background: "var(--kid-border)" }} />
-            <span style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)" }}>or</span>
-            <div style={{ flex: 1, height: 1, background: "var(--kid-border)" }} />
-          </div>
-
-          <OAuthButtons />
-
-          <p style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: 4 }}>
-            No account? We&apos;ll create one when you click the link.
-          </p>
+          <AuthPanel />
         </div>
       </section>
 

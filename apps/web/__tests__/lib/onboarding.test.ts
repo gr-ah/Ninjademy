@@ -9,9 +9,10 @@ const base: UserProfile = {
   role: "student",
   paused: false,
   parent_id: null,
-  theme: "system",
+  theme: "dark",
   birth_month: null,
   birth_year: null,
+  username: null,
   created_at: "2025-01-01",
 };
 

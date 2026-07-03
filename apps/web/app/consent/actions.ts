@@ -58,6 +58,43 @@ export async function createPendingChildSignup(input: {
   return { ok: true };
 }
 
+// Unauthenticated variant: the child never created an account (new Student-tab flow).
+// Records the consent request and emails the parent — no account to delete.
+export async function createPendingChildSignupUnauth(input: {
+  childName: string;
+  month: unknown;
+  year: unknown;
+  parentEmail: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const childName = input.childName.trim();
+  const parentEmail = input.parentEmail.trim().toLowerCase();
+  const birth = parseBirthInput(input.month, input.year);
+  if (!childName) return { ok: false, error: "Enter your first name" };
+  if (!EMAIL_RE.test(parentEmail)) return { ok: false, error: "Enter a valid parent email" };
+  if (!birth) return { ok: false, error: "Invalid birth date" };
+  if (!isMinor(birth.birthMonth, birth.birthYear)) {
+    return { ok: false, error: "Not available for this account" };
+  }
+
+  const admin = createAdminClient();
+  const token = crypto.randomUUID();
+
+  const { error: insertError } = await admin.from("pending_child_signup").insert({
+    token,
+    child_name: childName,
+    birth_month: birth.birthMonth,
+    birth_year: birth.birthYear,
+    parent_email: parentEmail,
+  });
+  if (insertError) return { ok: false, error: "Could not send the request. Please try again." };
+
+  await admin.functions.invoke("send-consent-email", {
+    body: { token, childName, parentEmail },
+  });
+
+  return { ok: true };
+}
+
 // A parent who owns parent_email approves the request: promote to parent, record
 // consent, and mark the request approved. Idempotent.
 export async function approveConsent(

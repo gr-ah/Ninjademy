@@ -96,7 +96,7 @@ Ten belts × ten levels each = **100 total levels per subject**. Each belt maps 
 | 61–70 | Brown Belt |
 | 71–80 | Red Belt |
 | 81–90 | Black Stripe Belt |
-| 91–100 | Black Belt 1st Dan |
+| 91–100 | Black Belt |
 
 ### Adaptive Engine
 

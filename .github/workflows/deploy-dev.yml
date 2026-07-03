@@ -72,7 +72,7 @@ jobs:
 
   eas-build-preview:
     name: EAS preview build (Android + iOS simulator)
-    # TEMP: disabled to conserve expo.dev build minutes.
+    # TEMP: disabled — not ready for mobile app deployments yet.
     # Re-enable by deleting the `if: false` line below.
     if: false
     runs-on: ubuntu-latest

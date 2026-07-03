@@ -12,6 +12,7 @@ import { KidButton } from "@/components/kid/kid-button";
 import { StatChip } from "@/components/kid/stat-chip";
 import { BeltUpModal } from "@/components/kid/belt-up-modal";
 import { LevelUpModal } from "@/components/kid/level-up-modal";
+import { ThemeToggle } from "@/components/theme-toggle";
 export type { ClientQuestion } from "@/lib/questions";
 
 interface AnswerResult {
@@ -218,7 +219,11 @@ export function SessionPlayer({
   const correctAnswer = phase === "feedback" && lastResult?.correct ? selectedAnswer : null;
 
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "16px 16px 32px", display: "flex", flexDirection: "column", gap: 16, minHeight: "100vh" }}>
+    <div style={{ maxWidth: 480, margin: "0 auto", padding: "56px 16px 32px", display: "flex", flexDirection: "column", gap: 16, minHeight: "100vh", position: "relative" }}>
+      <div style={{ position: "absolute", top: 16, right: 16, zIndex: 1 }}>
+        <ThemeToggle variant="kid" />
+      </div>
+
       {showBeltUp && lastResult && (
         <BeltUpModal
           beltName={getBeltForLevel(lastResult.newLevel).name}
@@ -239,7 +244,7 @@ export function SessionPlayer({
       )}
 
       {/* Top bar — row 1: ninja rank chip + question position */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <StatChip tone="brand">{`${ninjaRank} · ${belt.name} · ${levelWithinBelt}/${LEVELS_PER_BELT}`}</StatChip>
         <span style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
           Q {currentIndex + 1} of {queue.length}

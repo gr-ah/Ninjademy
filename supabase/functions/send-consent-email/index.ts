@@ -5,7 +5,7 @@
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const FROM_EMAIL = Deno.env.get("FROM_EMAIL") ?? "noreply@ninjademy.com";
-const SITE_URL = Deno.env.get("SITE_URL") ?? "https://ninjademy.com";
+const SITE_URL = Deno.env.get("SITE_URL") ?? "https://ninjademy.ca";
 
 interface ConsentRequest {
   token: string;

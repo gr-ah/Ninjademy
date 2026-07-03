@@ -14,7 +14,7 @@ const BELT_COLORS: Record<string, string> = {
   "Brown Belt":        "var(--color-belt-brown)",
   "Red Belt":          "var(--color-belt-red)",
   "Black Stripe Belt": "var(--color-belt-black-stripe)",
-  "Black Belt 1st Dan": "var(--color-belt-black)",
+  "Black Belt": "var(--color-belt-black)",
 };
 
 const BELT_MOCHI: Record<string, string> = {

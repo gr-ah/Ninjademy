@@ -1,0 +1,24 @@
+appId: com.ninjademy.app
+---
+# Requires fixture prep: node e2e/helpers/setup-student-auth.js (creates/updates
+# the e2emobilesignin account with a known password + adult birthdate).
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "Don't Allow"
+    commands:
+      - tapOn: "Don't Allow"
+- tapOn:
+    id: "audience-tab-student"
+# "Sign in" is the default mode tab — no need to tap student-auth-tab-signin.
+- tapOn:
+    id: "student-auth-identifier"
+- inputText: "e2emobilesignin"
+- tapOn:
+    id: "student-auth-password"
+- inputText: "E2e-Test_Local#1!"
+- hideKeyboard
+- tapOn:
+    id: "student-auth-submit"
+- assertVisible: "Your Subjects"

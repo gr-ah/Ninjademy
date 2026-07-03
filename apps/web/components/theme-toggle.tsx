@@ -4,7 +4,6 @@ import type { ThemePreference } from "@ninjademy/types";
 import { useThemeStore } from "@/lib/theme-store";
 
 const OPTIONS: { value: ThemePreference; label: string; icon: string }[] = [
-  { value: "system", label: "System", icon: "🖥️" },
   { value: "light", label: "Light", icon: "☀️" },
   { value: "dark", label: "Dark", icon: "🌙" },
 ];

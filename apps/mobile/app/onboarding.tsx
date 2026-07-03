@@ -68,6 +68,7 @@ export default function OnboardingScreen() {
       parentId: null,
       birthMonth: m,
       birthYear: y,
+      username: user.username ?? null,
     });
     router.replace(intent === "parent" ? "/(parent)/dashboard" : "/(app)/");
   };

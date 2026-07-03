@@ -4,8 +4,9 @@
  * Used for landscape E2E flows that require a wider-than-tall screen.
  */
 
-// Re-use setup-auth logic with a different APP_BUNDLE_ID target device
-process.env.SIMCTL_CHILD_DEVICE = "C273BFCF-BDEA-4438-8B08-3D9E10516112";
+// Re-use setup-auth logic with a different APP_BUNDLE_ID target device.
+// Honors SIMULATOR_UDID to stay in sync with the test:e2e:landscape npm script.
+process.env.SIMCTL_CHILD_DEVICE = process.env.SIMULATOR_UDID || "C273BFCF-BDEA-4438-8B08-3D9E10516112";
 
 const { execSync } = require("child_process");
 const fs = require("fs");
@@ -32,7 +33,7 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const TEST_EMAIL = process.env.TEST_USER_EMAIL_MOBILE || process.env.TEST_USER_EMAIL || "";
 const TEST_PASSWORD = process.env.TEST_USER_PASSWORD || "E2e-Test_Local#1!";
 const APP_BUNDLE_ID = "com.ninjademy.app";
-const IPAD_UDID = "C273BFCF-BDEA-4438-8B08-3D9E10516112";
+const IPAD_UDID = process.env.SIMULATOR_UDID || "C273BFCF-BDEA-4438-8B08-3D9E10516112";
 
 if (!SUPABASE_URL || !SERVICE_KEY || !TEST_EMAIL) {
   console.error("Missing env: EXPO_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TEST_USER_EMAIL_MOBILE");

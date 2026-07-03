@@ -10,14 +10,15 @@ export type UserProfile = {
   role: string;
   paused: boolean;
   parent_id: string | null;
-  theme: "system" | "light" | "dark";
+  theme: "light" | "dark";
   birth_month: number | null;
   birth_year: number | null;
+  username: string | null;
   created_at: string;
 };
 
 const PROFILE_COLUMNS =
-  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, created_at";
+  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, username, created_at";
 
 const SUBJECTS = ["math", "reading", "science", "writing", "coding"] as const;
 

@@ -12,6 +12,7 @@ import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
 import { parseBirthInput } from "@/lib/age";
+import { isValidUsername, normalizeUsername, usernameToEmail } from "@/lib/username";
 
 export async function upgradeToParent() {
   const profile = await getProfile();
@@ -27,15 +28,21 @@ export async function upgradeToParent() {
 
 export async function createChildAccount(
   name: string,
-  email: string,
+  username: string,
   password: string,
   birthMonth?: number,
   birthYear?: number,
-  consentToken?: string
+  consentToken?: string,
+  recoveryEmail?: string
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
   if (profile.role !== "parent") return { error: "Not a parent account" };
+
+  if (!isValidUsername(username)) {
+    return { error: "Usernames are 3–20 letters, numbers, or underscores." };
+  }
+  const normalizedUsername = normalizeUsername(username);
 
   // Birth month/year is optional but, when supplied, must be valid — the parent
   // attests the child's age here (children skip the self-signup age gate).
@@ -46,22 +53,32 @@ export async function createChildAccount(
 
   const admin = createAdminClient();
 
+  // Children have no email of their own — the auth email is a synthetic address
+  // derived from the username, unless the parent supplies a recovery email.
+  const authEmail =
+    recoveryEmail && recoveryEmail.includes("@")
+      ? recoveryEmail.trim().toLowerCase()
+      : usernameToEmail(normalizedUsername);
+
   const { data: authData, error: authError } = await admin.auth.admin.createUser({
-    email,
+    email: authEmail,
     password,
     email_confirm: true,
+    user_metadata: { name },
   });
 
   if (authError || !authData.user) {
     return { error: authError?.message ?? "Failed to create account" };
   }
 
-  // The handle_new_user trigger fires and creates the public.users row,
-  // but without a name or parent_id. Update both via service role.
+  // The handle_new_user trigger fires and creates the public.users row without
+  // name/parent_id/username. Set them via service role — this UPDATE (unlike the
+  // error-swallowing trigger) surfaces a duplicate username as a 23505.
   const { data: updated, error: updateError } = await admin
     .from("users")
     .update({
       name,
+      username: normalizedUsername,
       parent_id: profile.id,
       role: "student",
       ...(birth ? { birth_month: birth.birthMonth, birth_year: birth.birthYear } : {}),
@@ -74,6 +91,9 @@ export async function createChildAccount(
     const { error: deleteError } = await admin.auth.admin.deleteUser(authData.user.id);
     if (deleteError) {
       console.error("Failed to clean up dangling auth user", authData.user.id, deleteError.message);
+    }
+    if ((updateError as { code?: string } | null)?.code === "23505") {
+      return { error: "That username is taken — try another." };
     }
     return { error: "Failed to link child account" };
   }

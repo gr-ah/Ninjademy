@@ -97,6 +97,23 @@ export async function getHint(sessionId: string, questionId: string): Promise<st
   return result.hint;
 }
 
+export interface ResetSubjectLevelResult {
+  level: number;
+  xp: number;
+}
+
+export async function resetSubjectLevel(
+  subject: Subject,
+  targetLevel: number
+): Promise<ResetSubjectLevelResult> {
+  const authorization = await getAuthHeader();
+  return apiFetch<ResetSubjectLevelResult>(`/api/subject-levels/${subject}/reset`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", authorization },
+    body: JSON.stringify({ targetLevel }),
+  });
+}
+
 export async function endSession(sessionId: string): Promise<void> {
   // Best-effort: the server's idle cron closes abandoned sessions.
   try {

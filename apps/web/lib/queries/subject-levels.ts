@@ -52,11 +52,12 @@ export async function upsertSubjectLevel(
 export async function resetSubjectLevel(
   supabase: DBClient,
   userId: string,
-  subject: Subject
+  subject: Subject,
+  targetLevel: number = 1
 ) {
   const { error } = await supabase
     .from("subject_levels")
-    .update({ level: 1, xp: 0 })
+    .update({ level: targetLevel, xp: 0 })
     .eq("user_id", userId)
     .eq("subject", subject);
   return { error };

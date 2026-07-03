@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ninjademy — Dojo BG Sample 2: Gradient Wash + Floor</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --kid-bg: #181634;
+    --kid-surface: #242152;
+    --kid-surface-raised: #2e2a60;
+    --kid-text: #f6f4ff;
+    --kid-text-secondary: #b7b2dc;
+    --kid-text-tertiary: #8a85b4;
+    --kid-border: rgba(255,255,255,0.08);
+    --kid-border-strong: rgba(255,255,255,0.14);
+    --brand-400: #4ade80;
+    --brand-500: #22c55e;
+    --accent-bright: #fbbf24;
+    --radius-tile: 14px;
+    --radius-card: 18px;
+    --radius-pill: 999px;
+    --subject: #4ade80;
+    --subject-text: #14532d;
+    --subject-detail: #15803d;
+    --belt: #e5e7eb;
+    --belt-text: #1a1a1a;
+  }
+  body {
+    font-family: 'Nunito', system-ui, sans-serif;
+    background: var(--kid-bg);
+    color: var(--kid-text);
+    min-height: 100vh;
+  }
+
+  .note {
+    background: rgba(245,158,11,.10);
+    border-bottom: 1px solid rgba(245,158,11,.28);
+    padding: 12px 20px;
+    font-size: 13px;
+    color: #fbbf24;
+    text-align: center;
+    font-weight: 700;
+  }
+  .note span { color: var(--kid-text-secondary); font-weight: 400; }
+
+  .controls {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap;
+    padding: 14px 20px;
+    background: rgba(24,22,52,.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--kid-border);
+  }
+  .controls label { font-size: 12px; font-weight: 700; color: var(--kid-text-tertiary); margin-right: 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .controls select {
+    font-family: inherit; font-weight: 700; font-size: 13px;
+    background: var(--kid-surface-raised); color: var(--kid-text);
+    border: 1px solid var(--kid-border-strong); border-radius: var(--radius-pill);
+    padding: 8px 14px; cursor: pointer;
+  }
+  .title-row { text-align: center; padding: 24px 20px 4px; }
+  .title-row h1 { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+  .title-row p { font-size: 13px; color: var(--kid-text-secondary); max-width: 580px; margin: 0 auto; }
+
+  /* ── DOJO BACKGROUND — GRADIENT WASH + FLOOR ──
+     Subject hue washes the top of the canvas, belt colour washes the
+     bottom and tints the "floor" strip. This is the bolder read: it
+     puts belt colour on the page fill, which DESIGN-kidzone.md §5
+     currently reserves for the badge/headband only — flagged for review. */
+  .stage {
+    display: flex; gap: 28px; justify-content: center; flex-wrap: wrap;
+    padding: 24px 20px 60px;
+  }
+  .frame-label { text-align: center; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--kid-text-tertiary); margin-bottom: 10px; }
+  .phone-frame {
+    width: 320px;
+    border-radius: 32px;
+    padding: 4px;
+    background: var(--kid-surface-raised);
+    box-shadow: 0 0 0 1px var(--kid-border-strong), 0 24px 60px rgba(0,0,0,.45);
+  }
+  .dojo-bg {
+    border-radius: 28px;
+    overflow: hidden;
+    position: relative;
+    min-height: 560px;
+    padding: 24px 18px 100px;
+    background:
+      radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--subject) 26%, transparent), transparent 60%),
+      radial-gradient(120% 50% at 50% 100%, color-mix(in srgb, var(--belt) 30%, transparent), transparent 65%),
+      var(--kid-bg);
+  }
+  .floor {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 92px;
+    background: repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--belt) 55%, #1c1940) 0 40px,
+      color-mix(in srgb, var(--belt) 40%, #1c1940) 40px 42px
+    );
+    border-top: 2px solid color-mix(in srgb, var(--belt) 70%, black);
+  }
+  .floor::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(0deg, rgba(0,0,0,.35), transparent 60%);
+  }
+
+  .phone-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; position: relative; z-index: 1; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--kid-surface-raised); display: flex; align-items: center; justify-content: center; font-size: 18px; border: 1px solid var(--kid-border-strong); }
+  .greet { font-weight: 800; font-size: 14px; }
+  .greet-sub { font-size: 11px; color: var(--kid-text-secondary); }
+  .stat-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .chip { border-radius: var(--radius-pill); padding: 5px 12px; font-size: 11px; font-weight: 800; border: 1px solid; }
+  .chip.amber { color: var(--accent-bright); background: rgba(251,191,36,.12); border-color: rgba(251,191,36,.3); }
+  .chip.belt { color: var(--belt-text); background: var(--belt); border-color: color-mix(in srgb, var(--belt) 60%, black); }
+  .section-label { font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--kid-text-tertiary); margin-bottom: 10px; position: relative; z-index: 1; }
+  .subject-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; position: relative; z-index: 1; }
+  .subject-tile { border-radius: var(--radius-tile); padding: 12px; min-height: 84px; display: flex; flex-direction: column; justify-content: space-between; opacity: .55; transition: opacity .2s, outline .2s; }
+  .subject-tile.active { opacity: 1; outline: 2px solid #fff; outline-offset: -2px; }
+  .tile-icon { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+  .tile-label { font-weight: 800; font-size: 13px; margin-bottom: 5px; }
+  .tile-bar { height: 4px; border-radius: 2px; background: rgba(0,0,0,.2); overflow: hidden; margin-bottom: 3px; }
+  .tile-bar-fill { height: 100%; border-radius: 2px; }
+  .tile-belt { font-size: 9px; font-weight: 700; }
+
+  .rank-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; position: relative; z-index: 1; }
+  .q-of { font-size: 11px; color: var(--kid-text-secondary); }
+  .progress-row { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; position: relative; z-index: 1; }
+  .progress-track { flex: 1; height: 5px; border-radius: 3px; background: var(--kid-border); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; background: var(--brand-400); }
+  .q-card {
+    background: var(--kid-surface); border: 1px solid var(--kid-border); border-radius: var(--radius-card);
+    padding: 26px 18px; text-align: center; margin-bottom: 14px; position: relative; z-index: 1;
+  }
+  .q-card p { font-weight: 800; font-size: 26px; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; position: relative; z-index: 1; }
+  .answer-tile { background: var(--kid-surface-raised); border: 1px solid var(--kid-border-strong); border-radius: var(--radius-tile); padding: 14px; text-align: center; font-weight: 800; font-size: 14px; }
+  .submit-btn { display: block; width: 100%; text-align: center; background: var(--brand-500); color: #fff; font-weight: 800; font-size: 14px; padding: 14px; border-radius: var(--radius-pill); border: none; position: relative; z-index: 1; }
+
+  @media (max-width: 700px) {
+    .stage { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="note">Design sample — preview only, not wired into the app. <span>This one puts belt colour into the page fill (the "dojo floor" strip) — a departure from DESIGN-kidzone.md §5's badge-only rule. Flagging for sign-off, not assuming it's fine.</span></div>
+
+<div class="controls">
+  <div><label for="subjectSelect">Subject</label>
+    <select id="subjectSelect" onchange="applyTheme()">
+      <option value="math">Math</option>
+      <option value="reading">Reading</option>
+      <option value="science">Science</option>
+      <option value="writing">Writing</option>
+      <option value="coding">Coding</option>
+    </select>
+  </div>
+  <div><label for="beltSelect">Belt</label>
+    <select id="beltSelect" onchange="applyTheme()">
+      <option value="0">White Belt</option>
+      <option value="1">Yellow Belt</option>
+      <option value="2">Orange Belt</option>
+      <option value="3">Green Belt</option>
+      <option value="4">Purple Belt</option>
+      <option value="5">Blue Belt</option>
+      <option value="6">Brown Belt</option>
+      <option value="7">Red Belt</option>
+      <option value="8">Black Stripe Belt</option>
+      <option value="9">Black Belt 1st Dan</option>
+    </select>
+  </div>
+</div>
+
+<div class="title-row">
+  <h1>Sample 2 — Gradient Wash + Floor</h1>
+  <p>Subject hue washes in from the top, belt hue washes in from the bottom and tints a tatami-plank "floor" strip that runs the width of the screen — belt visibly changes the room, not just a badge.</p>
+</div>
+
+<div class="stage">
+  <div>
+    <div class="frame-label">Dashboard</div>
+    <div class="phone-frame">
+      <div class="dojo-bg">
+        <div class="phone-header">
+          <div class="avatar">🥋</div>
+          <div>
+            <div class="greet">Welcome back, Alex!</div>
+            <div class="greet-sub">Ready to train?</div>
+          </div>
+        </div>
+        <div class="stat-row">
+          <span class="chip amber">1,240 XP</span>
+          <span class="chip belt" data-belt-label>White Belt</span>
+        </div>
+        <div class="section-label">Choose your dojo</div>
+        <div class="subject-grid" id="subjectGrid"></div>
+        <div class="floor"></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="frame-label">Session Player</div>
+    <div class="phone-frame">
+      <div class="dojo-bg">
+        <div class="rank-row">
+          <span class="chip belt" data-belt-label>White Belt</span>
+          <span class="q-of">Q 3 of 20</span>
+        </div>
+        <div class="progress-row">
+          <span style="font-size:10px;color:var(--kid-text-tertiary);">6/20</span>
+          <div class="progress-track"><div class="progress-fill" style="width:30%;"></div></div>
+        </div>
+        <div class="q-card"><p>7 × 8 = ?</p></div>
+        <div class="answers">
+          <div class="answer-tile">54</div>
+          <div class="answer-tile">56</div>
+          <div class="answer-tile">64</div>
+          <div class="answer-tile">48</div>
+        </div>
+        <button class="submit-btn">Submit</button>
+        <div class="floor"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SUBJECTS = {
+    math:    { label: "Math",    bg: "#4ade80", text: "#14532d", detail: "#15803d", icon: "🔢" },
+    reading: { label: "Reading", bg: "#38bdf8", text: "#0c4a6e", detail: "#075985", icon: "📖" },
+    science: { label: "Science", bg: "#a78bfa", text: "#4c1d95", detail: "#5b21b6", icon: "🔬" },
+    writing: { label: "Writing", bg: "#fb7185", text: "#881337", detail: "#9f1239", icon: "✏️" },
+    coding:  { label: "Coding",  bg: "#fbbf24", text: "#78350f", detail: "#92400e", icon: "💻" },
+  };
+  const BELTS = [
+    { name: "White Belt",         hex: "#e5e7eb" },
+    { name: "Yellow Belt",        hex: "#facc15" },
+    { name: "Orange Belt",        hex: "#fb923c" },
+    { name: "Green Belt",         hex: "#22c55e" },
+    { name: "Purple Belt",        hex: "#a78bfa" },
+    { name: "Blue Belt",          hex: "#3b82f6" },
+    { name: "Brown Belt",         hex: "#92400e" },
+    { name: "Red Belt",           hex: "#dc2626" },
+    { name: "Black Stripe Belt",  hex: "#1a1a2e" },
+    { name: "Black Belt 1st Dan", hex: "#374151" },
+  ];
+
+  function readableTextOn(hex) {
+    const h = hex.replace("#", "");
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return luminance > 0.6 ? "#1a1a1a" : "#ffffff";
+  }
+
+  function renderSubjectGrid(activeKey) {
+    const grid = document.getElementById('subjectGrid');
+    grid.innerHTML = Object.entries(SUBJECTS).map(([key, s]) => `
+      <div class="subject-tile ${key === activeKey ? 'active' : ''}" style="background:${s.bg};color:${s.text};">
+        <div class="tile-icon" style="color:${s.detail};">${s.icon}</div>
+        <div>
+          <div class="tile-label">${s.label}</div>
+          <div class="tile-bar"><div class="tile-bar-fill" style="width:${30 + (key.length * 7) % 60}%;background:${s.detail};"></div></div>
+          <div class="tile-belt" style="color:${s.detail};" data-belt-label>White Belt</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function applyTheme() {
+    const subjectKey = document.getElementById('subjectSelect').value;
+    const beltIdx = +document.getElementById('beltSelect').value;
+    const subject = SUBJECTS[subjectKey];
+    const belt = BELTS[beltIdx];
+    const root = document.documentElement.style;
+    root.setProperty('--subject', subject.bg);
+    root.setProperty('--subject-text', subject.text);
+    root.setProperty('--subject-detail', subject.detail);
+    root.setProperty('--belt', belt.hex);
+    root.setProperty('--belt-text', readableTextOn(belt.hex));
+    document.querySelectorAll('[data-belt-label]').forEach(el => el.textContent = belt.name);
+    renderSubjectGrid(subjectKey);
+  }
+
+  applyTheme();
+</script>
+
+</body>
+</html>

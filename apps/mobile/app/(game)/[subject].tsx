@@ -18,6 +18,7 @@ import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
 import { useTheme, type Colors } from "@/lib/theme";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { DojoBackground } from "@/components/DojoBackground";
 
 type Phase = "loading" | "question" | "feedback" | "summary";
 type ResultEntry = AnswerResult | { queued: true };
@@ -203,18 +204,20 @@ export default function GameScreen() {
 
   if (phase === "loading") {
     return (
-      <View style={styles.center}>
-        {loadError ? (
-          <>
-            <Text style={styles.errorText}>{loadError}</Text>
-            <Pressable onPress={() => { setLoadError(null); setPhase("loading"); handlePlayAgain(); }} style={styles.btn}>
-              <Text style={styles.btnText}>Retry</Text>
-            </Pressable>
-          </>
-        ) : (
-          <ActivityIndicator color={config.color} size="large" />
-        )}
-      </View>
+      <DojoBackground subjectHex={config.color} beltHex={getBeltForLevel(currentLevel).hex} bg={colors.kidBg}>
+        <View style={styles.center}>
+          {loadError ? (
+            <>
+              <Text style={styles.errorText}>{loadError}</Text>
+              <Pressable onPress={() => { setLoadError(null); setPhase("loading"); handlePlayAgain(); }} style={styles.btn}>
+                <Text style={styles.btnText}>Retry</Text>
+              </Pressable>
+            </>
+          ) : (
+            <ActivityIndicator color={config.color} size="large" />
+          )}
+        </View>
+      </DojoBackground>
     );
   }
 
@@ -226,6 +229,7 @@ export default function GameScreen() {
     const belt = getBeltForLevel(currentLevel);
     const levelWithinBelt = getLevelWithinBelt(currentLevel);
     return (
+      <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
         <Text style={[styles.subjectLabel, { color: config.color }]}>{config.label}</Text>
         <Text style={styles.heading}>Session complete</Text>
@@ -263,6 +267,7 @@ export default function GameScreen() {
           </Pressable>
         </View>
       </ScrollView>
+      </DojoBackground>
     );
   }
 
@@ -349,6 +354,7 @@ export default function GameScreen() {
 
   if (isLandscape) {
     return (
+      <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
       <View style={styles.landscapeRoot}>
         {/* Left: progress + prompt + actions */}
         <ScrollView style={styles.landscapeLeft} contentContainerStyle={styles.landscapeLeftContent} keyboardShouldPersistTaps="handled">
@@ -379,10 +385,12 @@ export default function GameScreen() {
           {feedbackBanner}
         </ScrollView>
       </View>
+      </DojoBackground>
     );
   }
 
   return (
+    <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       {/* Progress */}
       <View style={styles.progressRow}>
@@ -422,6 +430,7 @@ export default function GameScreen() {
       {/* Action buttons */}
       {actionButtons}
     </ScrollView>
+    </DojoBackground>
   );
 }
 
@@ -438,14 +447,14 @@ function StatRow({ label, value, valueColor }: { label: string; value: string; v
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: colors.bg },
+  scroll: { flex: 1, backgroundColor: "transparent" },
   container: { padding: 20, gap: 16, paddingBottom: 40 },
-  landscapeRoot: { flex: 1, flexDirection: "row", backgroundColor: colors.bg },
+  landscapeRoot: { flex: 1, flexDirection: "row", backgroundColor: "transparent" },
   landscapeLeft: { flex: 1, borderRightWidth: 1, borderRightColor: colors.border },
   landscapeLeftContent: { padding: 20, gap: 12, paddingBottom: 32 },
   landscapeRight: { flex: 1 },
   landscapeRightContent: { padding: 20, gap: 12, paddingBottom: 32 },
-  center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
+  center: { flex: 1, backgroundColor: "transparent", alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
   subjectLabel: { fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
   heading: { fontSize: 20, fontWeight: "700", color: colors.text },
   subText: { fontSize: 13, color: colors.textMuted },

@@ -3,6 +3,7 @@ import { useAuthStore } from "@/lib/store";
 import { useSyncStore } from "@/lib/sync";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
+import { DojoBackground } from "@/components/DojoBackground";
 import { useMemo, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -59,7 +60,16 @@ export default function DashboardScreen() {
     [levels]
   );
 
+  // "Current" subject for the dojo background: whichever the student has
+  // progressed furthest in, else math. Mirrors the same heuristic on web.
+  const activeSubject = useMemo(
+    () => levels.reduce((best, l) => (l.level > (levelMap[best]?.level ?? 1) ? l.subject : best), "math" as Subject),
+    [levels, levelMap]
+  );
+  const activeBelt = getBeltForLevel(levelMap[activeSubject]?.level ?? 1);
+
   return (
+    <DojoBackground subjectHex={SUBJECT_CONFIG[activeSubject].color} beltHex={activeBelt.hex} bg={colors.kidBg}>
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={[styles.container, isLandscape && styles.containerLandscape]}
@@ -128,12 +138,13 @@ export default function DashboardScreen() {
         />
       )}
     </ScrollView>
+    </DojoBackground>
   );
 }
 
 const makeStyles = (c: Colors) =>
   StyleSheet.create({
-    scroll: { flex: 1, backgroundColor: c.bg },
+    scroll: { flex: 1, backgroundColor: "transparent" },
     container: { padding: 16, gap: 12 },
     containerLandscape: { paddingHorizontal: 40 },
     heading: { fontSize: 16, fontWeight: "600", color: c.text, marginBottom: 4 },

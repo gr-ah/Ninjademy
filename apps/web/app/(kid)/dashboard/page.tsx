@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -84,8 +85,25 @@ export default async function KidDashboardPage() {
   const mathLevel = levelMap["math"]?.level ?? 1;
   const primaryBelt = getBeltForLevel(mathLevel);
 
+  // "Current" subject for the dojo background: whatever's resumable, else
+  // whichever subject the student has progressed furthest in, else math.
+  const activeSubject =
+    resumable?.subject ??
+    levels.reduce((best, l) => (l.level > (levelMap[best]?.level ?? 1) ? l.subject : best), "math" as typeof levels[number]["subject"]);
+  const activeBelt = getBeltForLevel(levelMap[activeSubject]?.level ?? 1);
+
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px", position: "relative" }}>
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        maxWidth: 480,
+        margin: "0 auto",
+        padding: "20px 16px 32px",
+        position: "relative",
+        "--dojo-subject": `var(--color-subject-${activeSubject})`,
+        "--dojo-belt": activeBelt.hex,
+      } as CSSProperties}
+    >
       <div style={{ position: "absolute", top: 20, right: 16, zIndex: 1 }}>
         <ThemeToggle variant="kid" />
       </div>

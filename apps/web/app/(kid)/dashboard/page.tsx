@@ -96,14 +96,12 @@ export default async function KidDashboardPage() {
     <div
       className="dojo-bg-tatami"
       style={{
-        maxWidth: 480,
-        margin: "0 auto",
-        padding: "20px 16px 32px",
-        position: "relative",
+        minHeight: "100vh",
         "--dojo-subject": `var(--color-subject-${activeSubject})`,
         "--dojo-belt": activeBelt.hex,
       } as CSSProperties}
     >
+    <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px", position: "relative" }}>
       <div style={{ position: "absolute", top: 20, right: 16, zIndex: 1 }}>
         <ThemeToggle variant="kid" />
       </div>
@@ -223,6 +221,7 @@ export default async function KidDashboardPage() {
           </form>
         )}
       </div>
+    </div>
     </div>
   );
 }

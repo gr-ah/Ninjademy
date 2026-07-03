@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { View, StyleSheet, useWindowDimensions } from "react-native";
 
 const CELL = 64;
@@ -30,8 +30,11 @@ export function DojoBackground({ subjectHex, beltHex, bg, children }: DojoBackgr
   const cols = Math.ceil(width / CELL) + 1;
   const rows = Math.ceil(height / CELL) + 1;
 
-  return (
-    <View style={[styles.root, { backgroundColor: bg, borderColor: `${beltHex}66` }]}>
+  // The grid is static per (cols, rows, subjectHex) — memoized so the parent
+  // screen's frequent re-renders (answer selection, timers, phase changes)
+  // don't rebuild ~cols+rows Views every time.
+  const grid = useMemo(
+    () => (
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {Array.from({ length: cols }).map((_, i) => (
           <View
@@ -48,6 +51,13 @@ export function DojoBackground({ subjectHex, beltHex, bg, children }: DojoBackgr
         <View style={[styles.glow, styles.glowTopLeft, { backgroundColor: `${subjectHex}29` }]} />
         <View style={[styles.glow, styles.glowBottomRight, { backgroundColor: `${subjectHex}1f` }]} />
       </View>
+    ),
+    [cols, rows, subjectHex]
+  );
+
+  return (
+    <View style={[styles.root, { backgroundColor: bg, borderColor: `${beltHex}66` }]}>
+      {grid}
       {children}
     </View>
   );

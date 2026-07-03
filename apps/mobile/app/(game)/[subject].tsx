@@ -34,8 +34,9 @@ export default function GameScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   if (!SUBJECTS.includes(subject as Subject)) {
+    // No valid subject to derive a DojoBackground from — plain themed background.
     return (
-      <View style={styles.center}>
+      <View style={styles.errorScreen}>
         <Text style={styles.errorText}>Unknown subject.</Text>
       </View>
     );
@@ -455,6 +456,7 @@ const makeStyles = (colors: Colors) =>
   landscapeRight: { flex: 1 },
   landscapeRightContent: { padding: 20, gap: 12, paddingBottom: 32 },
   center: { flex: 1, backgroundColor: "transparent", alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
+  errorScreen: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
   subjectLabel: { fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
   heading: { fontSize: 20, fontWeight: "700", color: colors.text },
   subText: { fontSize: 13, color: colors.textMuted },

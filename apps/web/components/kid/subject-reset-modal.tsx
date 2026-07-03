@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Subject } from "@ninjademy/types";
+import type { ApiResponse, Subject } from "@ninjademy/types";
 import { BELTS, LEVELS_PER_BELT, getBeltIndexForLevel } from "@/lib/belts";
 
 interface SubjectResetModalProps {
@@ -34,7 +34,7 @@ export function SubjectResetModal({ subject, currentLevel, onClose }: SubjectRes
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ targetLevel }),
       });
-      const json = await res.json();
+      const json = await res.json() as ApiResponse<{ level: number; xp: number }>;
       if (!res.ok || json.error) throw new Error(json.error ?? "Reset failed");
       router.refresh();
       onClose();

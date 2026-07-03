@@ -62,9 +62,12 @@ export const TOTAL_LEVELS = BELTS.length * LEVELS_PER_BELT; // 100
 export const QUESTIONS_PER_LEVEL = 20;
 export const PASS_THRESHOLD = 0.8; // 16 of 20
 
+export function getBeltIndexForLevel(level: number): number {
+  return Math.min(Math.floor((level - 1) / LEVELS_PER_BELT), BELTS.length - 1);
+}
+
 export function getBeltForLevel(level: number): Belt {
-  const index = Math.min(Math.floor((level - 1) / LEVELS_PER_BELT), BELTS.length - 1);
-  return BELTS[index]!;
+  return BELTS[getBeltIndexForLevel(level)]!;
 }
 
 export function getLevelWithinBelt(level: number): number {

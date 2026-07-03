@@ -9,7 +9,7 @@ import { SUBJECTS, XP_PER_LEVEL } from "@/lib/subject-config";
 import { getAllSubjectLevels } from "@/lib/queries/subject-levels";
 import { getOpenSessions } from "@/lib/queries/sessions";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
-import { SubjectTile } from "@/components/kid/subject-tile";
+import { SubjectProgressCard } from "@/components/kid/subject-progress-card";
 import { StatChip } from "@/components/kid/stat-chip";
 import { ParentModeButton } from "@/components/kid/parent-mode-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -170,13 +170,14 @@ export default async function KidDashboardPage() {
           const levelWithinBelt = getLevelWithinBelt(level);
           const progressPct = ((xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100;
           return (
-            <SubjectTile
+            <SubjectProgressCard
               key={subject}
               subject={subject}
               beltName={belt.name}
               levelWithinBelt={levelWithinBelt}
               levelsPerBelt={LEVELS_PER_BELT}
               progressPct={progressPct}
+              currentLevel={level}
             />
           );
         })}

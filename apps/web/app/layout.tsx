@@ -12,27 +12,19 @@ export const metadata: Metadata = {
   description: "Adaptive learning game for kids",
 };
 
-// Runs before paint: applies the saved/OS theme class so there is no flash.
-const THEME_SCRIPT = `(function(){try{var m=document.cookie.match(/(?:^|; )theme=([^;]+)/);var t=m?m[1]:null;var d=document.documentElement;if(t==='light'||t==='dark'){d.classList.add(t);}else{d.classList.add(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}}catch(e){}})();`;
-
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const [profile, cookieStore] = await Promise.all([getProfile(), cookies()]);
+  // Anything other than an explicit "light" (a stale "system" cookie from
+  // before this option was removed, or no cookie at all) falls back to dark.
   const preference: ThemePreference =
-    profile?.theme ?? (cookieStore.get("theme")?.value as ThemePreference) ?? "system";
-  // Explicit light/dark can be set server-side (no flash). 'system' resolves client-side.
-  const serverClass = preference === "light" || preference === "dark" ? preference : undefined;
+    profile?.theme ?? (cookieStore.get("theme")?.value === "light" ? "light" : "dark");
 
   return (
-    <html lang="en" className={serverClass} suppressHydrationWarning>
-      <head>
-        {!serverClass && (
-          <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        )}
-      </head>
+    <html lang="en" className={preference} suppressHydrationWarning>
       <body>
         <ThemeInit initialPreference={preference} />
         {children}

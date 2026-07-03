@@ -4,7 +4,7 @@ import type { ApiResponse, PaginatedResponse, User, Question, GameSession } from
 describe("ApiResponse", () => {
   it("success shape: data present, error null", () => {
     const res: ApiResponse<User> = {
-      data: { id: "1", email: "a@b.com", name: "Alice", role: "student", theme: "system", createdAt: "" },
+      data: { id: "1", email: "a@b.com", name: "Alice", role: "student", theme: "dark", createdAt: "" },
       error: null,
     };
     expect(res.data).not.toBeNull();

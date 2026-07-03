@@ -5,7 +5,6 @@ import { useThemeStore } from "@/lib/theme-store";
 import { useTheme, type Colors } from "@/lib/theme";
 
 const OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
 ];

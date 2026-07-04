@@ -9,7 +9,7 @@ import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
 import { SwitchToChildButton } from "@/components/parent/switch-to-child-button";
-import type { ChildProfile, SessionSummary, WeeklyAccuracyPoint, Subject } from "@ninjademy/types";
+import type { ChildProfile, SessionSummary, DailyAccuracyPoint, Subject } from "@ninjademy/types";
 
 const PAGE_SIZE = 20;
 
@@ -75,11 +75,11 @@ export default async function ParentDashboardPage({
       p_limit: PAGE_SIZE + 1,
       p_offset: (page - 1) * PAGE_SIZE,
     }),
-    supabase.rpc("get_child_weekly_accuracy", { p_child_id: childId }),
+    supabase.rpc("get_child_daily_accuracy", { p_child_id: childId }),
   ]);
 
   type SessionRow = { id: string; subject: string; started_at: string; ended_at: string; duration_seconds: number; question_count: number; correct_count: number };
-  type AccuracyRow = { week_start: string; subject: string; accuracy: number };
+  type AccuracyRow = { day_start: string; subject: string; accuracy: number };
 
   const rawSessions: SessionRow[] = (historyResult.data ?? []) as SessionRow[];
   const hasMore = rawSessions.length > PAGE_SIZE;
@@ -94,8 +94,8 @@ export default async function ParentDashboardPage({
     accuracy: s.question_count > 0 ? (s.correct_count ?? 0) / s.question_count : 0,
   }));
 
-  const chartData: WeeklyAccuracyPoint[] = ((accuracyResult.data ?? []) as AccuracyRow[]).map((r) => ({
-    weekStart: r.week_start,
+  const chartData: DailyAccuracyPoint[] = ((accuracyResult.data ?? []) as AccuracyRow[]).map((r) => ({
+    dayStart: r.day_start,
     subject: r.subject as Subject,
     accuracy: Number(r.accuracy),
   }));
@@ -154,7 +154,7 @@ export default async function ParentDashboardPage({
         <div className="flex flex-col gap-4">
           <section style={card}>
             <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">
-              Weekly Accuracy
+              Daily Accuracy
             </h2>
             <AccuracyChart data={chartData} />
           </section>

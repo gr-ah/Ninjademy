@@ -9,14 +9,14 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import type { WeeklyAccuracyPoint } from "@ninjademy/types";
+import type { DailyAccuracyPoint } from "@ninjademy/types";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 
-function formatWeek(iso: string): string {
+function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-export function AccuracyChartInner({ data }: { data: WeeklyAccuracyPoint[] }) {
+export function AccuracyChartInner({ data }: { data: DailyAccuracyPoint[] }) {
   if (!data.length) {
     return (
       <div className="h-48 flex items-center justify-center text-sm text-fg-faint">
@@ -25,12 +25,12 @@ export function AccuracyChartInner({ data }: { data: WeeklyAccuracyPoint[] }) {
     );
   }
 
-  // Pivot: [{ weekStart, math, reading, ... }]
-  const weeks = [...new Set(data.map((d) => d.weekStart))].sort();
-  const pivoted = weeks.map((week) => {
-    const row: Record<string, string | number> = { week: formatWeek(week) };
+  // Pivot: [{ dayStart, math, reading, ... }]
+  const days = [...new Set(data.map((d) => d.dayStart))].sort();
+  const pivoted = days.map((day) => {
+    const row: Record<string, string | number> = { day: formatDay(day) };
     for (const point of data) {
-      if (point.weekStart === week) {
+      if (point.dayStart === day) {
         row[point.subject] = Math.round(point.accuracy * 100);
       }
     }
@@ -40,14 +40,14 @@ export function AccuracyChartInner({ data }: { data: WeeklyAccuracyPoint[] }) {
   // Only render lines for subjects that have data
   const activeSubjects = SUBJECTS.filter((s) => data.some((d) => d.subject === s));
 
-  // A single week has no segment to draw — show dots so the point is visible
-  const showDots = weeks.length === 1;
+  // A single day has no segment to draw — show dots so the point is visible
+  const showDots = days.length === 1;
 
   return (
     <ResponsiveContainer width="100%" height={192}>
       <LineChart data={pivoted} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
         <XAxis
-          dataKey="week"
+          dataKey="day"
           tick={{ fontSize: 11, fill: "var(--fg-faint)" }}
           axisLine={false}
           tickLine={false}

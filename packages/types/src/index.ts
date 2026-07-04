@@ -93,8 +93,8 @@ export interface SessionSummary {
   accuracy: number;
 }
 
-export interface WeeklyAccuracyPoint {
-  weekStart: string;
+export interface DailyAccuracyPoint {
+  dayStart: string;
   subject: Subject;
   accuracy: number;
 }

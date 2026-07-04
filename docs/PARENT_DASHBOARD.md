@@ -29,14 +29,14 @@ All parent policies validate the relationship inline — no separate ownership c
 | `game_sessions` | SELECT | EXISTS on users.parent_id |
 | `session_questions` | SELECT | JOIN EXISTS on users.parent_id |
 
-### Stored procedures (migration 010)
+### Stored procedures (migration 010; `get_child_daily_accuracy` replaced `get_child_weekly_accuracy` in migration 029)
 
 All RPCs include an inline `auth.uid()` ownership check.
 
 | RPC | Returns | Window |
 |---|---|---|
 | `get_child_session_history(p_child_id, p_limit, p_offset)` | Paginated completed sessions | Last 30 days |
-| `get_child_weekly_accuracy(p_child_id)` | Accuracy by week + subject | Last 12 weeks |
+| `get_child_daily_accuracy(p_child_id)` | Accuracy by day + subject | Last 12 weeks |
 | `get_weekly_report_data()` | All parent→child metrics | Last 7 days; service-role only |
 
 ---

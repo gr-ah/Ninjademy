@@ -40,6 +40,21 @@ export async function getOpenSessions(
   return (data ?? []) as OpenSessionsRow[];
 }
 
+// Mirrors get_daily_parent_reminder_targets' "not played today" check (UTC day).
+export async function hasPlayedToday(
+  supabase: DBClient,
+  userId: string
+): Promise<boolean> {
+  const startOfToday = new Date().toISOString().slice(0, 10);
+  const { data } = await supabase
+    .from("game_sessions")
+    .select("id")
+    .eq("user_id", userId)
+    .gte("started_at", startOfToday)
+    .limit(1);
+  return (data?.length ?? 0) > 0;
+}
+
 export async function getSession(
   supabase: DBClient,
   sessionId: string

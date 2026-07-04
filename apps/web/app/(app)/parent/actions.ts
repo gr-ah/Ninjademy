@@ -251,6 +251,22 @@ export async function updateParentEmail(
   return { error: null };
 }
 
+// Gates the daily parent-reminder email (get_daily_parent_reminder_targets).
+export async function updateReminderOptIn(
+  enabled: boolean
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("users")
+    .update({ daily_reminder_opt_in: enabled })
+    .eq("id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/parent/settings");
+  return { error: null };
+}
+
 // ── Passcode ──────────────────────────────────────────────────────────────────
 
 export async function setParentPasscode(

@@ -13,6 +13,7 @@ import {
   createChildAccount,
   pauseChild,
   resetSubjectProgress,
+  updateReminderOptIn,
 } from "@/app/(app)/parent/actions";
 
 // A chainable mock that resolves to `result` when awaited or when .single() is called
@@ -182,5 +183,38 @@ describe("resetSubjectProgress", () => {
     await resetSubjectProgress(childId, "math");
     expect(adminMock.from).toHaveBeenCalledWith("game_sessions");
     expect(mockClient.from).toHaveBeenCalledWith("subject_levels");
+  });
+});
+
+// ── updateReminderOptIn ────────────────────────────────────────────────────
+
+describe("updateReminderOptIn", () => {
+  it("returns error when profile is null", async () => {
+    vi.mocked(getProfile).mockResolvedValue(null);
+    const result = await updateReminderOptIn(false);
+    expect(result.error).toBe("Unauthorized");
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("returns error when profile is not a parent", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, role: "student" } as never);
+    const result = await updateReminderOptIn(false);
+    expect(result.error).toBe("Unauthorized");
+  });
+
+  it("updates the parent's own row and returns null error on success", async () => {
+    const mockClient = makeRegularClient();
+    vi.mocked(createClient).mockResolvedValue(mockClient as never);
+    const result = await updateReminderOptIn(false);
+    expect(mockClient.from).toHaveBeenCalledWith("users");
+    expect(result.error).toBeNull();
+  });
+
+  it("surfaces the update error", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeRegularClient({ usersUpdate: { error: { message: "db error" } } }) as never
+    );
+    const result = await updateReminderOptIn(true);
+    expect(result.error).toBe("db error");
   });
 });

@@ -298,14 +298,18 @@ export function SessionPlayer({
             {streak} streak{` · ${streakMultiplier(streak)}×`}
           </div>
         )}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
-          <span style={{ fontSize: 11, color: "var(--color-kid-text-tertiary)" }}>
-            {`${firstAttemptsAnswered}/${QUESTIONS_PER_LEVEL}`}
-          </span>
-          {/* Brand green fill — green = progress within belt per design spec */}
-          <div style={{ width: 80, height: 5, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden" }}>
-            <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${levelProgressPct}%`, transition: "width .4s ease" }} />
-          </div>
+        {/* Brand green fill — green = progress within belt per design spec.
+            No numeric label here: the "Q x of y" counter above and the streak
+            badge already convey position/mastery, so this bar is visual-only. */}
+        <div
+          style={{ width: 80, height: 5, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden", marginLeft: "auto" }}
+          role="progressbar"
+          aria-label="Progress toward leveling up"
+          aria-valuenow={levelProgressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${levelProgressPct}%`, transition: "width .4s ease" }} />
         </div>
       </div>
 

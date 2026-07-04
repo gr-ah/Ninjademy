@@ -8,7 +8,7 @@ import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
-import { getBeltDifficulty } from "@/lib/belts";
+import { getBeltDifficulty, getQuestionsPerLevel } from "@/lib/belts";
 import {
   getOpenSession,
   getUnansweredSessionQuestions,
@@ -57,13 +57,13 @@ export default async function PlayPage({
       await closeSession(supabase, openSession.id, userId).catch(() => {});
       openSession.id = "";
     } else {
-      initialFirstAttemptsAnswered = 20 - questions.length;
+      initialFirstAttemptsAnswered = getQuestionsPerLevel(currentLevel) - questions.length;
     }
   }
 
   if (!openSession?.id) {
     const beltDifficulty = getBeltDifficulty(currentLevel);
-    questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, 20);
+    questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, getQuestionsPerLevel(currentLevel));
 
     if (!questions.length) {
       return (

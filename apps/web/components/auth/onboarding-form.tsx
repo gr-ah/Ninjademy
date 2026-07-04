@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { submitOnboarding } from "@/app/onboarding/actions";
+import { signOut } from "@/app/(app)/actions";
 import { ConsentCaptureForm } from "@/components/auth/consent-capture-form";
 
 const MONTHS = [
@@ -49,76 +50,88 @@ export function OnboardingForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-xs text-fg-muted mb-1">When were you born?</legend>
-        <div className="flex gap-2">
-          <select
-            aria-label="Birth month"
-            required
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            disabled={loading}
-            className={`${inputClass} flex-1`}
-          >
-            <option value="" disabled>Month</option>
-            {MONTHS.map((label, i) => (
-              <option key={label} value={i + 1}>{label}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Birth year"
-            required
-            value={year}
-            onChange={(e) => setYear(e.target.value)}
-            disabled={loading}
-            className={`${inputClass} flex-1`}
-          >
-            <option value="" disabled>Year</option>
-            {YEARS.map((y) => (
-              <option key={y} value={y}>{y}</option>
-            ))}
-          </select>
-        </div>
-      </fieldset>
-
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-xs text-fg-muted mb-1">I&apos;m setting up Ninjademy as a…</legend>
-        <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Account type">
-          <label className="flex items-center gap-2 text-sm text-fg">
-            <input
-              type="radio"
-              name="intent"
-              value="student"
-              checked={intent === "student"}
-              onChange={() => setIntent("student")}
+    <div className="flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-xs text-fg-muted mb-1">When were you born?</legend>
+          <div className="flex gap-2">
+            <select
+              aria-label="Birth month"
+              required
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
               disabled={loading}
-            />
-            Learner — I&apos;m here to learn
-          </label>
-          <label className="flex items-center gap-2 text-sm text-fg">
-            <input
-              type="radio"
-              name="intent"
-              value="parent"
-              checked={intent === "parent"}
-              onChange={() => setIntent("parent")}
+              className={`${inputClass} flex-1`}
+            >
+              <option value="" disabled>Month</option>
+              {MONTHS.map((label, i) => (
+                <option key={label} value={i + 1}>{label}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Birth year"
+              required
+              value={year}
+              onChange={(e) => setYear(e.target.value)}
               disabled={loading}
-            />
-            Parent — I&apos;m setting up my kids
-          </label>
-        </div>
-      </fieldset>
+              className={`${inputClass} flex-1`}
+            >
+              <option value="" disabled>Year</option>
+              {YEARS.map((y) => (
+                <option key={y} value={y}>{y}</option>
+              ))}
+            </select>
+          </div>
+        </fieldset>
 
-      {error && <p role="alert" className="text-xs text-error">{error}</p>}
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-xs text-fg-muted mb-1">I&apos;m setting up Ninjademy as a…</legend>
+          <div className="flex flex-col gap-1.5" role="radiogroup" aria-label="Account type">
+            <label className="flex items-center gap-2 text-sm text-fg">
+              <input
+                type="radio"
+                name="intent"
+                value="student"
+                checked={intent === "student"}
+                onChange={() => setIntent("student")}
+                disabled={loading}
+              />
+              Learner — I&apos;m here to learn
+            </label>
+            <label className="flex items-center gap-2 text-sm text-fg">
+              <input
+                type="radio"
+                name="intent"
+                value="parent"
+                checked={intent === "parent"}
+                onChange={() => setIntent("parent")}
+                disabled={loading}
+              />
+              Parent — I&apos;m setting up my kids
+            </label>
+          </div>
+        </fieldset>
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="px-4 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        {loading ? "Saving…" : "Continue"}
-      </button>
-    </form>
+        {error && <p role="alert" className="text-xs text-error">{error}</p>}
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="px-4 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          {loading ? "Saving…" : "Continue"}
+        </button>
+      </form>
+
+      <form action={signOut}>
+        <button
+          type="submit"
+          disabled={loading}
+          className="text-xs text-fg-faint hover:text-fg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Cancel and sign out
+        </button>
+      </form>
+    </div>
   );
 }

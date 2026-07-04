@@ -198,6 +198,17 @@ function findLastCompleteObjectEnd(text) {
 }
 
 // ── validation ────────────────────────────────────────────────────────────────
+// The grader collapses a bare ordinal token ("third", "3rd", "3") to match
+// interchangeably, but only when the answer IS that token — an answer like
+// "third quadrant" or "third-person narrative" defeats it, since a student's
+// correct bare-ordinal reply normalizes to "3" but never matches "3 quadrant".
+const ORDINAL_WITH_TRAILING_WORD = new RegExp(
+  '\\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|' +
+    'eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|' +
+    'eighteenth|nineteenth|twentieth|\\d+(?:st|nd|rd|th))(?:-\\w+)?\\s+\\w',
+  'i'
+);
+
 function isValid(q) {
   if (!q || typeof q !== 'object') return false;
   if (typeof q.prompt !== 'string' || !q.prompt.trim()) return false;
@@ -210,6 +221,7 @@ function isValid(q) {
   } else {
     if (q.options !== null && q.options !== undefined) return false;
     if (q.type === 'true-false' && q.answer !== 'true' && q.answer !== 'false') return false;
+    if (q.type === 'fill-in' && ORDINAL_WITH_TRAILING_WORD.test(q.answer)) return false;
   }
   return true;
 }

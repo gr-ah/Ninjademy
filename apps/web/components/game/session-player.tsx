@@ -87,8 +87,17 @@ export function SessionPlayer({
   const [streak, setStreak] = useState(0);
   const [streakCheer, setStreakCheer] = useState<string | null>(null);
   const [scribbleOpen, setScribbleOpen] = useState(false);
+  // Lazy-mounts the pad on first open (so its canvas sizes against real,
+  // visible dimensions) and stays mounted — hidden via CSS, not unmounted —
+  // across Done/reopen so strokes persist. Reset per question below.
+  const [scribbleEverOpened, setScribbleEverOpened] = useState(false);
 
   const question = queue[currentIndex];
+
+  useEffect(() => {
+    setScribbleEverOpened(false);
+  }, [question?.id]);
+
   if (!question) return null;
 
   const belt = getBeltForLevel(currentLevel);
@@ -336,9 +345,15 @@ export function SessionPlayer({
         </p>
       </div>
 
-      {scribbleOpen ? (
-        <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
-      ) : (
+      {/* Scribble pad stays mounted across Done/reopen so strokes persist —
+          only the question-keyed remount (next question) or its own Clear
+          button resets the canvas. */}
+      {scribbleEverOpened && (
+        <div style={{ display: scribbleOpen ? "block" : "none" }}>
+          <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+        </div>
+      )}
+      {!scribbleOpen && (
         <>
           {/* Answer tiles */}
           <QuestionCard
@@ -383,7 +398,10 @@ export function SessionPlayer({
                 </button>
               )}
               <button
-                onClick={() => setScribbleOpen(true)}
+                onClick={() => {
+                  setScribbleOpen(true);
+                  setScribbleEverOpened(true);
+                }}
                 style={{
                   background: "transparent",
                   border: "none",

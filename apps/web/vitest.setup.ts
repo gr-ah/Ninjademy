@@ -12,5 +12,8 @@ if (typeof HTMLCanvasElement !== "undefined") {
     lineTo: () => {},
     stroke: () => {},
     clearRect: () => {},
+    fillRect: () => {},
+    save: () => {},
+    restore: () => {},
   })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 }

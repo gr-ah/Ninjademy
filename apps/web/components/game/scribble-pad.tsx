@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useThemeStore } from "@/lib/theme-store";
 
 interface ScribblePadProps {
   onClose: () => void;
 }
 
-const INK_COLOR = "#1e1b3a";
+// Mirrors --kid-text / --kid-surface-sunken from globals.css — canvas strokeStyle
+// can't read CSS custom properties, so the literal values are duplicated here.
+const INK_COLOR = { light: "#1e1b3a", dark: "#f6f4ff" } as const;
 const LINE_WIDTH = 3;
 
-// Free-hand scratch pad for working out a problem — always a plain white
-// page + dark ink (like a physical notepad), independent of light/dark theme,
-// so the kid's marks stay legible either way.
+// Free-hand scratch pad for working out a problem, themed with the rest of
+// Kid Zone: light page + dark ink in light mode, dark page + light ink in dark mode.
 export function ScribblePad({ onClose }: ScribblePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawing = useRef(false);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
+  const preference = useThemeStore((s) => s.preference);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -33,7 +36,7 @@ export function ScribblePad({ onClose }: ScribblePadProps) {
         ctx.scale(ratio, ratio);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.strokeStyle = INK_COLOR;
+        ctx.strokeStyle = INK_COLOR[preference];
         ctx.lineWidth = LINE_WIDTH;
       }
     }
@@ -44,6 +47,23 @@ export function ScribblePad({ onClose }: ScribblePadProps) {
     // (mobile browsers fire `resize` when the address bar collapses on scroll).
     sizeToDisplay();
   }, []);
+
+  // Theme can flip while the pad is open (or hidden behind Done) without
+  // wiping the canvas. Ink is always a single flat color, so recolor existing
+  // strokes in place too — otherwise old ink drawn for the previous theme can
+  // end up nearly invisible against the new background (e.g. light-mode ink
+  // is barely distinguishable from the dark-mode page).
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.fillStyle = INK_COLOR[preference];
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    ctx.strokeStyle = INK_COLOR[preference];
+  }, [preference]);
 
   function pointFromEvent(e: React.PointerEvent<HTMLCanvasElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -132,7 +152,7 @@ export function ScribblePad({ onClose }: ScribblePadProps) {
           flex: 1,
           minHeight: 0,
           width: "100%",
-          background: "#ffffff",
+          background: "var(--kid-surface-sunken)",
           borderRadius: "var(--kid-radius-card)",
           border: "1px solid var(--kid-border)",
           touchAction: "none",

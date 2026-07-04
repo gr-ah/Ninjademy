@@ -9,7 +9,7 @@ import { ScribblePad } from "./scribble-pad";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
 import { streakMultiplier, STREAK_TIER_1 } from "@/lib/streak";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, getQuestionsPerLevel } from "@/lib/belts";
 import { KidButton } from "@/components/kid/kid-button";
 import { StatChip } from "@/components/kid/stat-chip";
 import { BeltUpModal } from "@/components/kid/belt-up-modal";
@@ -104,7 +104,7 @@ export function SessionPlayer({
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
   const ninjaRank = getNinjaRank(subject, currentLevel);
   // Brand green fill per design spec: green = progress within belt, amber = XP/reward only
-  const levelProgressPct = Math.min(Math.round((firstAttemptsAnswered / QUESTIONS_PER_LEVEL) * 100), 100);
+  const levelProgressPct = Math.min(Math.round((firstAttemptsAnswered / getQuestionsPerLevel(currentLevel)) * 100), 100);
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;

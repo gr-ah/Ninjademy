@@ -18,7 +18,7 @@ import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
 import { ScribblePad } from "@/components/game/ScribblePad";
 import { useTheme, type Colors } from "@/lib/theme";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getQuestionsPerLevel } from "@/lib/belts";
 import { DojoBackground } from "@/components/DojoBackground";
 
 type Phase = "loading" | "question" | "feedback" | "summary";
@@ -420,7 +420,7 @@ export default function GameScreen() {
         <View style={[styles.progressFill, { width: `${progressPct}%` as `${number}%`, backgroundColor: config.color }]} />
       </View>
       <Text style={styles.beltText}>
-        {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{QUESTIONS_PER_LEVEL} answered
+        {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{getQuestionsPerLevel(currentLevel)} answered
       </Text>
 
       {/* Prompt */}

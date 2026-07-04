@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
+import { ScribblePad } from "./scribble-pad";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
 import { streakMultiplier, STREAK_TIER_1 } from "@/lib/streak";
@@ -84,6 +86,7 @@ export function SessionPlayer({
   const [loadingHint, setLoadingHint] = useState(false);
   const [streak, setStreak] = useState(0);
   const [streakCheer, setStreakCheer] = useState<string | null>(null);
+  const [scribbleOpen, setScribbleOpen] = useState(false);
 
   const question = queue[currentIndex];
   if (!question) return null;
@@ -185,6 +188,7 @@ export function SessionPlayer({
       setSubmittedQuestion(null);
       setHint(null);
       setLoadingHint(false);
+      setScribbleOpen(false);
       setPhase("question");
     }
   };
@@ -219,7 +223,25 @@ export function SessionPlayer({
   const correctAnswer = phase === "feedback" && lastResult?.correct ? selectedAnswer : null;
 
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "56px 16px 32px", display: "flex", flexDirection: "column", gap: 16, minHeight: "100vh", position: "relative" }}>
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        minHeight: "100vh",
+        "--dojo-subject": `var(--color-subject-${subject})`,
+        "--dojo-belt": belt.hex,
+      } as CSSProperties}
+    >
+    <div
+      style={{
+        maxWidth: 480,
+        margin: "0 auto",
+        padding: "56px 16px 32px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 16,
+        position: "relative",
+      }}
+    >
       <div style={{ position: "absolute", top: 16, right: 16, zIndex: 1 }}>
         <ThemeToggle variant="kid" />
       </div>
@@ -310,52 +332,73 @@ export function SessionPlayer({
         </p>
       </div>
 
-      {/* Answer tiles */}
-      <QuestionCard
-        question={(phase === "feedback" ? submittedQuestion : question) ?? question}
-        selectedAnswer={selectedAnswer}
-        onSelect={setSelectedAnswer}
-        disabled={phase === "feedback" || submitting}
-        correctAnswer={correctAnswer}
-      />
+      {scribbleOpen ? (
+        <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+      ) : (
+        <>
+          {/* Answer tiles */}
+          <QuestionCard
+            question={(phase === "feedback" ? submittedQuestion : question) ?? question}
+            selectedAnswer={selectedAnswer}
+            onSelect={setSelectedAnswer}
+            disabled={phase === "feedback" || submitting}
+            correctAnswer={correctAnswer}
+          />
 
-      {/* Hint */}
-      {phase === "question" && (
-        <div style={{ textAlign: "center" }}>
-          {hint ? (
-            <div
-              style={{
-                background: "rgba(99,102,241,.08)",
-                border: "1px solid rgba(99,102,241,.2)",
-                borderRadius: "var(--kid-radius-tile)",
-                padding: "10px 14px",
-              }}
-            >
-              <p style={{ fontSize: 13, color: "var(--color-brand-400)", margin: 0 }}>{hint}</p>
+          {/* Hint + scribble pad toggle */}
+          {phase === "question" && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16 }}>
+              {hint ? (
+                <div
+                  style={{
+                    background: "rgba(99,102,241,.08)",
+                    border: "1px solid rgba(99,102,241,.2)",
+                    borderRadius: "var(--kid-radius-tile)",
+                    padding: "10px 14px",
+                  }}
+                >
+                  <p style={{ fontSize: 13, color: "var(--color-brand-400)", margin: 0 }}>{hint}</p>
+                </div>
+              ) : (
+                <button
+                  onClick={handleGetHint}
+                  disabled={loadingHint}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: loadingHint ? "var(--color-kid-text-tertiary)" : "var(--color-brand-400)",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    fontFamily: "var(--font-kid)",
+                    cursor: loadingHint ? "default" : "pointer",
+                    padding: "4px 0",
+                    opacity: loadingHint ? 0.5 : 1,
+                  }}
+                >
+                  {loadingHint ? "Getting hint…" : "Get a Hint"}
+                </button>
+              )}
+              <button
+                onClick={() => setScribbleOpen(true)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--color-kid-text-secondary)",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  fontFamily: "var(--font-kid)",
+                  cursor: "pointer",
+                  padding: "4px 0",
+                }}
+              >
+                ✏️ Scribble
+              </button>
             </div>
-          ) : (
-            <button
-              onClick={handleGetHint}
-              disabled={loadingHint}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: loadingHint ? "var(--color-kid-text-tertiary)" : "var(--color-brand-400)",
-                fontSize: 13,
-                fontWeight: 600,
-                fontFamily: "var(--font-kid)",
-                cursor: loadingHint ? "default" : "pointer",
-                padding: "4px 0",
-                opacity: loadingHint ? 0.5 : 1,
-              }}
-            >
-              {loadingHint ? "Getting hint…" : "Get a Hint"}
-            </button>
           )}
-        </div>
+        </>
       )}
 
-      {submitError && (
+      {!scribbleOpen && submitError && (
         <p role="alert" style={{ fontSize: 13, color: "var(--color-error)", textAlign: "center" }}>
           {submitError}
         </p>
@@ -411,42 +454,47 @@ export function SessionPlayer({
 
       {/* Level-up celebration handled by LevelUpModal (within-belt) and BeltUpModal (belt crossing) */}
 
-      {/* CTA row */}
-      <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
-        {phase === "question" && (
-          <KidButton onClick={handleSubmit} disabled={!selectedAnswer || submitting} style={{ flex: 1 }}>
-            {submitting ? "Checking…" : "Submit"}
-          </KidButton>
-        )}
-        {phase === "feedback" && (
-          <KidButton onClick={handleNext} disabled={finishing} style={{ flex: 1 }}>
-            {finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : "Next"}
-          </KidButton>
-        )}
-        <button
-          onClick={handleQuit}
-          disabled={finishing || quitting}
-          style={{
-            padding: "14px 20px",
-            borderRadius: "var(--kid-radius-pill)",
-            border: "1px solid var(--kid-border-strong)",
-            background: "transparent",
-            color: "var(--color-kid-text-secondary)",
-            fontFamily: "var(--font-kid)",
-            fontSize: 14,
-            fontWeight: 700,
-            cursor: finishing || quitting ? "default" : "pointer",
-            opacity: finishing || quitting ? 0.5 : 1,
-          }}
-        >
-          {quitting ? "Quitting…" : "Quit"}
-        </button>
-      </div>
+      {!scribbleOpen && (
+        <>
+          {/* CTA row */}
+          <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
+            {phase === "question" && (
+              <KidButton onClick={handleSubmit} disabled={!selectedAnswer || submitting} style={{ flex: 1 }}>
+                {submitting ? "Checking…" : "Submit"}
+              </KidButton>
+            )}
+            {phase === "feedback" && (
+              <KidButton onClick={handleNext} disabled={finishing} style={{ flex: 1 }}>
+                {finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : "Next"}
+              </KidButton>
+            )}
+            <button
+              onClick={handleQuit}
+              disabled={finishing || quitting}
+              style={{
+                padding: "14px 20px",
+                borderRadius: "var(--kid-radius-pill)",
+                border: "1px solid var(--kid-border-strong)",
+                background: "transparent",
+                color: "var(--color-kid-text-secondary)",
+                fontFamily: "var(--font-kid)",
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: finishing || quitting ? "default" : "pointer",
+                opacity: finishing || quitting ? 0.5 : 1,
+              }}
+            >
+              {quitting ? "Quitting…" : "Quit"}
+            </button>
+          </div>
 
-      {/* XP indicator */}
-      <p style={{ textAlign: "center", fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: -8 }}>
-  {`${sessionXP} XP this session`}
-      </p>
+          {/* XP indicator */}
+          <p style={{ textAlign: "center", fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: -8 }}>
+      {`${sessionXP} XP this session`}
+          </p>
+        </>
+      )}
+    </div>
     </div>
   );
 }
@@ -470,7 +518,25 @@ function Summary({
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
 
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "32px 16px", display: "flex", flexDirection: "column", gap: 20, minHeight: "100vh" }}>
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        minHeight: "100vh",
+        "--dojo-subject": `var(--color-subject-${subject})`,
+        "--dojo-belt": belt.hex,
+      } as CSSProperties}
+    >
+    <div
+      style={{
+        maxWidth: 480,
+        margin: "0 auto",
+        padding: "32px 16px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 20,
+        position: "relative",
+      }}
+    >
       <div style={{ textAlign: "center", paddingTop: 16 }}>
         <p style={{ fontWeight: 800, fontSize: 26, lineHeight: 1.2, marginBottom: 4 }}>
           Session complete
@@ -564,6 +630,7 @@ function Summary({
           Back to dojo
         </a>
       </div>
+    </div>
     </div>
   );
 }

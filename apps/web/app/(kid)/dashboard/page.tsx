@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -9,7 +10,7 @@ import { SUBJECTS, XP_PER_LEVEL } from "@/lib/subject-config";
 import { getAllSubjectLevels } from "@/lib/queries/subject-levels";
 import { getOpenSessions } from "@/lib/queries/sessions";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
-import { SubjectTile } from "@/components/kid/subject-tile";
+import { SubjectProgressCard } from "@/components/kid/subject-progress-card";
 import { StatChip } from "@/components/kid/stat-chip";
 import { ParentModeButton } from "@/components/kid/parent-mode-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -84,7 +85,22 @@ export default async function KidDashboardPage() {
   const mathLevel = levelMap["math"]?.level ?? 1;
   const primaryBelt = getBeltForLevel(mathLevel);
 
+  // "Current" subject for the dojo background: whatever's resumable, else
+  // whichever subject the student has progressed furthest in, else math.
+  const activeSubject =
+    resumable?.subject ??
+    levels.reduce((best, l) => (l.level > (levelMap[best]?.level ?? 1) ? l.subject : best), "math" as typeof levels[number]["subject"]);
+  const activeBelt = getBeltForLevel(levelMap[activeSubject]?.level ?? 1);
+
   return (
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        minHeight: "100vh",
+        "--dojo-subject": `var(--color-subject-${activeSubject})`,
+        "--dojo-belt": activeBelt.hex,
+      } as CSSProperties}
+    >
     <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px", position: "relative" }}>
       <div style={{ position: "absolute", top: 20, right: 16, zIndex: 1 }}>
         <ThemeToggle variant="kid" />
@@ -170,13 +186,14 @@ export default async function KidDashboardPage() {
           const levelWithinBelt = getLevelWithinBelt(level);
           const progressPct = ((xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100;
           return (
-            <SubjectTile
+            <SubjectProgressCard
               key={subject}
               subject={subject}
               beltName={belt.name}
               levelWithinBelt={levelWithinBelt}
               levelsPerBelt={LEVELS_PER_BELT}
               progressPct={progressPct}
+              currentLevel={level}
             />
           );
         })}
@@ -204,6 +221,7 @@ export default async function KidDashboardPage() {
           </form>
         )}
       </div>
+    </div>
     </div>
   );
 }

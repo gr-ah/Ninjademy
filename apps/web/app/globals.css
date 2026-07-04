@@ -180,3 +180,34 @@ body {
     animation-iteration-count: 1 !important;
   }
 }
+
+/*
+ * Dojo background — tatami weave (Kid Zone only).
+ * Driven by two custom properties set per-instance so one class covers all
+ * 5 subjects x 10 belts:
+ *   --dojo-subject  the active subject hue (e.g. var(--color-subject-math))
+ *   --dojo-belt     the current belt hex (e.g. from getBeltForLevel().hex)
+ *
+ * Belt colour is intentionally kept off the fill — scoped to a thin frame
+ * glow only, per DESIGN-kidzone.md §5 ("belt = badge/headband, never a
+ * background fill"). Subject hue tints the mat grid + corner wash.
+ * Mirrors design/mockups/dojo-bg-sample-1-tatami.html.
+ */
+.dojo-bg-tatami {
+  position: relative;
+  background-color: var(--kid-bg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--kid-bg) 88%, transparent), color-mix(in srgb, var(--kid-bg) 88%, transparent)),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--dojo-subject) 10%, transparent) 0 2px, transparent 2px 64px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--dojo-subject) 10%, transparent) 0 2px, transparent 2px 64px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dojo-belt) 40%, var(--kid-border-strong));
+}
+.dojo-bg-tatami::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--dojo-subject) 16%, transparent), transparent 42%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--dojo-subject) 12%, transparent), transparent 42%);
+}

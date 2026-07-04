@@ -16,8 +16,10 @@ import {
 import { saveBatch, loadBatch, clearBatch, getQueue } from "@/lib/offline-queue";
 import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
+import { ScribblePad } from "@/components/game/ScribblePad";
 import { useTheme, type Colors } from "@/lib/theme";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { DojoBackground } from "@/components/DojoBackground";
 
 type Phase = "loading" | "question" | "feedback" | "summary";
 type ResultEntry = AnswerResult | { queued: true };
@@ -33,8 +35,9 @@ export default function GameScreen() {
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   if (!SUBJECTS.includes(subject as Subject)) {
+    // No valid subject to derive a DojoBackground from — plain themed background.
     return (
-      <View style={styles.center}>
+      <View style={styles.errorScreen}>
         <Text style={styles.errorText}>Unknown subject.</Text>
       </View>
     );
@@ -59,6 +62,7 @@ export default function GameScreen() {
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
+  const [scribbleOpen, setScribbleOpen] = useState(false);
   const sessionIdRef = useRef<string>("");
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
@@ -182,6 +186,7 @@ export default function GameScreen() {
       setSubmittedQuestion(null);
       setHint(null);
       setLoadingHint(false);
+      setScribbleOpen(false);
       setPhase("question");
     }
   };
@@ -203,18 +208,20 @@ export default function GameScreen() {
 
   if (phase === "loading") {
     return (
-      <View style={styles.center}>
-        {loadError ? (
-          <>
-            <Text style={styles.errorText}>{loadError}</Text>
-            <Pressable onPress={() => { setLoadError(null); setPhase("loading"); handlePlayAgain(); }} style={styles.btn}>
-              <Text style={styles.btnText}>Retry</Text>
-            </Pressable>
-          </>
-        ) : (
-          <ActivityIndicator color={config.color} size="large" />
-        )}
-      </View>
+      <DojoBackground subjectHex={config.color} beltHex={getBeltForLevel(currentLevel).hex} bg={colors.kidBg}>
+        <View style={styles.center}>
+          {loadError ? (
+            <>
+              <Text style={styles.errorText}>{loadError}</Text>
+              <Pressable onPress={() => { setLoadError(null); setPhase("loading"); handlePlayAgain(); }} style={styles.btn}>
+                <Text style={styles.btnText}>Retry</Text>
+              </Pressable>
+            </>
+          ) : (
+            <ActivityIndicator color={config.color} size="large" />
+          )}
+        </View>
+      </DojoBackground>
     );
   }
 
@@ -226,6 +233,7 @@ export default function GameScreen() {
     const belt = getBeltForLevel(currentLevel);
     const levelWithinBelt = getLevelWithinBelt(currentLevel);
     return (
+      <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
         <Text style={[styles.subjectLabel, { color: config.color }]}>{config.label}</Text>
         <Text style={styles.heading}>Session complete</Text>
@@ -263,6 +271,7 @@ export default function GameScreen() {
           </Pressable>
         </View>
       </ScrollView>
+      </DojoBackground>
     );
   }
 
@@ -303,21 +312,28 @@ export default function GameScreen() {
     )
   ) : null;
 
-  const hintSection = phase === "question" ? (
-    hint ? (
-      <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
-        <Text style={[styles.bannerExplanation, { color: colors.brand }]}>{hint}</Text>
-      </View>
-    ) : (
-      <Pressable onPress={handleGetHint} disabled={loadingHint} style={styles.hintBtn}>
-        <Text style={[styles.hintBtnText, { color: loadingHint ? colors.textFaint : colors.brand, opacity: loadingHint ? 0.5 : 1 }]}>
-          {loadingHint ? "Getting hint…" : "Get a Hint"}
-        </Text>
+  const hintSection = phase === "question" && !scribbleOpen ? (
+    <>
+      {hint ? (
+        <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
+          <Text style={[styles.bannerExplanation, { color: colors.brand }]}>{hint}</Text>
+        </View>
+      ) : (
+        <Pressable onPress={handleGetHint} disabled={loadingHint} style={styles.hintBtn}>
+          <Text style={[styles.hintBtnText, { color: loadingHint ? colors.textFaint : colors.brand, opacity: loadingHint ? 0.5 : 1 }]}>
+            {loadingHint ? "Getting hint…" : "Get a Hint"}
+          </Text>
+        </Pressable>
+      )}
+      {/* Own row: the hint banner above (once fetched) is a wide, possibly
+          multi-line box, so the toggle can't safely share a flex row with it. */}
+      <Pressable onPress={() => setScribbleOpen(true)} style={[styles.hintBtn, { alignSelf: "center" }]}>
+        <Text style={[styles.hintBtnText, { color: colors.textSecondary }]}>✏️ Scribble</Text>
       </Pressable>
-    )
+    </>
   ) : null;
 
-  const actionButtons = (
+  const actionButtons = scribbleOpen ? null : (
     <View style={styles.actionRow}>
       {phase === "question" && (
         <Pressable
@@ -349,6 +365,7 @@ export default function GameScreen() {
 
   if (isLandscape) {
     return (
+      <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
       <View style={styles.landscapeRoot}>
         {/* Left: progress + prompt + actions */}
         <ScrollView style={styles.landscapeLeft} contentContainerStyle={styles.landscapeLeftContent} keyboardShouldPersistTaps="handled">
@@ -366,23 +383,31 @@ export default function GameScreen() {
           {submitError && <Text style={styles.errorText}>{submitError}</Text>}
           {actionButtons}
         </ScrollView>
-        {/* Right: answer choices + hint + feedback */}
+        {/* Right: answer choices + hint + feedback (or the scribble pad) */}
         <ScrollView style={styles.landscapeRight} contentContainerStyle={styles.landscapeRightContent} keyboardShouldPersistTaps="handled">
-          <QuestionCard
-            question={displayQuestion}
-            selectedAnswer={selectedAnswer}
-            onSelect={setSelectedAnswer}
-            disabled={phase === "feedback" || submitting}
-            accentColor={config.color}
-          />
-          {hintSection}
-          {feedbackBanner}
+          {scribbleOpen ? (
+            <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+          ) : (
+            <>
+              <QuestionCard
+                question={displayQuestion}
+                selectedAnswer={selectedAnswer}
+                onSelect={setSelectedAnswer}
+                disabled={phase === "feedback" || submitting}
+                accentColor={config.color}
+              />
+              {hintSection}
+              {feedbackBanner}
+            </>
+          )}
         </ScrollView>
       </View>
+      </DojoBackground>
     );
   }
 
   return (
+    <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       {/* Progress */}
       <View style={styles.progressRow}>
@@ -401,27 +426,34 @@ export default function GameScreen() {
       {/* Prompt */}
       <Text style={styles.prompt}>{displayQuestion.prompt}</Text>
 
-      {/* Answer input */}
-      <QuestionCard
-        question={displayQuestion}
-        selectedAnswer={selectedAnswer}
-        onSelect={setSelectedAnswer}
-        disabled={phase === "feedback" || submitting}
-        accentColor={config.color}
-      />
+      {scribbleOpen ? (
+        <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+      ) : (
+        <>
+          {/* Answer input */}
+          <QuestionCard
+            question={displayQuestion}
+            selectedAnswer={selectedAnswer}
+            onSelect={setSelectedAnswer}
+            disabled={phase === "feedback" || submitting}
+            accentColor={config.color}
+          />
 
-      {/* Submit error */}
-      {submitError && <Text style={styles.errorText}>{submitError}</Text>}
+          {/* Submit error */}
+          {submitError && <Text style={styles.errorText}>{submitError}</Text>}
 
-      {/* Hint */}
-      {hintSection}
+          {/* Hint */}
+          {hintSection}
 
-      {/* Feedback banner */}
-      {feedbackBanner}
+          {/* Feedback banner */}
+          {feedbackBanner}
+        </>
+      )}
 
       {/* Action buttons */}
       {actionButtons}
     </ScrollView>
+    </DojoBackground>
   );
 }
 
@@ -438,14 +470,15 @@ function StatRow({ label, value, valueColor }: { label: string; value: string; v
 
 const makeStyles = (colors: Colors) =>
   StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: colors.bg },
+  scroll: { flex: 1, backgroundColor: "transparent" },
   container: { padding: 20, gap: 16, paddingBottom: 40 },
-  landscapeRoot: { flex: 1, flexDirection: "row", backgroundColor: colors.bg },
+  landscapeRoot: { flex: 1, flexDirection: "row", backgroundColor: "transparent" },
   landscapeLeft: { flex: 1, borderRightWidth: 1, borderRightColor: colors.border },
   landscapeLeftContent: { padding: 20, gap: 12, paddingBottom: 32 },
   landscapeRight: { flex: 1 },
   landscapeRightContent: { padding: 20, gap: 12, paddingBottom: 32 },
-  center: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
+  center: { flex: 1, backgroundColor: "transparent", alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
+  errorScreen: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
   subjectLabel: { fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
   heading: { fontSize: 20, fontWeight: "700", color: colors.text },
   subText: { fontSize: 13, color: colors.textMuted },

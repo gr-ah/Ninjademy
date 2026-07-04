@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { createSession, submitAnswer, endSession, NetworkError, ApiError } from "@/lib/game-api";
+import { createSession, submitAnswer, endSession, resetSubjectLevel, NetworkError, ApiError } from "@/lib/game-api";
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
@@ -52,6 +52,23 @@ describe("error mapping", () => {
     await submitAnswer("s1", "q1", "A");
     const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
     expect((init.headers as Record<string, string>)["authorization"]).toBe("Bearer test-token");
+  });
+});
+
+describe("resetSubjectLevel", () => {
+  it("posts targetLevel to the reset endpoint and returns the new level/xp", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ data: { level: 11, xp: 0 }, error: null }));
+    await expect(resetSubjectLevel("math", 11)).resolves.toEqual({ level: 11, xp: 0 });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain("/api/subject-levels/math/reset");
+    expect(init.body).toBe(JSON.stringify({ targetLevel: 11 }));
+  });
+
+  it("maps a server error to ApiError", async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ data: null, error: "Cannot reset to a level you haven't reached" }, 400));
+    const err = await resetSubjectLevel("math", 90).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.message).toBe("Cannot reset to a level you haven't reached");
   });
 });
 

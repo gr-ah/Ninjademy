@@ -74,9 +74,12 @@ export function readableTextOn(hex: string): string {
   return luminance > 0.6 ? "#1a1a1a" : "#ffffff";
 }
 
+export function getBeltIndexForLevel(level: number): number {
+  return Math.min(Math.floor((level - 1) / LEVELS_PER_BELT), BELTS.length - 1);
+}
+
 export function getBeltForLevel(level: number): Belt {
-  const index = Math.min(Math.floor((level - 1) / LEVELS_PER_BELT), BELTS.length - 1);
-  return BELTS[index]!;
+  return BELTS[getBeltIndexForLevel(level)]!;
 }
 
 export function getLevelWithinBelt(level: number): number {

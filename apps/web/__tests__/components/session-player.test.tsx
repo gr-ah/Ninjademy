@@ -169,6 +169,49 @@ describe("SessionPlayer", () => {
     expect(screen.queryByText("Correct!")).not.toBeInTheDocument();
   });
 
+  it("opening the scribble pad hides answer options and the Submit/Quit row", async () => {
+    render(<SessionPlayer {...defaultProps} />);
+    await screen.findByText("What is 2+2?");
+
+    await userEvent.click(screen.getByRole("button", { name: /Scribble/ }));
+
+    expect(screen.getByText("What is 2+2?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "A" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Quit" })).not.toBeInTheDocument();
+  });
+
+  it("Done restores the answer options and Submit/Quit row", async () => {
+    render(<SessionPlayer {...defaultProps} />);
+    await screen.findByText("What is 2+2?");
+
+    await userEvent.click(screen.getByRole("button", { name: /Scribble/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    expect(screen.getByRole("radio", { name: "A" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+  });
+
+  it("the scribble toggle is available fresh on the next question", async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(mockAnswerResponse() as Response);
+    render(<SessionPlayer {...defaultProps} />);
+    await screen.findByText("What is 2+2?");
+
+    await userEvent.click(screen.getByRole("radio", { name: "A" }));
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await screen.findByRole("button", { name: "Next" });
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    await screen.findByText("What is 3+3?");
+    // Not left open from the previous question (Submit was hidden while it
+    // was open, so there's no path to answering with it still open).
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /Scribble/ }));
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+  });
+
   it("shows summary screen after answering the last question", async () => {
     const singleQuestion = [makeQ("q-only", "What is 1+1?")];
     vi.mocked(global.fetch)

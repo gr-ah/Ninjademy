@@ -8,13 +8,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { SUBJECTS, XP_PER_LEVEL } from "@/lib/subject-config";
 import { getAllSubjectLevels } from "@/lib/queries/subject-levels";
-import { getOpenSessions } from "@/lib/queries/sessions";
+import { getOpenSessions, hasPlayedToday } from "@/lib/queries/sessions";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
 import { SubjectProgressCard } from "@/components/kid/subject-progress-card";
 import { StatChip } from "@/components/kid/stat-chip";
 import { ParentModeButton } from "@/components/kid/parent-mode-button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { signOut } from "@/app/(kid)/actions";
+import { signOut, updateStudentReminderOptIn } from "@/app/(kid)/actions";
 import { DELEGATE_COOKIE } from "@/lib/delegate";
 
 export default async function KidDashboardPage() {
@@ -29,10 +29,10 @@ export default async function KidDashboardPage() {
   let effectiveProfile = profile;
   if (delegateChildId && profile.role === "parent") {
     const admin = createAdminClient();
-    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; theme: "light" | "dark"; birth_month: number | null; birth_year: number | null; username: string | null; created_at: string };
+    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; theme: "light" | "dark"; birth_month: number | null; birth_year: number | null; username: string | null; daily_reminder_opt_in: boolean; created_at: string };
     const { data: childRow } = await admin
       .from("users")
-      .select("id, name, role, paused, email, parent_id, theme, birth_month, birth_year, username, created_at")
+      .select("id, name, role, paused, email, parent_id, theme, birth_month, birth_year, username, daily_reminder_opt_in, created_at")
       .eq("id", delegateChildId)
       .eq("parent_id", profile.id)
       .single() as { data: UserRow | null };
@@ -57,9 +57,10 @@ export default async function KidDashboardPage() {
   }
 
   const supabase = await createClient();
-  const [levels, openSessions] = await Promise.all([
+  const [levels, openSessions, playedToday] = await Promise.all([
     getAllSubjectLevels(supabase, effectiveProfile.id),
     getOpenSessions(supabase, effectiveProfile.id),
+    hasPlayedToday(supabase, effectiveProfile.id),
   ]);
 
   const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
@@ -128,6 +129,63 @@ export default async function KidDashboardPage() {
         <StatChip tone="amber">{`${totalXp} XP`}</StatChip>
         <StatChip tone="brand">{primaryBelt.name}</StatChip>
       </div>
+
+      {/* Daily reminder banner — only when nothing's been played yet today and
+          the student hasn't opted out. Sits above the resume banner so the
+          two don't compete for attention. */}
+      {!playedToday && effectiveProfile.daily_reminder_opt_in && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "14px 16px",
+            background: "var(--color-kid-surface)",
+            border: "1px solid var(--kid-border-strong)",
+            borderRadius: "var(--kid-radius-card)",
+            marginBottom: 20,
+            gap: 12,
+          }}
+        >
+          <div style={{ flex: 1 }}>
+            <p style={{ fontWeight: 800, fontSize: 14, color: "var(--color-kid-text)", marginBottom: 2 }}>
+              You haven&apos;t trained today
+            </p>
+            <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)", marginBottom: 8 }}>
+              Jump in to keep going!
+            </p>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Link
+                href={`/play/${activeSubject}`}
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+                style={{ fontSize: 13, fontWeight: 700, color: "var(--color-brand-400)", textDecoration: "none" }}
+              >
+                Start training →
+              </Link>
+              <form
+                action={async () => {
+                  "use server";
+                  await updateStudentReminderOptIn(false);
+                }}
+              >
+                <button
+                  type="submit"
+                  style={{
+                    fontSize: 12,
+                    color: "var(--color-kid-text-tertiary)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: 0,
+                  }}
+                >
+                  Don&apos;t remind me
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Resume banner */}
       {resumable && (

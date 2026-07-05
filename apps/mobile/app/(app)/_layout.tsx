@@ -19,6 +19,16 @@ export default function AppLayout() {
             <Text style={styles.email} numberOfLines={1}>
               {user?.email}
             </Text>
+            <Link href="/(app)/leaderboard" asChild>
+              <Pressable hitSlop={8} accessibilityLabel="Leaderboard">
+                <Text style={styles.settings}>🏆</Text>
+              </Pressable>
+            </Link>
+            <Link href="/(app)/hall-of-fame" asChild>
+              <Pressable hitSlop={8} accessibilityLabel="Hall of Fame">
+                <Text style={styles.settings}>🥋</Text>
+              </Pressable>
+            </Link>
             <Link href="/(app)/settings" asChild>
               <Pressable hitSlop={8} accessibilityLabel="Settings">
                 <Text style={styles.settings}>⚙</Text>

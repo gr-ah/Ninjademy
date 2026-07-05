@@ -79,6 +79,7 @@ export interface ChildProfile {
   name: string;
   username?: string | null;
   paused: boolean;
+  leaderboardOptOut: boolean;
   createdAt: string;
 }
 
@@ -97,4 +98,26 @@ export interface DailyAccuracyPoint {
   dayStart: string;
   subject: Subject;
   accuracy: number;
+}
+
+// Leaderboard & Hall of Fame
+export type LeaderboardPeriod = "week" | "month" | "all";
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  displayName: string;
+  xp: number;
+}
+
+export interface MyLeaderboardRank {
+  rank: number | null; // null when the user has 0 XP or is opted out / unranked
+  xp: number;
+}
+
+export interface HallOfFameEntry {
+  userId: string;
+  displayName: string;
+  achievedAt: string;
+  isFirst: boolean;
 }

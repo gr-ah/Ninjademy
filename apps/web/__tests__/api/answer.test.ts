@@ -3,7 +3,7 @@ import { POST } from "@/app/api/sessions/[id]/answer/route";
 
 vi.mock("@/lib/supabase", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/auth", () => ({ getUser: vi.fn() }));
-vi.mock("@/lib/push", () => ({ sendLevelUpPush: vi.fn() }));
+vi.mock("@/lib/push", () => ({ sendLevelUpPush: vi.fn(), sendBlackBeltAchievedPush: vi.fn() }));
 // Non-delegate path: no child resolves, so gameplay uses the authed user.
 vi.mock("@/lib/delegate-server", () => ({ resolveDelegateChild: vi.fn().mockResolvedValue(null) }));
 // after() needs a Next request scope; run the callback inline instead.
@@ -12,9 +12,14 @@ vi.mock("next/server", async (importOriginal) => {
   return { ...actual, after: vi.fn((fn: () => void) => fn()) };
 });
 
+const mockAdminUpsert = vi.fn().mockResolvedValue({ error: null });
+vi.mock("@/lib/supabase-admin", () => ({
+  createAdminClient: vi.fn(() => ({ from: () => ({ upsert: mockAdminUpsert }) })),
+}));
+
 import { createClient } from "@/lib/supabase";
 import { getUser } from "@/lib/auth";
-import { sendLevelUpPush } from "@/lib/push";
+import { sendLevelUpPush, sendBlackBeltAchievedPush } from "@/lib/push";
 
 function postReq(body: Record<string, unknown>) {
   return new Request("http://localhost/api/sessions/sess-1/answer", {
@@ -56,6 +61,7 @@ function makeSupabase({
 } = {}) {
   let countCallIndex = 0;
   return {
+    rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
     from: vi.fn((table: string) => {
       if (table === "game_sessions") return chain(session);
       if (table === "questions") return chain(question);
@@ -101,6 +107,8 @@ beforeEach(() => {
   vi.mocked(getUser).mockResolvedValue({ id: "user-1" } as ReturnType<typeof getUser> extends Promise<infer T> ? T : never);
   vi.mocked(createClient).mockResolvedValue(makeSupabase() as unknown as Awaited<ReturnType<typeof createClient>>);
   vi.mocked(sendLevelUpPush).mockClear();
+  vi.mocked(sendBlackBeltAchievedPush).mockClear();
+  mockAdminUpsert.mockClear();
 });
 
 describe("POST /api/sessions/[id]/answer", () => {
@@ -214,6 +222,38 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(data.newLevel).toBe(6);
     expect(data.levelComplete).toBe(true);
     expect(sendLevelUpPush).toHaveBeenCalledWith("user-1", "math", 6);
+  });
+
+  it("leveling up from 90 to 91 records a black_belt_achievements row and pushes", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        subjectLevel: { data: { xp: 100, level: 90 } },
+        sessionAnsweredCount: 20,
+        sessionCorrectCount: 16,
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.newLevel).toBe(91);
+    expect(mockAdminUpsert).toHaveBeenCalledWith(
+      { user_id: "user-1", subject: "math" },
+      { onConflict: "user_id,subject", ignoreDuplicates: true }
+    );
+    expect(sendBlackBeltAchievedPush).toHaveBeenCalledWith("user-1", "math");
+  });
+
+  it("leveling up below the Black Belt boundary does not record an achievement", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        sessionAnsweredCount: 20,
+        sessionCorrectCount: 16,
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.leveledUp).toBe(true);
+    expect(mockAdminUpsert).not.toHaveBeenCalled();
+    expect(sendBlackBeltAchievedPush).not.toHaveBeenCalled();
   });
 
   it("all 20 answered with less than 80% correct does not level up", async () => {

@@ -1,22 +1,25 @@
 "use client";
 
 import { useTransition, useRef, useState } from "react";
-import { pauseChild, resetSubjectProgress, resetSessionHistory } from "@/app/(app)/parent/actions";
+import { pauseChild, resetSubjectProgress, resetSessionHistory, updateChildLeaderboardOptOut } from "@/app/(app)/parent/actions";
 import type { Subject } from "@ninjademy/types";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 
 interface Props {
   childId: string;
   paused: boolean;
+  leaderboardOptOut: boolean;
 }
 
-export function PrivacyControls({ childId, paused }: Props) {
+export function PrivacyControls({ childId, paused, leaderboardOptOut }: Props) {
   const [pausePending, startPauseTransition] = useTransition();
   const [resetPending, startResetTransition] = useTransition();
   const [historyPending, startHistoryTransition] = useTransition();
+  const [leaderboardPending, startLeaderboardTransition] = useTransition();
   const [pauseError, setPauseError] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const historyDialogRef = useRef<HTMLDialogElement>(null);
   const pendingSubjectRef = useRef<Subject | null>(null);
@@ -28,6 +31,17 @@ export function PrivacyControls({ childId, paused }: Props) {
         await pauseChild(childId, !paused);
       } catch (e) {
         setPauseError(e instanceof Error ? e.message : "Failed to update status");
+      }
+    });
+  };
+
+  const toggleLeaderboardOptOut = () => {
+    setLeaderboardError(null);
+    startLeaderboardTransition(async () => {
+      try {
+        await updateChildLeaderboardOptOut(childId, !leaderboardOptOut);
+      } catch (e) {
+        setLeaderboardError(e instanceof Error ? e.message : "Failed to update status");
       }
     });
   };
@@ -85,6 +99,28 @@ export function PrivacyControls({ childId, paused }: Props) {
           </button>
         </div>
         {pauseError && <p className="text-xs text-error">{pauseError}</p>}
+      </div>
+
+      {/* Leaderboard opt-out */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-fg">Leaderboard &amp; Hall of Fame</p>
+            <p className="text-xs text-fg-faint">Hide this child from the public leaderboard and hall of fame.</p>
+          </div>
+          <button
+            onClick={toggleLeaderboardOptOut}
+            disabled={leaderboardPending}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 ${
+              leaderboardOptOut
+                ? "bg-error/10 border border-error text-error hover:bg-error/20"
+                : "bg-brand-400/10 border border-brand-600 text-brand-400 hover:bg-brand-400/20"
+            }`}
+          >
+            {leaderboardPending ? "…" : leaderboardOptOut ? "Hidden" : "Visible"}
+          </button>
+        </div>
+        {leaderboardError && <p className="text-xs text-error">{leaderboardError}</p>}
       </div>
 
       {/* Subject resets */}

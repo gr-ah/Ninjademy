@@ -1,9 +1,7 @@
 import type { CSSProperties } from "react";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
-import { createAdminClient } from "@/lib/supabase-admin";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
 import { SUBJECTS, XP_PER_LEVEL } from "@/lib/subject-config";
@@ -16,37 +14,14 @@ import { ParentModeButton } from "@/components/kid/parent-mode-button";
 import { DeleteAccountButton } from "@/components/kid/delete-account-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut, updateStudentReminderOptIn } from "@/app/(kid)/actions";
-import { DELEGATE_COOKIE } from "@/lib/delegate";
+import { getEffectiveProfile } from "@/lib/delegate";
 import { isMinor } from "@/lib/age";
 
 export default async function KidDashboardPage() {
   const profile = await getProfile();
   if (!profile) redirect("/");
 
-  const jar = await cookies();
-  const delegateChildId = jar.get(DELEGATE_COOKIE)?.value ?? null;
-
-  // Delegate mode: parent is logged in but viewing a child's experience.
-  // Verify the child actually belongs to this parent before proceeding.
-  let effectiveProfile = profile;
-  if (delegateChildId && profile.role === "parent") {
-    const admin = createAdminClient();
-    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; theme: "light" | "dark"; birth_month: number | null; birth_year: number | null; username: string | null; daily_reminder_opt_in: boolean; created_at: string };
-    const { data: childRow } = await admin
-      .from("users")
-      .select("id, name, role, paused, email, parent_id, theme, birth_month, birth_year, username, daily_reminder_opt_in, created_at")
-      .eq("id", delegateChildId)
-      .eq("parent_id", profile.id)
-      .single() as { data: UserRow | null };
-    if (!childRow) redirect("/parent/dashboard");
-    effectiveProfile = {
-      ...childRow,
-      paused: childRow.paused ?? false,
-      parent_id: childRow.parent_id ?? null,
-    };
-  } else if (profile.role === "parent") {
-    redirect("/parent/dashboard");
-  }
+  const { effectiveProfile, delegateChildId } = await getEffectiveProfile(profile);
 
   if (effectiveProfile.paused) {
     return (
@@ -135,9 +110,24 @@ export default async function KidDashboardPage() {
       </div>
 
       {/* Stat chips */}
-      <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 28 }}>
+      <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 12 }}>
         <StatChip tone="amber">{`${totalXp} XP`}</StatChip>
         <StatChip tone="brand">{primaryBelt.name}</StatChip>
+      </div>
+
+      <div style={{ display: "flex", gap: 16, justifyContent: "center", marginBottom: 28 }}>
+        <Link
+          href="/leaderboard"
+          style={{ fontSize: 12, fontWeight: 700, color: "var(--color-brand-400)", textDecoration: "none" }}
+        >
+          🏆 Leaderboard
+        </Link>
+        <Link
+          href="/hall-of-fame"
+          style={{ fontSize: 12, fontWeight: 700, color: "var(--color-brand-400)", textDecoration: "none" }}
+        >
+          🥋 Hall of Fame
+        </Link>
       </div>
 
       {/* Daily reminder banner — only when nothing's been played yet today and

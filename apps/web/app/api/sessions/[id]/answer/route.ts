@@ -2,18 +2,19 @@ import { NextResponse, after } from "next/server";
 import type { ApiResponse, Subject } from "@ninjademy/types";
 import { authGameplayRequest } from "@/lib/api-auth";
 import { answerRateLimit } from "@/lib/rate-limit";
-import { sendLevelUpPush } from "@/lib/push";
+import { sendLevelUpPush, sendBlackBeltAchievedPush } from "@/lib/push";
 import { getSession } from "@/lib/queries/sessions";
 import { getQuestion, getAnswerRecord, recordAnswer, countAnsweredInSession, countCorrectInSession, getCurrentStreak } from "@/lib/queries/answers";
 import { streakMultiplier } from "@/lib/streak";
 import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
-import { getQuestionsPerLevel, PASS_THRESHOLD } from "@/lib/belts";
+import { getQuestionsPerLevel, PASS_THRESHOLD, getBeltIndexForLevel } from "@/lib/belts";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { normalizeAnswer } from "@/lib/normalize-answer";
 
 const XP_PER_CORRECT = 10;
 const XP_LEVELUP_BONUS = 25;
+const BLACK_BELT_INDEX = 9; // BELTS.length - 1 in lib/belts.ts
 
 interface AnswerResult {
   correct: boolean;
@@ -170,8 +171,29 @@ export async function POST(
     console.error("subject_levels upsert failed:", levelError.message);
   }
 
+  if (xpEarned > 0) {
+    after(() => supabase.rpc("increment_session_xp", { p_session_id: sessionId, p_xp_delta: xpEarned }));
+  }
+
   if (leveledUp) {
     after(() => sendLevelUpPush(userId, session.subject as Subject, newLevel));
+
+    const justReachedBlackBelt =
+      getBeltIndexForLevel(newLevel) === BLACK_BELT_INDEX &&
+      getBeltIndexForLevel(currentLevel) < BLACK_BELT_INDEX;
+
+    if (justReachedBlackBelt) {
+      after(async () => {
+        const { error } = await createAdminClient()
+          .from("black_belt_achievements")
+          .upsert(
+            { user_id: userId, subject: session.subject },
+            { onConflict: "user_id,subject", ignoreDuplicates: true }
+          );
+        if (error) console.error("black_belt_achievements upsert failed:", error.message);
+        else await sendBlackBeltAchievedPush(userId, session.subject as Subject);
+      });
+    }
   }
 
   // Generate and cache explanation when DB has none

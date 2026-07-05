@@ -29,50 +29,50 @@ beforeEach(() => {
 
 describe("PrivacyControls", () => {
   it("shows Active button when child is not paused", () => {
-    render(<PrivacyControls childId="c-1" paused={false} />);
+    render(<PrivacyControls childId="c-1" paused={false} leaderboardOptOut={false} />);
     expect(screen.getByRole("button", { name: "Active" })).toBeInTheDocument();
   });
 
   it("shows Paused button when child is paused", () => {
-    render(<PrivacyControls childId="c-1" paused={true} />);
+    render(<PrivacyControls childId="c-1" paused={true} leaderboardOptOut={false} />);
     expect(screen.getByRole("button", { name: "Paused" })).toBeInTheDocument();
   });
 
   it("renders a reset button for each of the five subjects", () => {
-    render(<PrivacyControls childId="c-1" paused={false} />);
+    render(<PrivacyControls childId="c-1" paused={false} leaderboardOptOut={false} />);
     for (const label of ["Math", "Reading", "Science", "Writing", "Coding"]) {
       expect(screen.getByRole("button", { name: `Reset ${label}` })).toBeInTheDocument();
     }
   });
 
   it("clicking Active calls pauseChild with paused=true", async () => {
-    render(<PrivacyControls childId="c-1" paused={false} />);
+    render(<PrivacyControls childId="c-1" paused={false} leaderboardOptOut={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Active" }));
     expect(mockPauseChild).toHaveBeenCalledWith("c-1", true);
   });
 
   it("clicking Paused calls pauseChild with paused=false", async () => {
-    render(<PrivacyControls childId="c-1" paused={true} />);
+    render(<PrivacyControls childId="c-1" paused={true} leaderboardOptOut={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Paused" }));
     expect(mockPauseChild).toHaveBeenCalledWith("c-1", false);
   });
 
   it("clicking a subject reset button opens the confirmation dialog", async () => {
-    render(<PrivacyControls childId="c-1" paused={false} />);
+    render(<PrivacyControls childId="c-1" paused={false} leaderboardOptOut={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Reset Math" }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByText("Reset progress?")).toBeInTheDocument();
   });
 
   it("confirming reset calls resetSubjectProgress with the correct subject", async () => {
-    render(<PrivacyControls childId="c-1" paused={false} />);
+    render(<PrivacyControls childId="c-1" paused={false} leaderboardOptOut={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Reset Writing" }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }));
     expect(mockResetSubjectProgress).toHaveBeenCalledWith("c-1", "writing");
   });
 
   it("cancelling the dialog does not call resetSubjectProgress", async () => {
-    render(<PrivacyControls childId="c-1" paused={false} />);
+    render(<PrivacyControls childId="c-1" paused={false} leaderboardOptOut={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Reset Math" }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
     expect(mockResetSubjectProgress).not.toHaveBeenCalled();
@@ -80,14 +80,14 @@ describe("PrivacyControls", () => {
 
   it("shows an error message when pauseChild throws", async () => {
     mockPauseChild.mockRejectedValue(new Error("Network error"));
-    render(<PrivacyControls childId="c-1" paused={false} />);
+    render(<PrivacyControls childId="c-1" paused={false} leaderboardOptOut={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Active" }));
     expect(await screen.findByText("Network error")).toBeInTheDocument();
   });
 
   it("shows an error message when resetSubjectProgress throws", async () => {
     mockResetSubjectProgress.mockRejectedValue(new Error("Reset failed"));
-    render(<PrivacyControls childId="c-1" paused={false} />);
+    render(<PrivacyControls childId="c-1" paused={false} leaderboardOptOut={false} />);
     await userEvent.click(screen.getByRole("button", { name: "Reset Math" }));
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }));
     expect(await screen.findByText("Reset failed")).toBeInTheDocument();

@@ -26,10 +26,10 @@ export default async function ParentDashboardPage({
 
   const supabase = await createClient();
 
-  type ChildRow = { id: string; email: string | null; name: string | null; paused: boolean | null; created_at: string };
+  type ChildRow = { id: string; email: string | null; name: string | null; paused: boolean | null; leaderboard_opt_out: boolean | null; created_at: string };
   const { data: childRows } = (await supabase
     .from("users")
-    .select("id, email, name, paused, created_at")
+    .select("id, email, name, paused, leaderboard_opt_out, created_at")
     .eq("parent_id", user.id)
     .order("created_at", { ascending: true })) as { data: ChildRow[] | null };
 
@@ -38,6 +38,7 @@ export default async function ParentDashboardPage({
     email: c.email ?? "",
     name: c.name ?? "",
     paused: c.paused ?? false,
+    leaderboardOptOut: c.leaderboard_opt_out ?? false,
     createdAt: c.created_at,
   }));
 
@@ -146,7 +147,11 @@ export default async function ParentDashboardPage({
 
           <section style={card}>
             <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">Controls</h2>
-            <PrivacyControls childId={childId} paused={selectedChild.paused} />
+            <PrivacyControls
+              childId={childId}
+              paused={selectedChild.paused}
+              leaderboardOptOut={selectedChild.leaderboardOptOut}
+            />
           </section>
         </div>
 

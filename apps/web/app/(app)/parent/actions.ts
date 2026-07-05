@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Subject } from "@ninjademy/types";
-import { verifyChildOwnership, setChildPaused, getChildren } from "@/lib/queries/users";
+import { verifyChildOwnership, setChildPaused, setChildLeaderboardOptOut, getChildren } from "@/lib/queries/users";
 import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
@@ -121,6 +121,15 @@ export async function pauseChild(childId: string, paused: boolean) {
   if (!user) return;
   const supabase = await createClient();
   const { error } = await setChildPaused(supabase, childId, user.id, paused);
+  if (error) throw new Error(error.message);
+  revalidatePath("/parent/dashboard");
+}
+
+export async function updateChildLeaderboardOptOut(childId: string, optOut: boolean) {
+  const user = await getUser();
+  if (!user) return;
+  const supabase = await createClient();
+  const { error } = await setChildLeaderboardOptOut(supabase, childId, user.id, optOut);
   if (error) throw new Error(error.message);
   revalidatePath("/parent/dashboard");
 }

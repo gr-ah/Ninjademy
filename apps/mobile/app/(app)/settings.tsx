@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
 import { useTheme, type Colors } from "@/lib/theme";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { apiFetch, getAuthHeader, ApiError } from "@/lib/game-api";
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const userId = useAuthStore((s) => s.user?.id);
+  const isParent = useAuthStore((s) => s.roleResolved && s.user?.role === "parent");
+  const [deleting, setDeleting] = useState(false);
 
   // Gates the "haven't played today" mobile push (streak-reminder) — same
   // users.daily_reminder_opt_in column the web parent/student toggles use.
@@ -32,6 +35,34 @@ export default function SettingsScreen() {
     void supabase.from("users").update({ daily_reminder_opt_in: value }).eq("id", userId);
   }
 
+  async function handleDeleteAccount() {
+    setDeleting(true);
+    try {
+      const authorization = await getAuthHeader();
+      await apiFetch<{ ok: true }>("/api/parent/delete-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", authorization },
+      });
+      await supabase.auth.signOut();
+    } catch (err) {
+      const message = err instanceof ApiError ? err.message : "Something went wrong. Please try again.";
+      Alert.alert("Couldn't delete account", message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function confirmDeleteAccount() {
+    Alert.alert(
+      "Delete account",
+      "This cannot be undone. You must remove all children first.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete permanently", style: "destructive", onPress: handleDeleteAccount },
+      ]
+    );
+  }
+
   return (
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
       <Text style={styles.heading}>Appearance</Text>
@@ -50,6 +81,17 @@ export default function SettingsScreen() {
       <Pressable onPress={() => supabase.auth.signOut()} style={styles.signOut}>
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
+
+      {isParent && (
+        <>
+          <Text style={styles.heading}>Danger zone</Text>
+          <Pressable onPress={confirmDeleteAccount} disabled={deleting} style={styles.deleteAccount}>
+            <Text style={styles.deleteAccountText}>
+              {deleting ? "Deleting…" : "Delete account"}
+            </Text>
+          </Pressable>
+        </>
+      )}
     </ScrollView>
   );
 }
@@ -81,4 +123,12 @@ const makeStyles = (c: Colors) =>
       alignItems: "center",
     },
     signOutText: { fontSize: 14, color: c.textMuted },
+    deleteAccount: {
+      paddingVertical: 12,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: c.error,
+      alignItems: "center",
+    },
+    deleteAccountText: { fontSize: 14, color: c.error },
   });

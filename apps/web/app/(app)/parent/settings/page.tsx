@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { ParentSettingsForm } from "@/components/parent/parent-settings-form";
 import { PasscodeSetup } from "@/components/parent/passcode-setup";
 import { ReminderOptInToggle } from "@/components/parent/reminder-opt-in-toggle";
+import { DeleteAccountSection } from "@/components/parent/delete-account-section";
 import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function ParentSettingsPage() {
@@ -36,6 +37,8 @@ export default async function ParentSettingsPage() {
       <PasscodeSetup hasPasscode={hasPasscode} />
       <hr style={{ borderColor: "var(--border)" }} />
       <ReminderOptInToggle currentOptIn={profile.daily_reminder_opt_in} />
+      <hr style={{ borderColor: "var(--border)" }} />
+      <DeleteAccountSection />
     </div>
   );
 }

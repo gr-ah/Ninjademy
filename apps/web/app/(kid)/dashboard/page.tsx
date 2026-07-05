@@ -13,9 +13,11 @@ import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belt
 import { SubjectProgressCard } from "@/components/kid/subject-progress-card";
 import { StatChip } from "@/components/kid/stat-chip";
 import { ParentModeButton } from "@/components/kid/parent-mode-button";
+import { DeleteAccountButton } from "@/components/kid/delete-account-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { signOut, updateStudentReminderOptIn } from "@/app/(kid)/actions";
 import { DELEGATE_COOKIE } from "@/lib/delegate";
+import { isMinor } from "@/lib/age";
 
 export default async function KidDashboardPage() {
   const profile = await getProfile();
@@ -82,6 +84,14 @@ export default async function KidDashboardPage() {
 
   const resumable = resumableSessions[0];
   const firstName = effectiveProfile.name?.split(" ")[0] ?? "ninja";
+
+  // Self-delete is only offered to an unlinked, over-13 student — a linked
+  // account is removed via the parent's own removeChild flow instead.
+  const canDeleteOwnAccount =
+    effectiveProfile.parent_id === null &&
+    !!effectiveProfile.birth_month &&
+    !!effectiveProfile.birth_year &&
+    !isMinor(effectiveProfile.birth_month, effectiveProfile.birth_year);
 
   const mathLevel = levelMap["math"]?.level ?? 1;
   const primaryBelt = getBeltForLevel(mathLevel);
@@ -278,6 +288,7 @@ export default async function KidDashboardPage() {
             </button>
           </form>
         )}
+        {!delegateChildId && canDeleteOwnAccount && <DeleteAccountButton />}
       </div>
     </div>
     </div>

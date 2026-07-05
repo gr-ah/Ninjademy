@@ -121,9 +121,11 @@ export async function POST(
     }
   }
 
-  const correct =
-    normalizeAnswer(String(answer)) ===
-    normalizeAnswer(String(question.answer));
+  const acceptedAnswers = [question.answer, ...(question.answer_alternatives ?? [])];
+  const submittedNormalized = normalizeAnswer(String(answer));
+  const correct = acceptedAnswers.some(
+    (accepted) => normalizeAnswer(accepted) === submittedNormalized
+  );
 
   // do not award XP if the answer failed to record
   const { error: recordError } = await recordAnswer(supabase, sessionId, questionId, answer, correct);

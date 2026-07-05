@@ -13,6 +13,7 @@ const base: UserProfile = {
   birth_month: null,
   birth_year: null,
   username: null,
+  daily_reminder_opt_in: true,
   created_at: "2025-01-01",
 };
 

@@ -36,7 +36,7 @@ appId: com.ninjademy.app
 - inputText: "Alex"
 - tapOn:
     id: "student-consent-parent-email"
-- inputText: "e2e-mobile-parent@example.com"
+- inputText: "e2e-mobile-parent+support@ninjademy.ca"
 - hideKeyboard
 - tapOn:
     id: "student-consent-submit"

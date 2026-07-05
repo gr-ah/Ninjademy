@@ -29,15 +29,16 @@ All parent policies validate the relationship inline — no separate ownership c
 | `game_sessions` | SELECT | EXISTS on users.parent_id |
 | `session_questions` | SELECT | JOIN EXISTS on users.parent_id |
 
-### Stored procedures (migration 010)
+### Stored procedures (migration 010; `get_child_daily_accuracy` replaced `get_child_weekly_accuracy` in migration 029)
 
 All RPCs include an inline `auth.uid()` ownership check.
 
 | RPC | Returns | Window |
 |---|---|---|
 | `get_child_session_history(p_child_id, p_limit, p_offset)` | Paginated completed sessions | Last 30 days |
-| `get_child_weekly_accuracy(p_child_id)` | Accuracy by week + subject | Last 12 weeks |
+| `get_child_daily_accuracy(p_child_id)` | Accuracy by day + subject | Last 12 weeks |
 | `get_weekly_report_data()` | All parent→child metrics | Last 7 days; service-role only |
+| `get_daily_parent_reminder_targets()` | Children who haven't played today, with parent email | Today; service-role only |
 
 ---
 
@@ -135,6 +136,30 @@ Flow:
 2. Groups by parent email → per-child subject table
 3. Sends HTML email via Resend API
 4. Returns `{ sent, failed }` counts
+
+---
+
+## Daily Reminder
+
+**Edge Function:** `supabase/functions/daily-reminder/index.ts`
+**Schedule:** Daily at 23:00 UTC (configured in Supabase Dashboard → Edge Functions → Schedules)
+**Email provider:** Resend (same `RESEND_API_KEY` / `FROM_EMAIL` as the weekly report)
+
+Emails a parent once a day if their child hasn't played yet that day — distinct
+from the mobile `streak-reminder` push (migration 014), which only fires for
+users who played *yesterday* but not yet today. This one fires for *any* day
+with no session so far, regardless of yesterday.
+
+Flow:
+1. Calls `get_daily_parent_reminder_targets()` (service-role only RPC, migration 030) — one row per child who is unpaused, hasn't played today, and whose parent hasn't opted out
+2. Groups by parent email → list of child names (one email per parent, even with multiple kids)
+3. Sends HTML email via Resend API
+4. Returns `{ sent, failed }` counts
+
+Both this and `streak-reminder` respect `users.daily_reminder_opt_in` (default
+`true`). Parents toggle their own row from `/parent/settings`; students toggle
+their own row via the "Don't remind me" link on the dashboard's daily-reminder
+banner (`apps/web/app/(kid)/dashboard/page.tsx`).
 
 ---
 

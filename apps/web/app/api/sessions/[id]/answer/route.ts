@@ -7,7 +7,7 @@ import { getSession } from "@/lib/queries/sessions";
 import { getQuestion, getAnswerRecord, recordAnswer, countAnsweredInSession, countCorrectInSession, getCurrentStreak } from "@/lib/queries/answers";
 import { streakMultiplier } from "@/lib/streak";
 import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
-import { QUESTIONS_PER_LEVEL, PASS_THRESHOLD } from "@/lib/belts";
+import { getQuestionsPerLevel, PASS_THRESHOLD } from "@/lib/belts";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { normalizeAnswer } from "@/lib/normalize-answer";
@@ -102,7 +102,7 @@ export async function POST(
         newLevel: subjectLevel?.level ?? 1,
         leveledUp: false,
         firstAttemptsAnswered,
-        levelComplete: firstAttemptsAnswered >= QUESTIONS_PER_LEVEL,
+        levelComplete: firstAttemptsAnswered >= getQuestionsPerLevel(subjectLevel?.level ?? 1),
       },
       error: null,
     });
@@ -149,11 +149,12 @@ export async function POST(
   let newLevel = currentLevel;
   let leveledUp = false;
 
-  const levelComplete = firstAttemptsAnswered >= QUESTIONS_PER_LEVEL;
+  const questionsPerLevel = getQuestionsPerLevel(currentLevel);
+  const levelComplete = firstAttemptsAnswered >= questionsPerLevel;
 
   if (levelComplete) {
     const correctCount = await countCorrectInSession(supabase, sessionId);
-    if (correctCount / QUESTIONS_PER_LEVEL >= PASS_THRESHOLD) {
+    if (correctCount / questionsPerLevel >= PASS_THRESHOLD) {
       newLevel = currentLevel + 1;
       xpEarned += XP_LEVELUP_BONUS;
       newXp += XP_LEVELUP_BONUS;

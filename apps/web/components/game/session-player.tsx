@@ -9,7 +9,7 @@ import { ScribblePad } from "./scribble-pad";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
 import { streakMultiplier, STREAK_TIER_1 } from "@/lib/streak";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, getQuestionsPerLevel } from "@/lib/belts";
 import { KidButton } from "@/components/kid/kid-button";
 import { StatChip } from "@/components/kid/stat-chip";
 import { BeltUpModal } from "@/components/kid/belt-up-modal";
@@ -87,15 +87,24 @@ export function SessionPlayer({
   const [streak, setStreak] = useState(0);
   const [streakCheer, setStreakCheer] = useState<string | null>(null);
   const [scribbleOpen, setScribbleOpen] = useState(false);
+  // Lazy-mounts the pad on first open (so its canvas sizes against real,
+  // visible dimensions) and stays mounted — hidden via CSS, not unmounted —
+  // across Done/reopen so strokes persist. Reset per question below.
+  const [scribbleEverOpened, setScribbleEverOpened] = useState(false);
 
   const question = queue[currentIndex];
+
+  useEffect(() => {
+    setScribbleEverOpened(false);
+  }, [question?.id]);
+
   if (!question) return null;
 
   const belt = getBeltForLevel(currentLevel);
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
   const ninjaRank = getNinjaRank(subject, currentLevel);
   // Brand green fill per design spec: green = progress within belt, amber = XP/reward only
-  const levelProgressPct = Math.min(Math.round((firstAttemptsAnswered / QUESTIONS_PER_LEVEL) * 100), 100);
+  const levelProgressPct = Math.min(Math.round((firstAttemptsAnswered / getQuestionsPerLevel(currentLevel)) * 100), 100);
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;
@@ -298,14 +307,18 @@ export function SessionPlayer({
             {streak} streak{` · ${streakMultiplier(streak)}×`}
           </div>
         )}
-        <div style={{ display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
-          <span style={{ fontSize: 11, color: "var(--color-kid-text-tertiary)" }}>
-            {`${firstAttemptsAnswered}/${QUESTIONS_PER_LEVEL}`}
-          </span>
-          {/* Brand green fill — green = progress within belt per design spec */}
-          <div style={{ width: 80, height: 5, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden" }}>
-            <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${levelProgressPct}%`, transition: "width .4s ease" }} />
-          </div>
+        {/* Brand green fill — green = progress within belt per design spec.
+            No numeric label here: the "Q x of y" counter above and the streak
+            badge already convey position/mastery, so this bar is visual-only. */}
+        <div
+          style={{ width: 80, height: 5, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden", marginLeft: "auto" }}
+          role="progressbar"
+          aria-label="Progress toward leveling up"
+          aria-valuenow={levelProgressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${levelProgressPct}%`, transition: "width .4s ease" }} />
         </div>
       </div>
 
@@ -332,9 +345,15 @@ export function SessionPlayer({
         </p>
       </div>
 
-      {scribbleOpen ? (
-        <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
-      ) : (
+      {/* Scribble pad stays mounted across Done/reopen so strokes persist —
+          only the question-keyed remount (next question) or its own Clear
+          button resets the canvas. */}
+      {scribbleEverOpened && (
+        <div style={{ display: scribbleOpen ? "block" : "none" }}>
+          <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+        </div>
+      )}
+      {!scribbleOpen && (
         <>
           {/* Answer tiles */}
           <QuestionCard
@@ -379,7 +398,10 @@ export function SessionPlayer({
                 </button>
               )}
               <button
-                onClick={() => setScribbleOpen(true)}
+                onClick={() => {
+                  setScribbleOpen(true);
+                  setScribbleEverOpened(true);
+                }}
                 style={{
                   background: "transparent",
                   border: "none",

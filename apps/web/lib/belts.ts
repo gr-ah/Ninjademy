@@ -62,7 +62,16 @@ export const BELTS: Belt[] = [
 export const LEVELS_PER_BELT = 10;
 export const TOTAL_LEVELS = BELTS.length * LEVELS_PER_BELT; // 100
 export const QUESTIONS_PER_LEVEL = 20;
-export const PASS_THRESHOLD = 0.8; // 16 of 20
+export const PASS_THRESHOLD = 0.8; // 16 of 20 (or 8 of 10 — see getQuestionsPerLevel)
+
+// White Belt levels 1–2 are a shorter on-ramp so new users hit their first
+// level-up faster; every other level uses the standard QUESTIONS_PER_LEVEL.
+const SHORT_LEVELS = new Set([1, 2]);
+const SHORT_LEVEL_QUESTIONS = 10;
+
+export function getQuestionsPerLevel(level: number): number {
+  return SHORT_LEVELS.has(level) ? SHORT_LEVEL_QUESTIONS : QUESTIONS_PER_LEVEL;
+}
 
 /** Black or white, whichever reads better on the given belt colour. */
 export function readableTextOn(hex: string): string {

@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { getUser } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE } from "@/lib/delegate";
 
@@ -65,4 +66,29 @@ export async function exitChildView(
   }
 
   return { ok: true, error: null };
+}
+
+// Gates the "haven't played today" dashboard banner and the mobile
+// streak-reminder push (get_streak_reminder_targets). Delegate-aware: a parent
+// previewing a child's dashboard dismisses the *child's* reminder, not their own.
+export async function updateStudentReminderOptIn(
+  enabled: boolean
+): Promise<{ error: string | null }> {
+  const user = await getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const jar = await cookies();
+  const delegateChildId = jar.get(DELEGATE_COOKIE)?.value;
+  const targetId = delegateChildId ?? user.id;
+
+  // Delegate mode writes to the child's row via the admin client — RLS's
+  // own-row policy would otherwise block the parent from updating it directly.
+  const client = delegateChildId ? createAdminClient() : await createClient();
+  const { error } = await client
+    .from("users")
+    .update({ daily_reminder_opt_in: enabled })
+    .eq("id", targetId);
+  if (error) return { error: error.message };
+  revalidatePath("/dashboard");
+  return { error: null };
 }

@@ -14,11 +14,12 @@ export type UserProfile = {
   birth_month: number | null;
   birth_year: number | null;
   username: string | null;
+  daily_reminder_opt_in: boolean;
   created_at: string;
 };
 
 const PROFILE_COLUMNS =
-  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, username, created_at";
+  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, username, daily_reminder_opt_in, created_at";
 
 const SUBJECTS = ["math", "reading", "science", "writing", "coding"] as const;
 

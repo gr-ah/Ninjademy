@@ -18,8 +18,9 @@ import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
 import { ScribblePad } from "@/components/game/ScribblePad";
 import { useTheme, type Colors } from "@/lib/theme";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getQuestionsPerLevel } from "@/lib/belts";
 import { DojoBackground } from "@/components/DojoBackground";
+import { BeltIcon } from "@/components/BeltIcon";
 
 type Phase = "loading" | "question" | "feedback" | "summary";
 type ResultEntry = AnswerResult | { queued: true };
@@ -256,9 +257,15 @@ export default function GameScreen() {
 
         {didLevelUp && (
           <View style={[styles.banner, { borderColor: colors.levelUp, backgroundColor: `${colors.levelUp}10` }]}>
-            <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
-              Level up! You&apos;re now {belt.name}, Level {levelWithinBelt}/{LEVELS_PER_BELT} in {config.label}.
-            </Text>
+            <View style={styles.levelUpLine}>
+              <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
+                Level up! You&apos;re now {belt.name}
+              </Text>
+              <BeltIcon color={belt.hex} />
+              <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
+                , Level {levelWithinBelt}/{LEVELS_PER_BELT} in {config.label}.
+              </Text>
+            </View>
           </View>
         )}
 
@@ -304,9 +311,15 @@ export default function GameScreen() {
           <Text style={styles.bannerExplanation}>{lastResult.explanation}</Text>
         ) : null}
         {lastResult.leveledUp && (
-          <Text style={[styles.bannerTitle, { color: colors.levelUp, marginTop: 4 }]}>
-            Level up! Now {getBeltForLevel(lastResult.newLevel).name}, Lv {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
-          </Text>
+          <View style={[styles.levelUpLine, { marginTop: 4 }]}>
+            <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
+              Level up! Now {getBeltForLevel(lastResult.newLevel).name}
+            </Text>
+            <BeltIcon color={getBeltForLevel(lastResult.newLevel).hex} />
+            <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
+              , Lv {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
+            </Text>
+          </View>
         )}
       </View>
     )
@@ -420,7 +433,7 @@ export default function GameScreen() {
         <View style={[styles.progressFill, { width: `${progressPct}%` as `${number}%`, backgroundColor: config.color }]} />
       </View>
       <Text style={styles.beltText}>
-        {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{QUESTIONS_PER_LEVEL} answered
+        {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{getQuestionsPerLevel(currentLevel)} answered
       </Text>
 
       {/* Prompt */}
@@ -495,6 +508,7 @@ const makeStyles = (colors: Colors) =>
     gap: 4,
   },
   bannerTitle: { fontSize: 14, fontWeight: "600" },
+  levelUpLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
   bannerExplanation: { fontSize: 12, color: colors.textSecondary },
   actionRow: { flexDirection: "row", gap: 12, marginTop: 4 },
   btn: {

@@ -154,6 +154,28 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(res.status).toBe(404);
   });
 
+  it("accepts an answer_alternatives match as correct", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        question: { data: { ...defaultQuestion, answer: "cat", answer_alternatives: ["dog"] } },
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "dog" }), routeParams);
+    const { data } = await res.json();
+    expect(data.correct).toBe(true);
+  });
+
+  it("rejects an answer matching neither the primary answer nor any alternative", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        question: { data: { ...defaultQuestion, answer: "cat", answer_alternatives: ["dog"] } },
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "bird" }), routeParams);
+    const { data } = await res.json();
+    expect(data.correct).toBe(false);
+  });
+
   it("correct answer earns 10 XP and returns firstAttemptsAnswered", async () => {
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();

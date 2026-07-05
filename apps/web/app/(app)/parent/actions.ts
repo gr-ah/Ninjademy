@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Subject } from "@ninjademy/types";
-import { verifyChildOwnership, setChildPaused, setChildLeaderboardOptOut } from "@/lib/queries/users";
+import { verifyChildOwnership, setChildPaused, setChildLeaderboardOptOut, getChildren } from "@/lib/queries/users";
 import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
@@ -341,5 +341,26 @@ export async function switchToChild(childId: string): Promise<void> {
   const jar = await cookies();
   jar.set(DELEGATE_COOKIE, childId, DELEGATE_COOKIE_OPTIONS);
   redirect("/dashboard");
+}
+
+// ── Delete own account ──────────────────────────────────────────────────────
+
+// No redirect() here — the caller's own session is gone once this succeeds.
+// The client signs out and navigates after receiving a successful response.
+export async function deleteParentAccount(): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const children = await getChildren(supabase, profile.id);
+  if (children.length > 0) {
+    return { error: `Remove all children before deleting your account (${children.length} remaining).` };
+  }
+  const admin = createAdminClient();
+  // Cascades to subject_levels, game_sessions (-> session_questions), push_tokens,
+  // and any parental_consent rows tied to this parent — same mechanism
+  // removeChild(id, true) already relies on for hard-deleting a child.
+  const { error } = await admin.auth.admin.deleteUser(profile.id);
+  if (error) return { error: error.message };
+  return { error: null };
 }
 

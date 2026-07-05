@@ -12,19 +12,28 @@ function makeQuestion(level: number, idx: number) {
   };
 }
 
+// selectAdaptiveQuestions delegates row selection to the get_random_questions
+// RPC (ORDER BY random() server-side) — these tests mock that RPC boundary
+// and only assert on the resulting bucketing/slicing/band-proportion logic.
+// The RPC's actual randomization is verified manually via Supabase Studio,
+// not by this suite.
 function mockSupabase(rows: ReturnType<typeof makeQuestion>[]) {
   return {
-    from: vi.fn().mockReturnValue({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockResolvedValue({ data: rows }),
-    }),
+    rpc: vi.fn().mockResolvedValue({ data: rows, error: null }),
   } as unknown as Parameters<typeof selectAdaptiveQuestions>[0];
 }
 
 describe("selectAdaptiveQuestions", () => {
   const subject: Subject = "math";
+
+  it("calls get_random_questions RPC with expected params", async () => {
+    const supabase = mockSupabase(Array.from({ length: 20 }, (_, i) => makeQuestion(5, i)));
+    await selectAdaptiveQuestions(supabase, subject, 5, 20);
+    expect(supabase.rpc).toHaveBeenCalledWith(
+      "get_random_questions",
+      expect.objectContaining({ p_subject: subject, p_limit: 60 })
+    );
+  });
 
   it("returns empty array when no questions exist", async () => {
     const supabase = mockSupabase([]);

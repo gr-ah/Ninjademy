@@ -87,7 +87,7 @@ test.describe("Student username/password auth (unauthenticated)", () => {
 
   test("under-13 signup blocks account creation and captures consent", async ({ page }) => {
     const username = uniqueUsername("e2eminor");
-    const parentEmail = `e2e-parent-${Date.now()}@example.com`;
+    const parentEmail = `e2e-parent-${Date.now()}+support@ninjademy.ca`;
     const currentYear = new Date().getFullYear();
 
     await page.goto("/");

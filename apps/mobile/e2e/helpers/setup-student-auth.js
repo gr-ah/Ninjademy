@@ -43,7 +43,7 @@ const SYNTHETIC_DOMAIN = "students.ninjademy.internal";
 const SIGNUP_USERNAME = "e2emobilesignup";
 const SIGNIN_USERNAME = "e2emobilesignin";
 const MINOR_USERNAME = "e2emobileminor";
-const MINOR_PARENT_EMAIL = "e2e-mobile-parent@example.com";
+const MINOR_PARENT_EMAIL = "e2e-mobile-parent+support@ninjademy.ca";
 
 if (!SUPABASE_URL || !SERVICE_KEY) {
   console.error("Missing env: EXPO_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY");

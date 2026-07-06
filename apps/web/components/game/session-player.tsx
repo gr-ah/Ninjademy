@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
@@ -81,6 +81,9 @@ export function SessionPlayer({
   const [loadingHint, setLoadingHint] = useState(false);
   const [streak, setStreak] = useState(0);
   const [streakCheer, setStreakCheer] = useState<string | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const resetDialogRef = useRef<HTMLDialogElement>(null);
 
   const question = queue[currentIndex];
   if (!question) return null;
@@ -187,6 +190,29 @@ export function SessionPlayer({
       // network error — cron handles it after 24 h
     }
     window.location.assign("/dashboard");
+  };
+
+  const handleResetLevel = async () => {
+    setResetting(true);
+    setResetError(null);
+    try {
+      const res = await fetch("/api/session/reset-level", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject }),
+      });
+      const json = await res.json() as ApiResponse<{ ok: true }>;
+      if (json.error) {
+        setResetError(json.error);
+        return;
+      }
+      // Restart at level 1 with a fresh session
+      window.location.assign(`/play/${subject}`);
+    } catch {
+      setResetError("Network error. Please try again.");
+    } finally {
+      setResetting(false);
+    }
   };
 
   if (phase === "summary") {
@@ -406,6 +432,87 @@ export function SessionPlayer({
       <p style={{ textAlign: "center", fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: -8 }}>
   {`${sessionXP} XP this session`}
       </p>
+
+      {/* Reset level */}
+      <div style={{ textAlign: "center" }}>
+        <button
+          onClick={() => resetDialogRef.current?.showModal()}
+          disabled={resetting}
+          style={{
+            background: "transparent",
+            border: "none",
+            color: "var(--color-kid-text-tertiary)",
+            fontSize: 12,
+            fontFamily: "var(--font-kid)",
+            textDecoration: "underline",
+            cursor: resetting ? "default" : "pointer",
+            padding: "4px 0",
+            opacity: resetting ? 0.5 : 1,
+          }}
+        >
+          Reset my level
+        </button>
+        {resetError && (
+          <p role="alert" style={{ fontSize: 12, color: "var(--color-error)", marginTop: 4 }}>
+            {resetError}
+          </p>
+        )}
+      </div>
+
+      <dialog
+        ref={resetDialogRef}
+        style={{
+          borderRadius: "var(--kid-radius-card)",
+          border: "1px solid var(--kid-border)",
+          background: "var(--color-kid-surface)",
+          color: "var(--color-kid-text)",
+          padding: 20,
+          maxWidth: 320,
+          width: "100%",
+        }}
+      >
+        <p style={{ fontWeight: 800, fontSize: 15, marginBottom: 4 }}>Reset your level?</p>
+        <p style={{ fontSize: 13, color: "var(--color-kid-text-secondary)", marginBottom: 16 }}>
+          {`This takes your ${subject} belt back to Level 1 with 0 XP. This can't be undone.`}
+        </p>
+        <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+          <button
+            onClick={() => resetDialogRef.current?.close()}
+            disabled={resetting}
+            style={{
+              padding: "8px 14px",
+              borderRadius: "var(--kid-radius-pill)",
+              border: "1px solid var(--kid-border-strong)",
+              background: "transparent",
+              color: "var(--color-kid-text-secondary)",
+              fontFamily: "var(--font-kid)",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: resetting ? "default" : "pointer",
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleResetLevel}
+            disabled={resetting}
+            style={{
+              padding: "8px 14px",
+              borderRadius: "var(--kid-radius-pill)",
+              border: "none",
+              background: "var(--color-error)",
+              color: "#fff",
+              fontFamily: "var(--font-kid)",
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: resetting ? "default" : "pointer",
+              opacity: resetting ? 0.7 : 1,
+            }}
+          >
+            {resetting ? "Resetting…" : "Reset"}
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

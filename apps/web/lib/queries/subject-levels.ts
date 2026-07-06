@@ -56,7 +56,7 @@ export async function resetSubjectLevel(
 ) {
   const { error } = await supabase
     .from("subject_levels")
-    .update({ level: 1, xp: 0 })
+    .update({ level: 1, xp: 0, consecutive_correct: 0 })
     .eq("user_id", userId)
     .eq("subject", subject);
   return { error };

@@ -44,9 +44,9 @@ describe("hasProAccess", () => {
 });
 
 describe("freeLevelCap", () => {
-  it("is 10 (White Belt complete) for every subject", () => {
+  it("is 2 (first 2 White Belt levels) for every subject", () => {
     for (const subject of ["math", "reading", "science", "writing", "coding"] as const) {
-      expect(freeLevelCap(subject)).toBe(10);
+      expect(freeLevelCap(subject)).toBe(2);
     }
   });
 });
@@ -57,15 +57,15 @@ describe("canAccessLevel", () => {
 
   it("allows any status at or below the free cap", () => {
     expect(canAccessLevel(free, "math", 1, NOW)).toBe(true);
-    expect(canAccessLevel(free, "math", 10, NOW)).toBe(true);
+    expect(canAccessLevel(free, "math", 2, NOW)).toBe(true);
   });
 
   it("denies a free user above the cap", () => {
-    expect(canAccessLevel(free, "math", 11, NOW)).toBe(false);
+    expect(canAccessLevel(free, "math", 3, NOW)).toBe(false);
   });
 
   it("allows an active user above the cap", () => {
-    expect(canAccessLevel(active, "math", 11, NOW)).toBe(true);
+    expect(canAccessLevel(active, "math", 3, NOW)).toBe(true);
     expect(canAccessLevel(active, "math", 100, NOW)).toBe(true);
   });
 });

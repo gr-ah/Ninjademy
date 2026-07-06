@@ -47,7 +47,7 @@ export function PaywallScreen({ subject, level }: PaywallScreenProps) {
             marginBottom: 8,
           }}
         >
-          You&apos;ve earned White Belt!
+          Great start!
         </p>
         <p
           style={{

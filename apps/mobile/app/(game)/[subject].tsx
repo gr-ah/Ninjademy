@@ -220,7 +220,7 @@ export default function GameScreen() {
         <View style={styles.center}>
           {paywalled ? (
             <>
-              <Text style={styles.heading}>You&apos;ve earned White Belt!</Text>
+              <Text style={styles.heading}>Great start!</Text>
               <Text style={styles.subText}>
                 Upgrade to Ninjademy Pro to keep training in {config.label}.
               </Text>

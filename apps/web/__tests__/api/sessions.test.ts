@@ -49,7 +49,7 @@ beforeEach(() => {
 
 describe("POST /api/sessions — entitlement gate", () => {
   it("returns 402 PAYWALL_REQUIRED for a free user beyond the free level cap", async () => {
-    vi.mocked(getSubjectLevel).mockResolvedValue({ level: 11, xp: 0 } as unknown as Awaited<ReturnType<typeof getSubjectLevel>>);
+    vi.mocked(getSubjectLevel).mockResolvedValue({ level: 3, xp: 0 } as unknown as Awaited<ReturnType<typeof getSubjectLevel>>);
     vi.mocked(getEntitlement).mockResolvedValue({
       entitlementStatus: "free", trialEndsAt: null, gracePeriodEndsAt: null, currentPeriodEndsAt: null,
     });
@@ -64,7 +64,7 @@ describe("POST /api/sessions — entitlement gate", () => {
   });
 
   it("creates a session for a free user within the free level cap", async () => {
-    vi.mocked(getSubjectLevel).mockResolvedValue({ level: 10, xp: 0 } as unknown as Awaited<ReturnType<typeof getSubjectLevel>>);
+    vi.mocked(getSubjectLevel).mockResolvedValue({ level: 2, xp: 0 } as unknown as Awaited<ReturnType<typeof getSubjectLevel>>);
     vi.mocked(getEntitlement).mockResolvedValue({
       entitlementStatus: "free", trialEndsAt: null, gracePeriodEndsAt: null, currentPeriodEndsAt: null,
     });
@@ -78,7 +78,7 @@ describe("POST /api/sessions — entitlement gate", () => {
   });
 
   it("creates a session for an active user beyond the free level cap", async () => {
-    vi.mocked(getSubjectLevel).mockResolvedValue({ level: 11, xp: 0 } as unknown as Awaited<ReturnType<typeof getSubjectLevel>>);
+    vi.mocked(getSubjectLevel).mockResolvedValue({ level: 3, xp: 0 } as unknown as Awaited<ReturnType<typeof getSubjectLevel>>);
     vi.mocked(getEntitlement).mockResolvedValue({
       entitlementStatus: "active", trialEndsAt: null, gracePeriodEndsAt: null, currentPeriodEndsAt: null,
     });

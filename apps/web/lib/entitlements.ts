@@ -1,13 +1,12 @@
 import type { EntitlementStatus, Subject } from "@ninjademy/types";
-import { LEVELS_PER_BELT } from "@/lib/belts";
 
-// Free through White Belt (levels 1–10) in every subject.
+// Free through the first 2 levels of White Belt in every subject.
 export const FREE_LEVEL_CAP: Record<Subject, number> = {
-  math: LEVELS_PER_BELT,
-  reading: LEVELS_PER_BELT,
-  science: LEVELS_PER_BELT,
-  writing: LEVELS_PER_BELT,
-  coding: LEVELS_PER_BELT,
+  math: 2,
+  reading: 2,
+  science: 2,
+  writing: 2,
+  coding: 2,
 };
 
 export interface EntitlementRow {

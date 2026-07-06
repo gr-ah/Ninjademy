@@ -1,6 +1,9 @@
 // Subjects
 export type Subject = "math" | "reading" | "science" | "writing" | "coding";
 
+// Entitlement (paid access) — see docs/ninjademy-entitlement-model.md
+export type EntitlementStatus = "free" | "trialing" | "active" | "past_due" | "canceled";
+
 // User & auth
 export interface User {
   id: string;

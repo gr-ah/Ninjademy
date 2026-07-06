@@ -4,6 +4,8 @@ import { authRequest } from "@/lib/api-auth";
 import { selectAdaptiveQuestions, type ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
+import { getEntitlement } from "@/lib/queries/users";
+import { canAccessLevel } from "@/lib/entitlements";
 import { getBeltDifficulty, QUESTIONS_PER_LEVEL, PASS_THRESHOLD } from "@/lib/belts";
 import {
   getOpenSession,
@@ -80,6 +82,14 @@ export async function POST(req: Request) {
   }
 
   if (!openSession?.id || !sessionId!) {
+    const entitlement = await getEntitlement(supabase, userId);
+    if (!canAccessLevel(entitlement, subject as Subject, currentLevel)) {
+      return NextResponse.json<ApiResponse<null>>(
+        { data: null, error: "PAYWALL_REQUIRED" },
+        { status: 402 }
+      );
+    }
+
     // Pass belt difficulty (1–11) so question selection stays within the right pool
     const beltDifficulty = getBeltDifficulty(currentLevel);
 

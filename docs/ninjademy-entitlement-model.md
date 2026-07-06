@@ -155,3 +155,19 @@ If a user subscribes mid app-managed trial, the simplest behavior charges immedi
 - **Add trial (Phase 3.5)** — introduce the `trialing` state, `startTrial`, the CTA switch, and the cleanup cron. Because `hasProAccess` already routes on status, this is additive — the gate signature never changes.
 
 The invariant to protect: **nothing reads Paddle at play-time, and nothing about the trial touches `canAccessLevel`.** Access is always "free floor OR entitlement," and the entitlement's origin (admin, Paddle, or app-side trial) is irrelevant to the gate.
+
+---
+
+## Operational note: manual override (Phase 1)
+
+Phase 1 ships with a column-level privilege lock (see `022_entitlements.sql`) that revokes `UPDATE` on the entitlement columns from the `authenticated` role — a user's own Supabase client cannot self-grant access. Flip a user to `active` for testing or comping via the Supabase SQL editor (or any service-role client), which bypasses that restriction:
+
+```sql
+update public.users set entitlement_status = 'active' where email = '<email>';
+```
+
+To revert:
+
+```sql
+update public.users set entitlement_status = 'free' where email = '<email>';
+```

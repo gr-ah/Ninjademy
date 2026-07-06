@@ -26,14 +26,7 @@ type DBQuestion = {
   level: number;
 };
 
-function shuffle<T>(arr: T[]): T[] {
-  const out = [...arr];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-}
+type RpcResult<T> = { data: T | null; error: { message: string } | null };
 
 export async function selectAdaptiveQuestions(
   supabase: DBClient,
@@ -53,50 +46,45 @@ export async function selectAdaptiveQuestions(
       ? [currentLevel, ceilLevel]
       : [floorLevel, currentLevel, ceilLevel];
 
-  const { data: rows } = await supabase
-    .from("questions")
-    .select("id, type, prompt, options, level")
-    .eq("subject", subject)
-    .in("level", queryLevels)
-    .in("type", SUPPORTED_TYPES)
-    .limit(count * 3);
+  const { data: rows } = (await supabase.rpc("get_random_questions", {
+    p_subject: subject,
+    p_levels: queryLevels,
+    p_types: SUPPORTED_TYPES,
+    p_limit: count * 3,
+  })) as RpcResult<DBQuestion[]>;
 
   // Fix 4: fall back to level 1 when no questions exist in the adaptive band
   if (!rows?.length) {
     if (currentLevel === 1) return [];
-    const { data: fallback } = await supabase
-      .from("questions")
-      .select("id, type, prompt, options")
-      .eq("subject", subject)
-      .eq("level", 1)
-      .in("type", SUPPORTED_TYPES)
-      .limit(count);
-    return (fallback ?? []) as ClientQuestion[];
+    const { data: fallback } = (await supabase.rpc("get_random_questions", {
+      p_subject: subject,
+      p_levels: [1],
+      p_types: SUPPORTED_TYPES,
+      p_limit: count,
+    })) as RpcResult<DBQuestion[]>;
+    return (fallback ?? []).map(({ id, type, prompt, options }) => ({
+      id, type, prompt, options,
+    }));
   }
 
   const byLevel: Record<number, DBQuestion[]> = {};
-  for (const row of rows as DBQuestion[]) {
+  for (const row of rows) {
     (byLevel[row.level] ??= []).push(row);
   }
 
-  const shuffled: Record<number, DBQuestion[]> = {};
-  for (const lvl of queryLevels) {
-    shuffled[lvl] = shuffle(byLevel[lvl] ?? []);
-  }
-
   if (floorLevel === currentLevel) {
-    const ceilPick = (shuffled[ceilLevel] ?? []).slice(0, ceilCount);
+    const ceilPick = (byLevel[ceilLevel] ?? []).slice(0, ceilCount);
     const wantCurrent = count - ceilPick.length;
-    const currentPick = (shuffled[currentLevel] ?? []).slice(0, wantCurrent);
+    const currentPick = (byLevel[currentLevel] ?? []).slice(0, wantCurrent);
     return [...currentPick, ...ceilPick].map(({ id, type, prompt, options }) => ({
       id, type, prompt, options,
     }));
   }
 
-  const floorPick = (shuffled[floorLevel] ?? []).slice(0, floorCount);
-  const ceilPick = (shuffled[ceilLevel] ?? []).slice(0, ceilCount);
+  const floorPick = (byLevel[floorLevel] ?? []).slice(0, floorCount);
+  const ceilPick = (byLevel[ceilLevel] ?? []).slice(0, ceilCount);
   const deficit = (floorCount - floorPick.length) + (ceilCount - ceilPick.length);
-  const midPick = (shuffled[currentLevel] ?? []).slice(0, midCount + deficit);
+  const midPick = (byLevel[currentLevel] ?? []).slice(0, midCount + deficit);
 
   return [...floorPick, ...midPick, ...ceilPick].map(({ id, type, prompt, options }) => ({
     id, type, prompt, options,

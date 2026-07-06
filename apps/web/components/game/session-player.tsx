@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
@@ -468,6 +469,15 @@ export function SessionPlayer({
             textAlign: "center",
           }}
         >
+          {streak === 10 && (
+            <Image
+              src="/brand/streak-10-flame-medallion.svg"
+              alt=""
+              width={84}
+              height={84}
+              style={{ margin: "0 auto 8px" }}
+            />
+          )}
           <p style={{ fontWeight: 800, fontSize: 14, color: "#fbbf24", margin: 0 }}>
             {streakCheer}
           </p>

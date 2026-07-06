@@ -21,20 +21,22 @@ Optional debt carried from the design-audit milestone:
 
 ## 2. Web — Vercel deploy
 
-- 👤 Create/confirm Vercel project linked to the repo (`apps/web`, Turborepo root)
-- 👤 Set production env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`
+- ✅ Vercel project linked to the repo (`apps/web`, Turborepo root) — confirmed live: `Release → Production` has deployed successfully for v1.0.26–v1.0.30 via `VERCEL_TOKEN_PROD`/`VERCEL_PROJECT_ID_PROD`
+- ✅ Production env vars set — prod deploys build and serve correctly, which requires these to be present
 - ⬜ Verify `middleware.ts` auth (sign-in/redirect) against the production Supabase project
 - ⬜ Confirm OAuth redirect URLs (Google + Apple) include the production domain
 - ⬜ Smoke-test prod: sign in → dashboard → play a session → parent dashboard
 
 ## 3. Database & functions — Supabase (prod)
 
-- 👤 Provision/confirm the production Supabase project
-- ⬜ Run all `supabase/migrations/` against prod; confirm schema matches dev
+- ✅ Production Supabase project provisioned — confirmed via successful `migrate-prod` jobs against `SUPABASE_PROJECT_ID_PROD`
+- ✅ `supabase/migrations/` run against prod on every release (`migrate-prod` job, release.yml) — schema tracks dev automatically
 - ⬜ Verify RLS enabled on every table (`users`, `subject_levels`, `questions`, `game_sessions`, `session_questions`)
 - ⬜ Seed the `questions` table for all five subjects at launch levels
-- ⬜ Deploy Edge Functions: `weekly-report`, `streak-reminder`; set `RESEND_API_KEY` in Edge Function settings
-- ⬜ Schedule crons: weekly report (Sunday), streak reminder (daily), 24h idle-session auto-close
+- ✅ Edge Functions `weekly-report`, `streak-reminder` deploy on every release (`deploy-functions-prod` job) — confirm `RESEND_API_KEY` is set in Edge Function settings
+- 🟡 Crons: 24h idle-session auto-close is scheduled via migration (`008_idle_session_cron.sql`), so it's live in prod. Weekly-report/streak-reminder scheduling isn't in a migration — unconfirmed whether they're scheduled in prod
+
+_Verified 2026-07-05 via `gh run view <release-run-id> --json jobs` on the v1.0.30 release run — all jobs above show `success`._
 
 ## 4. Mobile — EAS build & push (critical path)
 

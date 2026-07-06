@@ -9,7 +9,7 @@ import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
 import { SwitchToChildButton } from "@/components/parent/switch-to-child-button";
-import type { ChildProfile, SessionSummary, DailyAccuracyPoint, Subject } from "@ninjademy/types";
+import type { ChildProfile, SessionSummary, SubjectLevelReset, DailyAccuracyPoint, Subject } from "@ninjademy/types";
 
 const PAGE_SIZE = 20;
 
@@ -66,7 +66,7 @@ export default async function ParentDashboardPage({
 
   const selectedChild = children.find((c) => c.id === childId)!;
 
-  const [{ data: levelRows }, historyResult, accuracyResult] = await Promise.all([
+  const [{ data: levelRows }, historyResult, resetsResult, accuracyResult] = await Promise.all([
     supabase
       .from("subject_levels")
       .select("subject, level, xp")
@@ -76,10 +76,16 @@ export default async function ParentDashboardPage({
       p_limit: PAGE_SIZE + 1,
       p_offset: (page - 1) * PAGE_SIZE,
     }),
+    supabase.rpc("get_child_reset_history", {
+      p_child_id: childId,
+      p_limit: PAGE_SIZE,
+      p_offset: (page - 1) * PAGE_SIZE,
+    }),
     supabase.rpc("get_child_daily_accuracy", { p_child_id: childId }),
   ]);
 
   type SessionRow = { id: string; subject: string; started_at: string; ended_at: string; duration_seconds: number; question_count: number; correct_count: number };
+  type ResetRow = { id: string; subject: string; previous_level: number; target_level: number; reset_at: string };
   type AccuracyRow = { day_start: string; subject: string; accuracy: number };
 
   const rawSessions: SessionRow[] = (historyResult.data ?? []) as SessionRow[];
@@ -93,6 +99,14 @@ export default async function ParentDashboardPage({
     questionCount: s.question_count ?? 0,
     correctCount: s.correct_count ?? 0,
     accuracy: s.question_count > 0 ? (s.correct_count ?? 0) / s.question_count : 0,
+  }));
+
+  const resets: SubjectLevelReset[] = ((resetsResult.data ?? []) as ResetRow[]).map((r) => ({
+    id: r.id,
+    subject: r.subject as Subject,
+    previousLevel: r.previous_level,
+    targetLevel: r.target_level,
+    resetAt: r.reset_at,
   }));
 
   const chartData: DailyAccuracyPoint[] = ((accuracyResult.data ?? []) as AccuracyRow[]).map((r) => ({
@@ -170,6 +184,7 @@ export default async function ParentDashboardPage({
             </h2>
             <SessionHistoryTable
               sessions={sessions}
+              resets={resets}
               page={page}
               hasMore={hasMore}
               childId={childId}

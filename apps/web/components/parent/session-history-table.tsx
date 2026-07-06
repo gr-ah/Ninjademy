@@ -1,5 +1,6 @@
 import Link from "next/link";
-import type { SessionSummary } from "@ninjademy/types";
+import type { SessionSummary, SubjectLevelReset } from "@ninjademy/types";
+import { mergeActivityFeed, type ActivityEntry } from "@/lib/activity-feed";
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
@@ -14,17 +15,52 @@ function formatDate(iso: string): string {
 
 interface Props {
   sessions: SessionSummary[];
+  resets?: SubjectLevelReset[];
   page: number;
   hasMore: boolean;
   childId: string;
 }
 
-export function SessionHistoryTable({ sessions, page, hasMore, childId }: Props) {
+function renderRow(entry: ActivityEntry) {
+  if (entry.type === "session") {
+    const s = entry.data;
+    return (
+      <tr key={`session-${s.id}`} className="border-b border-border">
+        <td className="py-2 capitalize text-fg-muted">{s.subject}</td>
+        <td className="py-2 text-fg-faint">{formatDate(s.startedAt)}</td>
+        <td className="py-2 text-right text-fg-faint">{formatDuration(s.durationSeconds)}</td>
+        <td className="py-2 text-right text-fg-faint">{s.questionCount}</td>
+        <td className="py-2 text-right">
+          <span className={s.accuracy >= 0.7 ? "text-brand-400" : s.accuracy >= 0.5 ? "text-accent" : "text-error"}>
+            {Math.round(s.accuracy * 100)}%
+          </span>
+        </td>
+      </tr>
+    );
+  }
+
+  const r = entry.data;
+  return (
+    <tr key={`reset-${r.id}`} className="border-b border-border">
+      <td className="py-2 text-fg-faint" colSpan={5}>
+        <span className="capitalize">{r.subject}</span> reset: level {r.previousLevel} → {r.targetLevel}{" "}
+        <span className="text-fg-faint/70">· {formatDate(r.resetAt)}</span>
+      </td>
+    </tr>
+  );
+}
+
+export function SessionHistoryTable({ sessions, resets = [], page, hasMore, childId }: Props) {
   if (!sessions.length) {
     return (
       <p className="text-sm text-fg-faint">No completed sessions in the last 30 days.</p>
     );
   }
+
+  const entries: ActivityEntry[] =
+    resets.length > 0
+      ? mergeActivityFeed(sessions, resets)
+      : sessions.map((s) => ({ type: "session", timestamp: s.startedAt, data: s }));
 
   return (
     <div className="flex flex-col gap-2">
@@ -39,21 +75,7 @@ export function SessionHistoryTable({ sessions, page, hasMore, childId }: Props)
               <th className="text-right pb-2 font-normal">Accuracy</th>
             </tr>
           </thead>
-          <tbody>
-            {sessions.map((s) => (
-              <tr key={s.id} className="border-b border-border">
-                <td className="py-2 capitalize text-fg-muted">{s.subject}</td>
-                <td className="py-2 text-fg-faint">{formatDate(s.startedAt)}</td>
-                <td className="py-2 text-right text-fg-faint">{formatDuration(s.durationSeconds)}</td>
-                <td className="py-2 text-right text-fg-faint">{s.questionCount}</td>
-                <td className="py-2 text-right">
-                  <span className={s.accuracy >= 0.7 ? "text-brand-400" : s.accuracy >= 0.5 ? "text-accent" : "text-error"}>
-                    {Math.round(s.accuracy * 100)}%
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
+          <tbody>{entries.map(renderRow)}</tbody>
         </table>
       </div>
       <div className="flex gap-3 text-xs text-fg-faint">

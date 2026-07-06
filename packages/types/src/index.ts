@@ -94,6 +94,14 @@ export interface SessionSummary {
   accuracy: number;
 }
 
+export interface SubjectLevelReset {
+  id: string;
+  subject: Subject;
+  previousLevel: number;
+  targetLevel: number;
+  resetAt: string;
+}
+
 export interface DailyAccuracyPoint {
   dayStart: string;
   subject: Subject;

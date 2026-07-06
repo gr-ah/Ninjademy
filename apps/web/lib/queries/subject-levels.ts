@@ -62,3 +62,19 @@ export async function resetSubjectLevel(
     .eq("subject", subject);
   return { error };
 }
+
+export async function logSubjectLevelReset(
+  supabase: DBClient,
+  userId: string,
+  subject: Subject,
+  previousLevel: number,
+  targetLevel: number
+) {
+  const { error } = await supabase.from("subject_level_resets").insert({
+    user_id: userId,
+    subject,
+    previous_level: previousLevel,
+    target_level: targetLevel,
+  });
+  return { error };
+}

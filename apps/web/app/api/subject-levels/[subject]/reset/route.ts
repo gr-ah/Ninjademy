@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { ApiResponse, Subject } from "@ninjademy/types";
 import { authGameplayRequest } from "@/lib/api-auth";
 import { SUBJECTS } from "@/lib/subject-config";
-import { getSubjectLevel, resetSubjectLevel } from "@/lib/queries/subject-levels";
+import { getSubjectLevel, resetSubjectLevel, logSubjectLevelReset } from "@/lib/queries/subject-levels";
 import { TOTAL_LEVELS } from "@/lib/belts";
 
 type OkResponse = { level: number; xp: number };
@@ -77,6 +77,10 @@ export async function POST(
       { status: 500 }
     );
   }
+
+  // Best-effort: the level reset above already succeeded, so a logging
+  // failure here shouldn't fail the request or roll back the reset.
+  await logSubjectLevelReset(supabase, userId, subject as Subject, current.level, targetLevel);
 
   return NextResponse.json<ApiResponse<OkResponse>>({
     data: { level: targetLevel, xp: 0 },

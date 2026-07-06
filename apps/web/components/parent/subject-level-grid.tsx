@@ -1,5 +1,5 @@
 import { SUBJECTS, XP_PER_LEVEL, SUBJECT_CONFIG } from "@/lib/subject-config";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, readableTextOn } from "@/lib/belts";
 
 interface SubjectRow {
   subject: string;
@@ -24,28 +24,33 @@ export function SubjectLevelGrid({ levels }: { levels: SubjectRow[] }) {
         return (
           <div
             key={subject}
-            className="rounded-md border border-neutral-800 p-3 flex flex-col gap-1.5"
+            className="rounded-md border border-border p-3 flex flex-col gap-1.5"
           >
             <div className="flex items-start justify-between">
-              <span className="text-xs uppercase tracking-widest text-neutral-500">
+              <span className="text-xs uppercase tracking-widest text-fg-faint">
                 {config.label}
               </span>
               <span className={config.textColor}>
                 <Icon />
               </span>
             </div>
-            <div>
-              <span className="text-lg font-bold text-brand-400">{belt.name}</span>
-              <span className="text-xs text-neutral-500 ml-2">Lv {levelWithinBelt}/{LEVELS_PER_BELT}</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span
+                className="text-sm font-bold px-2 py-0.5 rounded-full"
+                style={{ background: belt.hex, color: readableTextOn(belt.hex) }}
+              >
+                {belt.name}
+              </span>
+              <span className="text-xs text-fg-faint">Lv {levelWithinBelt}/{LEVELS_PER_BELT}</span>
             </div>
             <div className="flex flex-col gap-0.5">
-              <div className="h-1 w-full rounded-full bg-neutral-800">
+              <div className="h-1 w-full rounded-full bg-surface-raised">
                 <div
                   className={`h-1 rounded-full ${config.barColor}`}
                   style={{ width: `${xpProgress}%` }}
                 />
               </div>
-              <span className="text-xs text-neutral-500">{xp} XP</span>
+              <span className="text-xs text-fg-faint">{xp} XP</span>
             </div>
           </div>
         );

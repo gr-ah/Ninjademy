@@ -1,0 +1,43 @@
+appId: com.ninjademy.app
+---
+# Requires fixture prep: node e2e/helpers/setup-student-auth.js (ensures no
+# leftover e2emobileminor account / pending_child_signup row from a prior run).
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "Don't Allow"
+    commands:
+      - tapOn: "Don't Allow"
+- tapOn:
+    id: "audience-tab-student"
+- tapOn:
+    id: "student-auth-tab-signup"
+- tapOn:
+    id: "student-auth-identifier"
+- inputText: "e2emobileminor"
+- tapOn:
+    id: "student-auth-password"
+- inputText: "E2e-Test_Local#1!"
+- tapOn:
+    id: "student-auth-month"
+- inputText: "1"
+- tapOn:
+    id: "student-auth-year"
+# Static fixture year — under 13 as of 2026; bump forward if this test starts
+# failing once the implied age creeps toward 13.
+- inputText: "2019"
+- hideKeyboard
+- tapOn:
+    id: "student-auth-submit"
+# Blocked-minor consent form appears inline — no account created.
+- tapOn:
+    id: "student-consent-name"
+- inputText: "Alex"
+- tapOn:
+    id: "student-consent-parent-email"
+- inputText: "e2e-mobile-parent+support@ninjademy.ca"
+- hideKeyboard
+- tapOn:
+    id: "student-consent-submit"
+- assertVisible: "We've emailed your parent"

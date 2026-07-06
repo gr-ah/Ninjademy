@@ -6,7 +6,7 @@ import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
 import { getEntitlement } from "@/lib/queries/users";
 import { canAccessLevel } from "@/lib/entitlements";
-import { getBeltDifficulty, QUESTIONS_PER_LEVEL, PASS_THRESHOLD } from "@/lib/belts";
+import { getBeltDifficulty, getQuestionsPerLevel, PASS_THRESHOLD } from "@/lib/belts";
 import {
   getOpenSession,
   getUnansweredSessionQuestions,
@@ -73,11 +73,11 @@ export async function POST(req: Request) {
 
     // All answered but not closed — close it and start fresh
     if (!questions.length) {
-      await closeSession(supabase, openSession.id).catch(() => {});
+      await closeSession(supabase, openSession.id, userId).catch(() => {});
       sessionId = "";
     } else {
       // How many have already been answered in this resumed session
-      firstAttemptsAnswered = QUESTIONS_PER_LEVEL - questions.length;
+      firstAttemptsAnswered = getQuestionsPerLevel(currentLevel) - questions.length;
     }
   }
 
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
           countCorrectInSession(supabase, lastSession.id),
           getWrongQuestionsFromSession(supabase, lastSession.id),
         ]);
-        if (wrongQuestions.length >= 2 && correctCount / QUESTIONS_PER_LEVEL < PASS_THRESHOLD) {
+        if (wrongQuestions.length >= 2 && correctCount / getQuestionsPerLevel(currentLevel) < PASS_THRESHOLD) {
           remedialQuestions = await generateRemedialQuestions(
             subject as Subject,
             beltDifficulty,
@@ -114,7 +114,7 @@ export async function POST(req: Request) {
       console.error("Adaptive generation failed, continuing without remedial questions:", err);
     }
 
-    const adaptiveCount = QUESTIONS_PER_LEVEL - remedialQuestions.length;
+    const adaptiveCount = getQuestionsPerLevel(currentLevel) - remedialQuestions.length;
     questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, adaptiveCount);
     questions = [...questions, ...remedialQuestions];
 

@@ -14,8 +14,8 @@ export type SessionHistoryRow = {
   correct_count: number;
 };
 
-export type WeeklyAccuracyRow = {
-  week_start: string;
+export type DailyAccuracyRow = {
+  day_start: string;
   subject: string;
   accuracy: number;
 };
@@ -36,12 +36,12 @@ export async function getChildSessionHistory(
   return data ?? [];
 }
 
-export async function getChildWeeklyAccuracy(
+export async function getChildDailyAccuracy(
   supabase: DBClient,
   childId: string
-): Promise<WeeklyAccuracyRow[]> {
-  const { data } = (await supabase.rpc("get_child_weekly_accuracy", {
+): Promise<DailyAccuracyRow[]> {
+  const { data } = (await supabase.rpc("get_child_daily_accuracy", {
     p_child_id: childId,
-  })) as RpcResult<WeeklyAccuracyRow[]>;
+  })) as RpcResult<DailyAccuracyRow[]>;
   return data ?? [];
 }

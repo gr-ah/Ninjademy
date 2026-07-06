@@ -7,10 +7,12 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Subject } from "@ninjademy/types";
-import { verifyChildOwnership, setChildPaused } from "@/lib/queries/users";
+import { verifyChildOwnership, setChildPaused, setChildLeaderboardOptOut, getChildren } from "@/lib/queries/users";
 import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
+import { parseBirthInput } from "@/lib/age";
+import { isValidUsername, normalizeUsername, usernameToEmail } from "@/lib/username";
 
 export async function upgradeToParent() {
   const profile = await getProfile();
@@ -26,30 +28,61 @@ export async function upgradeToParent() {
 
 export async function createChildAccount(
   name: string,
-  email: string,
-  password: string
+  username: string,
+  password: string,
+  birthMonth?: number,
+  birthYear?: number,
+  consentToken?: string,
+  recoveryEmail?: string
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
   if (profile.role !== "parent") return { error: "Not a parent account" };
 
+  if (!isValidUsername(username)) {
+    return { error: "Usernames are 3–20 letters, numbers, or underscores." };
+  }
+  const normalizedUsername = normalizeUsername(username);
+
+  // Birth month/year is optional but, when supplied, must be valid — the parent
+  // attests the child's age here (children skip the self-signup age gate).
+  const birth = parseBirthInput(birthMonth, birthYear);
+  if ((birthMonth !== undefined || birthYear !== undefined) && !birth) {
+    return { error: "Enter a valid birth month and year" };
+  }
+
   const admin = createAdminClient();
 
+  // Children have no email of their own — the auth email is a synthetic address
+  // derived from the username, unless the parent supplies a recovery email.
+  const authEmail =
+    recoveryEmail && recoveryEmail.includes("@")
+      ? recoveryEmail.trim().toLowerCase()
+      : usernameToEmail(normalizedUsername);
+
   const { data: authData, error: authError } = await admin.auth.admin.createUser({
-    email,
+    email: authEmail,
     password,
     email_confirm: true,
+    user_metadata: { name },
   });
 
   if (authError || !authData.user) {
     return { error: authError?.message ?? "Failed to create account" };
   }
 
-  // The handle_new_user trigger fires and creates the public.users row,
-  // but without a name or parent_id. Update both via service role.
+  // The handle_new_user trigger fires and creates the public.users row without
+  // name/parent_id/username. Set them via service role — this UPDATE (unlike the
+  // error-swallowing trigger) surfaces a duplicate username as a 23505.
   const { data: updated, error: updateError } = await admin
     .from("users")
-    .update({ name, parent_id: profile.id, role: "student" })
+    .update({
+      name,
+      username: normalizedUsername,
+      parent_id: profile.id,
+      role: "student",
+      ...(birth ? { birth_month: birth.birthMonth, birth_year: birth.birthYear } : {}),
+    })
     .eq("id", authData.user.id)
     .select("id");
 
@@ -59,7 +92,24 @@ export async function createChildAccount(
     if (deleteError) {
       console.error("Failed to clean up dangling auth user", authData.user.id, deleteError.message);
     }
+    if ((updateError as { code?: string } | null)?.code === "23505") {
+      return { error: "That username is taken — try another." };
+    }
     return { error: "Failed to link child account" };
+  }
+
+  // When this child completes a parental-consent request, close it out and link
+  // the consent record to the new child account.
+  if (consentToken) {
+    await admin
+      .from("pending_child_signup")
+      .update({ status: "completed", child_id: authData.user.id })
+      .eq("token", consentToken);
+    await admin
+      .from("parental_consent")
+      .update({ child_id: authData.user.id })
+      .eq("parent_id", profile.id)
+      .is("child_id", null);
   }
 
   revalidatePath("/parent/dashboard");
@@ -71,6 +121,15 @@ export async function pauseChild(childId: string, paused: boolean) {
   if (!user) return;
   const supabase = await createClient();
   const { error } = await setChildPaused(supabase, childId, user.id, paused);
+  if (error) throw new Error(error.message);
+  revalidatePath("/parent/dashboard");
+}
+
+export async function updateChildLeaderboardOptOut(childId: string, optOut: boolean) {
+  const user = await getUser();
+  if (!user) return;
+  const supabase = await createClient();
+  const { error } = await setChildLeaderboardOptOut(supabase, childId, user.id, optOut);
   if (error) throw new Error(error.message);
   revalidatePath("/parent/dashboard");
 }
@@ -94,6 +153,26 @@ export async function resetSubjectProgress(childId: string, subject: Subject) {
     .is("ended_at", null);
 
   const { error } = await resetSubjectLevel(supabase, childId, subject);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/parent/dashboard");
+}
+
+export async function resetSessionHistory(childId: string) {
+  const user = await getUser();
+  if (!user) return;
+  const supabase = await createClient();
+
+  const owned = await verifyChildOwnership(supabase, childId, user.id);
+  if (!owned) return;
+
+  // RLS scopes game_sessions to the child; parent must use service role.
+  // session_questions rows cascade on delete.
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("game_sessions")
+    .delete()
+    .eq("user_id", childId);
   if (error) throw new Error(error.message);
 
   revalidatePath("/parent/dashboard");
@@ -181,6 +260,22 @@ export async function updateParentEmail(
   return { error: null };
 }
 
+// Gates the daily parent-reminder email (get_daily_parent_reminder_targets).
+export async function updateReminderOptIn(
+  enabled: boolean
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("users")
+    .update({ daily_reminder_opt_in: enabled })
+    .eq("id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/parent/settings");
+  return { error: null };
+}
+
 // ── Passcode ──────────────────────────────────────────────────────────────────
 
 export async function setParentPasscode(
@@ -246,5 +341,26 @@ export async function switchToChild(childId: string): Promise<void> {
   const jar = await cookies();
   jar.set(DELEGATE_COOKIE, childId, DELEGATE_COOKIE_OPTIONS);
   redirect("/dashboard");
+}
+
+// ── Delete own account ──────────────────────────────────────────────────────
+
+// No redirect() here — the caller's own session is gone once this succeeds.
+// The client signs out and navigates after receiving a successful response.
+export async function deleteParentAccount(): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const children = await getChildren(supabase, profile.id);
+  if (children.length > 0) {
+    return { error: `Remove all children before deleting your account (${children.length} remaining).` };
+  }
+  const admin = createAdminClient();
+  // Cascades to subject_levels, game_sessions (-> session_questions), push_tokens,
+  // and any parental_consent rows tied to this parent — same mechanism
+  // removeChild(id, true) already relies on for hard-deleting a child.
+  const { error } = await admin.auth.admin.deleteUser(profile.id);
+  if (error) return { error: error.message };
+  return { error: null };
 }
 

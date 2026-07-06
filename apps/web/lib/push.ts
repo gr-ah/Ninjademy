@@ -8,11 +8,12 @@ interface PushTicket {
   details?: { error?: string };
 }
 
-// Fire-and-forget: runs via after() in the answer route — must never throw.
-export async function sendLevelUpPush(
+// Fire-and-forget: called via after() from the answer route — must never throw.
+async function sendPush(
   userId: string,
-  subject: Subject,
-  newLevel: number
+  title: string,
+  body: string,
+  data: Record<string, unknown>
 ): Promise<void> {
   try {
     const admin = createAdminClient();
@@ -22,12 +23,7 @@ export async function sendLevelUpPush(
       .eq("user_id", userId)) as { data: { token: string }[] | null; error: { message: string } | null };
     if (error || !tokens?.length) return;
 
-    const messages = tokens.map(({ token }) => ({
-      to: token,
-      title: "Level up!",
-      body: `You reached level ${newLevel} in ${subject}!`,
-      data: { subject },
-    }));
+    const messages = tokens.map(({ token }) => ({ to: token, title, body, data }));
 
     const res = await fetch(EXPO_PUSH_URL, {
       method: "POST",
@@ -35,7 +31,7 @@ export async function sendLevelUpPush(
       body: JSON.stringify(messages),
     });
     if (!res.ok) {
-      console.error("Level-up push failed:", await res.text());
+      console.error("Push failed:", await res.text());
       return;
     }
 
@@ -49,6 +45,23 @@ export async function sendLevelUpPush(
       await admin.from("push_tokens").delete().in("token", dead);
     }
   } catch (err) {
-    console.error("Level-up push failed:", err);
+    console.error("Push failed:", err);
   }
+}
+
+export async function sendLevelUpPush(
+  userId: string,
+  subject: Subject,
+  newLevel: number
+): Promise<void> {
+  await sendPush(userId, "Level up!", `You reached level ${newLevel} in ${subject}!`, { subject });
+}
+
+export async function sendBlackBeltAchievedPush(userId: string, subject: Subject): Promise<void> {
+  await sendPush(
+    userId,
+    "🥋 Black Belt Achieved!",
+    `You reached Black Belt in ${subject}! You're in the Hall of Fame.`,
+    { subject, hallOfFame: true }
+  );
 }

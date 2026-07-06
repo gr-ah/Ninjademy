@@ -5,8 +5,10 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { getUser } from "@/lib/auth";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE } from "@/lib/delegate";
+import { isMinor } from "@/lib/age";
 
 export async function signOut() {
   const supabase = await createClient();
@@ -65,4 +67,58 @@ export async function exitChildView(
   }
 
   return { ok: true, error: null };
+}
+
+// Gates the "haven't played today" dashboard banner and the mobile
+// streak-reminder push (get_streak_reminder_targets). Delegate-aware: a parent
+// previewing a child's dashboard dismisses the *child's* reminder, not their own.
+export async function updateStudentReminderOptIn(
+  enabled: boolean
+): Promise<{ error: string | null }> {
+  const user = await getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const jar = await cookies();
+  const delegateChildId = jar.get(DELEGATE_COOKIE)?.value;
+  const targetId = delegateChildId ?? user.id;
+
+  // Delegate mode writes to the child's row via the admin client — RLS's
+  // own-row policy would otherwise block the parent from updating it directly.
+  const client = delegateChildId ? createAdminClient() : await createClient();
+  const { error } = await client
+    .from("users")
+    .update({ daily_reminder_opt_in: enabled })
+    .eq("id", targetId);
+  if (error) return { error: error.message };
+  revalidatePath("/dashboard");
+  return { error: null };
+}
+
+// Not delegate-aware — only operates on the real authenticated user, never a
+// delegate-cookie child. Self-deletion in a parent's preview session is out
+// of scope; a linked account is removed via the parent's removeChild flow.
+export async function deleteStudentAccount(): Promise<{ error: string | null }> {
+  const user = await getUser();
+  if (!user) return { error: "Unauthorized" };
+
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("users")
+    .select("role, parent_id, birth_month, birth_year")
+    .eq("id", user.id)
+    .single() as {
+      data: { role: string; parent_id: string | null; birth_month: number | null; birth_year: number | null } | null;
+    };
+  if (!profile || profile.role !== "student") return { error: "Unauthorized" };
+  if (profile.parent_id !== null) {
+    return { error: "Your account is linked to a parent. Ask them to remove the link first." };
+  }
+  if (!profile.birth_month || !profile.birth_year || isMinor(profile.birth_month, profile.birth_year)) {
+    return { error: "You must be 13 or older to delete your own account." };
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) return { error: error.message };
+  return { error: null };
 }

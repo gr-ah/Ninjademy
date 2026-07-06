@@ -4,12 +4,22 @@ export type Subject = "math" | "reading" | "science" | "writing" | "coding";
 // Entitlement (paid access) — see docs/ninjademy-entitlement-model.md
 export type EntitlementStatus = "free" | "trialing" | "active" | "past_due" | "canceled";
 
+// Theme preference
+export type ThemePreference = "light" | "dark";
+
 // User & auth
 export interface User {
   id: string;
   email: string;
   name: string;
   role: "student" | "parent" | "admin";
+  theme: ThemePreference;
+  // Birth month (1-12) + year only — enough to compute age, minimizes PII. Null
+  // until captured at onboarding.
+  birthMonth?: number | null;
+  birthYear?: number | null;
+  // Login username for students (null for parents/grandfathered accounts).
+  username?: string | null;
   createdAt: string;
 }
 
@@ -70,7 +80,9 @@ export interface ChildProfile {
   id: string;
   email: string;
   name: string;
+  username?: string | null;
   paused: boolean;
+  leaderboardOptOut: boolean;
   createdAt: string;
 }
 
@@ -85,8 +97,38 @@ export interface SessionSummary {
   accuracy: number;
 }
 
-export interface WeeklyAccuracyPoint {
-  weekStart: string;
+export interface SubjectLevelReset {
+  id: string;
+  subject: Subject;
+  previousLevel: number;
+  targetLevel: number;
+  resetAt: string;
+}
+
+export interface DailyAccuracyPoint {
+  dayStart: string;
   subject: Subject;
   accuracy: number;
+}
+
+// Leaderboard & Hall of Fame
+export type LeaderboardPeriod = "week" | "month" | "all";
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  displayName: string;
+  xp: number;
+}
+
+export interface MyLeaderboardRank {
+  rank: number | null; // null when the user has 0 XP or is opted out / unranked
+  xp: number;
+}
+
+export interface HallOfFameEntry {
+  userId: string;
+  displayName: string;
+  achievedAt: string;
+  isFirst: boolean;
 }

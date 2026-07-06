@@ -39,5 +39,9 @@ export function normalizeAnswer(raw: string): string {
   // Word cardinals → digits ("four" → "4")
   s = s.replace(WORD_CARD_PATTERN, (m) => WORD_CARDINALS[m] ?? m);
 
+  // Collapse digit ordinals to the bare number so "3", "3rd" and "third" all
+  // match ("3rd" → "3", "21st" → "21")
+  s = s.replace(/\b(\d+)(st|nd|rd|th)\b/g, "$1");
+
   return s;
 }

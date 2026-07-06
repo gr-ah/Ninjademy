@@ -1,24 +1,27 @@
-import { getUser } from "@/lib/auth";
+import { getUser, getProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { signOut } from "./actions";
 import { StarField } from "@/components/landing/StarField";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { needsOnboarding } from "@/lib/onboarding";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getUser();
 
   if (!user) redirect("/");
+  if (needsOnboarding(await getProfile())) redirect("/onboarding");
 
   return (
     <div
-      className="min-h-screen text-neutral-100"
-      style={{ background: "#0f0e1a", position: "relative" }}
+      className="min-h-screen text-fg"
+      style={{ background: "var(--bg)", position: "relative" }}
     >
       <StarField />
       <div style={{ position: "relative", zIndex: 1 }}>
         <header
           className="flex items-center justify-between px-6 py-3"
-          style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}
+          style={{ borderBottom: "1px solid var(--border)" }}
         >
           <Link
             href="/dashboard"
@@ -27,11 +30,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             Ninjademy
           </Link>
           <div className="flex items-center gap-4">
-            <span className="text-xs text-neutral-500">{user.email}</span>
+            <ThemeToggle />
+            <span className="text-xs text-fg-faint">{user.email}</span>
             <form action={signOut}>
               <button
                 type="submit"
-                className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors"
+                className="text-xs text-fg-faint hover:text-fg-muted transition-colors"
               >
                 Sign out
               </button>

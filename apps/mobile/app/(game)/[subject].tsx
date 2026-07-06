@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -17,8 +17,11 @@ import {
 import { saveBatch, loadBatch, clearBatch, getQueue } from "@/lib/offline-queue";
 import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
-import { color } from "@/lib/theme";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, QUESTIONS_PER_LEVEL } from "@/lib/belts";
+import { ScribblePad } from "@/components/game/ScribblePad";
+import { useTheme, type Colors } from "@/lib/theme";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getQuestionsPerLevel } from "@/lib/belts";
+import { DojoBackground } from "@/components/DojoBackground";
+import { BeltIcon } from "@/components/BeltIcon";
 
 type Phase = "loading" | "question" | "feedback" | "summary";
 type ResultEntry = AnswerResult | { queued: true };
@@ -30,10 +33,13 @@ function isQueued(r: ResultEntry): r is { queued: true } {
 export default function GameScreen() {
   const { subject } = useLocalSearchParams<{ subject: string }>();
   const router = useRouter();
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   if (!SUBJECTS.includes(subject as Subject)) {
+    // No valid subject to derive a DojoBackground from — plain themed background.
     return (
-      <View style={styles.center}>
+      <View style={styles.errorScreen}>
         <Text style={styles.errorText}>Unknown subject.</Text>
       </View>
     );
@@ -59,6 +65,7 @@ export default function GameScreen() {
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
+  const [scribbleOpen, setScribbleOpen] = useState(false);
   const sessionIdRef = useRef<string>("");
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
@@ -186,6 +193,7 @@ export default function GameScreen() {
       setSubmittedQuestion(null);
       setHint(null);
       setLoadingHint(false);
+      setScribbleOpen(false);
       setPhase("question");
     }
   };
@@ -208,28 +216,30 @@ export default function GameScreen() {
 
   if (phase === "loading") {
     return (
-      <View style={styles.center}>
-        {paywalled ? (
-          <>
-            <Text style={styles.heading}>You&apos;ve earned White Belt!</Text>
-            <Text style={styles.subText}>
-              Upgrade to Ninjademy Pro to keep training in {config.label}.
-            </Text>
-            <Pressable onPress={() => router.back()} style={[styles.btn, { backgroundColor: config.color }]}>
-              <Text style={[styles.btnText, { color: color.onBrand }]}>Back to dashboard</Text>
-            </Pressable>
-          </>
-        ) : loadError ? (
-          <>
-            <Text style={styles.errorText}>{loadError}</Text>
-            <Pressable onPress={() => { setLoadError(null); setPhase("loading"); handlePlayAgain(); }} style={styles.btn}>
-              <Text style={styles.btnText}>Retry</Text>
-            </Pressable>
-          </>
-        ) : (
-          <ActivityIndicator color={config.color} size="large" />
-        )}
-      </View>
+      <DojoBackground subjectHex={config.color} beltHex={getBeltForLevel(currentLevel).hex} bg={colors.kidBg}>
+        <View style={styles.center}>
+          {paywalled ? (
+            <>
+              <Text style={styles.heading}>You&apos;ve earned White Belt!</Text>
+              <Text style={styles.subText}>
+                Upgrade to Ninjademy Pro to keep training in {config.label}.
+              </Text>
+              <Pressable onPress={() => router.back()} style={[styles.btn, { backgroundColor: config.color }]}>
+                <Text style={[styles.btnText, { color: colors.onBrand }]}>Back to dashboard</Text>
+              </Pressable>
+            </>
+          ) : loadError ? (
+            <>
+              <Text style={styles.errorText}>{loadError}</Text>
+              <Pressable onPress={() => { setLoadError(null); setPhase("loading"); handlePlayAgain(); }} style={styles.btn}>
+                <Text style={styles.btnText}>Retry</Text>
+              </Pressable>
+            </>
+          ) : (
+            <ActivityIndicator color={config.color} size="large" />
+          )}
+        </View>
+      </DojoBackground>
     );
   }
 
@@ -241,6 +251,7 @@ export default function GameScreen() {
     const belt = getBeltForLevel(currentLevel);
     const levelWithinBelt = getLevelWithinBelt(currentLevel);
     return (
+      <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
         <Text style={[styles.subjectLabel, { color: config.color }]}>{config.label}</Text>
         <Text style={styles.heading}>Session complete</Text>
@@ -253,8 +264,8 @@ export default function GameScreen() {
         </View>
 
         {queuedCount > 0 && (
-          <View style={[styles.banner, { borderColor: color.borderStrong }]}>
-            <Text style={[styles.bannerTitle, { color: color.textSecondary }]}>
+          <View style={[styles.banner, { borderColor: colors.borderStrong }]}>
+            <Text style={[styles.bannerTitle, { color: colors.textSecondary }]}>
               {queuedCount} answer{queuedCount === 1 ? "" : "s"} pending sync — XP will
               update when you&apos;re back online.
             </Text>
@@ -262,22 +273,29 @@ export default function GameScreen() {
         )}
 
         {didLevelUp && (
-          <View style={[styles.banner, { borderColor: color.levelUp, backgroundColor: `${color.levelUp}10` }]}>
-            <Text style={[styles.bannerTitle, { color: color.levelUp }]}>
-              Level up! You&apos;re now {belt.name}, Level {levelWithinBelt}/{LEVELS_PER_BELT} in {config.label}.
-            </Text>
+          <View style={[styles.banner, { borderColor: colors.levelUp, backgroundColor: `${colors.levelUp}10` }]}>
+            <View style={styles.levelUpLine}>
+              <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
+                Level up! You&apos;re now {belt.name}
+              </Text>
+              <BeltIcon color={belt.hex} />
+              <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
+                , Level {levelWithinBelt}/{LEVELS_PER_BELT} in {config.label}.
+              </Text>
+            </View>
           </View>
         )}
 
         <View style={styles.actionRow}>
           <Pressable onPress={handlePlayAgain} style={[styles.btn, { backgroundColor: config.color }]}>
-            <Text style={[styles.btnText, { color: color.onBrand }]}>Play again</Text>
+            <Text style={[styles.btnText, { color: colors.onBrand }]}>Play again</Text>
           </Pressable>
           <Pressable onPress={() => router.back()} style={styles.btnOutline}>
             <Text style={styles.btnOutlineText}>Dashboard</Text>
           </Pressable>
         </View>
       </ScrollView>
+      </DojoBackground>
     );
   }
 
@@ -290,8 +308,8 @@ export default function GameScreen() {
 
   const feedbackBanner = phase === "feedback" && lastResult ? (
     isQueued(lastResult) ? (
-      <View style={[styles.banner, { borderColor: color.borderStrong }]}>
-        <Text style={[styles.bannerTitle, { color: color.textSecondary }]}>
+      <View style={[styles.banner, { borderColor: colors.borderStrong }]}>
+        <Text style={[styles.bannerTitle, { color: colors.textSecondary }]}>
           Saved — will sync when you&apos;re back online
         </Text>
       </View>
@@ -300,9 +318,9 @@ export default function GameScreen() {
         styles.banner,
         lastResult.correct
           ? { borderColor: config.color, backgroundColor: `${config.color}15` }
-          : { borderColor: color.error, backgroundColor: `${color.error}15` },
+          : { borderColor: colors.error, backgroundColor: `${colors.error}15` },
       ]}>
-        <Text style={[styles.bannerTitle, { color: lastResult.correct ? config.color : color.error }]}>
+        <Text style={[styles.bannerTitle, { color: lastResult.correct ? config.color : colors.error }]}>
           {lastResult.correct ? "Correct!" : "Incorrect"}
           {lastResult.correct && lastResult.xpEarned > 0 ? `  +${lastResult.xpEarned} XP` : ""}
         </Text>
@@ -310,29 +328,42 @@ export default function GameScreen() {
           <Text style={styles.bannerExplanation}>{lastResult.explanation}</Text>
         ) : null}
         {lastResult.leveledUp && (
-          <Text style={[styles.bannerTitle, { color: color.levelUp, marginTop: 4 }]}>
-            Level up! Now {getBeltForLevel(lastResult.newLevel).name}, Lv {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
-          </Text>
+          <View style={[styles.levelUpLine, { marginTop: 4 }]}>
+            <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
+              Level up! Now {getBeltForLevel(lastResult.newLevel).name}
+            </Text>
+            <BeltIcon color={getBeltForLevel(lastResult.newLevel).hex} />
+            <Text style={[styles.bannerTitle, { color: colors.levelUp }]}>
+              , Lv {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
+            </Text>
+          </View>
         )}
       </View>
     )
   ) : null;
 
-  const hintSection = phase === "question" ? (
-    hint ? (
-      <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
-        <Text style={[styles.bannerExplanation, { color: color.brand }]}>{hint}</Text>
-      </View>
-    ) : (
-      <Pressable onPress={handleGetHint} disabled={loadingHint} style={styles.hintBtn}>
-        <Text style={[styles.hintBtnText, { color: loadingHint ? color.textFaint : color.brand, opacity: loadingHint ? 0.5 : 1 }]}>
-          {loadingHint ? "Getting hint…" : "Get a Hint"}
-        </Text>
+  const hintSection = phase === "question" && !scribbleOpen ? (
+    <>
+      {hint ? (
+        <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
+          <Text style={[styles.bannerExplanation, { color: colors.brand }]}>{hint}</Text>
+        </View>
+      ) : (
+        <Pressable onPress={handleGetHint} disabled={loadingHint} style={styles.hintBtn}>
+          <Text style={[styles.hintBtnText, { color: loadingHint ? colors.textFaint : colors.brand, opacity: loadingHint ? 0.5 : 1 }]}>
+            {loadingHint ? "Getting hint…" : "Get a Hint"}
+          </Text>
+        </Pressable>
+      )}
+      {/* Own row: the hint banner above (once fetched) is a wide, possibly
+          multi-line box, so the toggle can't safely share a flex row with it. */}
+      <Pressable onPress={() => setScribbleOpen(true)} style={[styles.hintBtn, { alignSelf: "center" }]}>
+        <Text style={[styles.hintBtnText, { color: colors.textSecondary }]}>✏️ Scribble</Text>
       </Pressable>
-    )
+    </>
   ) : null;
 
-  const actionButtons = (
+  const actionButtons = scribbleOpen ? null : (
     <View style={styles.actionRow}>
       {phase === "question" && (
         <Pressable
@@ -344,14 +375,14 @@ export default function GameScreen() {
             (!selectedAnswer || submitting) && styles.btnDisabled,
           ]}
         >
-          <Text style={[styles.btnText, { color: color.onBrand }]}>
+          <Text style={[styles.btnText, { color: colors.onBrand }]}>
             {submitting ? "Checking…" : "Submit"}
           </Text>
         </Pressable>
       )}
       {phase === "feedback" && (
         <Pressable onPress={handleNext} style={[styles.btn, { backgroundColor: config.color }]}>
-          <Text style={[styles.btnText, { color: color.onBrand }]}>
+          <Text style={[styles.btnText, { color: colors.onBrand }]}>
             {currentIndex + 1 >= queue.length ? "See results" : "Next"}
           </Text>
         </Pressable>
@@ -364,6 +395,7 @@ export default function GameScreen() {
 
   if (isLandscape) {
     return (
+      <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
       <View style={styles.landscapeRoot}>
         {/* Left: progress + prompt + actions */}
         <ScrollView style={styles.landscapeLeft} contentContainerStyle={styles.landscapeLeftContent} keyboardShouldPersistTaps="handled">
@@ -381,23 +413,31 @@ export default function GameScreen() {
           {submitError && <Text style={styles.errorText}>{submitError}</Text>}
           {actionButtons}
         </ScrollView>
-        {/* Right: answer choices + hint + feedback */}
+        {/* Right: answer choices + hint + feedback (or the scribble pad) */}
         <ScrollView style={styles.landscapeRight} contentContainerStyle={styles.landscapeRightContent} keyboardShouldPersistTaps="handled">
-          <QuestionCard
-            question={displayQuestion}
-            selectedAnswer={selectedAnswer}
-            onSelect={setSelectedAnswer}
-            disabled={phase === "feedback" || submitting}
-            accentColor={config.color}
-          />
-          {hintSection}
-          {feedbackBanner}
+          {scribbleOpen ? (
+            <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+          ) : (
+            <>
+              <QuestionCard
+                question={displayQuestion}
+                selectedAnswer={selectedAnswer}
+                onSelect={setSelectedAnswer}
+                disabled={phase === "feedback" || submitting}
+                accentColor={config.color}
+              />
+              {hintSection}
+              {feedbackBanner}
+            </>
+          )}
         </ScrollView>
       </View>
+      </DojoBackground>
     );
   }
 
   return (
+    <DojoBackground subjectHex={config.color} beltHex={belt.hex} bg={colors.kidBg}>
     <ScrollView style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       {/* Progress */}
       <View style={styles.progressRow}>
@@ -410,37 +450,46 @@ export default function GameScreen() {
         <View style={[styles.progressFill, { width: `${progressPct}%` as `${number}%`, backgroundColor: config.color }]} />
       </View>
       <Text style={styles.beltText}>
-        {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{QUESTIONS_PER_LEVEL} answered
+        {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{getQuestionsPerLevel(currentLevel)} answered
       </Text>
 
       {/* Prompt */}
       <Text style={styles.prompt}>{displayQuestion.prompt}</Text>
 
-      {/* Answer input */}
-      <QuestionCard
-        question={displayQuestion}
-        selectedAnswer={selectedAnswer}
-        onSelect={setSelectedAnswer}
-        disabled={phase === "feedback" || submitting}
-        accentColor={config.color}
-      />
+      {scribbleOpen ? (
+        <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
+      ) : (
+        <>
+          {/* Answer input */}
+          <QuestionCard
+            question={displayQuestion}
+            selectedAnswer={selectedAnswer}
+            onSelect={setSelectedAnswer}
+            disabled={phase === "feedback" || submitting}
+            accentColor={config.color}
+          />
 
-      {/* Submit error */}
-      {submitError && <Text style={styles.errorText}>{submitError}</Text>}
+          {/* Submit error */}
+          {submitError && <Text style={styles.errorText}>{submitError}</Text>}
 
-      {/* Hint */}
-      {hintSection}
+          {/* Hint */}
+          {hintSection}
 
-      {/* Feedback banner */}
-      {feedbackBanner}
+          {/* Feedback banner */}
+          {feedbackBanner}
+        </>
+      )}
 
       {/* Action buttons */}
       {actionButtons}
     </ScrollView>
+    </DojoBackground>
   );
 }
 
 function StatRow({ label, value, valueColor }: { label: string; value: string; valueColor?: string }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.statRow}>
       <Text style={styles.statLabel}>{label}</Text>
@@ -449,24 +498,26 @@ function StatRow({ label, value, valueColor }: { label: string; value: string; v
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: color.bg },
+const makeStyles = (colors: Colors) =>
+  StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: "transparent" },
   container: { padding: 20, gap: 16, paddingBottom: 40 },
-  landscapeRoot: { flex: 1, flexDirection: "row", backgroundColor: color.bg },
-  landscapeLeft: { flex: 1, borderRightWidth: 1, borderRightColor: color.border },
+  landscapeRoot: { flex: 1, flexDirection: "row", backgroundColor: "transparent" },
+  landscapeLeft: { flex: 1, borderRightWidth: 1, borderRightColor: colors.border },
   landscapeLeftContent: { padding: 20, gap: 12, paddingBottom: 32 },
   landscapeRight: { flex: 1 },
   landscapeRightContent: { padding: 20, gap: 12, paddingBottom: 32 },
-  center: { flex: 1, backgroundColor: color.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
+  center: { flex: 1, backgroundColor: "transparent", alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
+  errorScreen: { flex: 1, backgroundColor: colors.bg, alignItems: "center", justifyContent: "center", gap: 16, padding: 20 },
   subjectLabel: { fontSize: 10, letterSpacing: 1.5, textTransform: "uppercase" },
-  heading: { fontSize: 20, fontWeight: "700", color: color.text },
-  subText: { fontSize: 13, color: color.textMuted },
-  prompt: { fontSize: 16, color: color.text, lineHeight: 24 },
+  heading: { fontSize: 20, fontWeight: "700", color: colors.text },
+  subText: { fontSize: 13, color: colors.textMuted },
+  prompt: { fontSize: 16, color: colors.text, lineHeight: 24 },
   progressRow: { flexDirection: "row", justifyContent: "space-between" },
-  progressText: { fontSize: 12, color: color.textFaint },
-  progressTrack: { height: 4, backgroundColor: color.border, borderRadius: 2 },
+  progressText: { fontSize: 12, color: colors.textFaint },
+  progressTrack: { height: 4, backgroundColor: colors.border, borderRadius: 2 },
   progressFill: { height: 4, borderRadius: 2 },
-  beltText: { fontSize: 11, color: color.textFaint },
+  beltText: { fontSize: 11, color: colors.textFaint },
   banner: {
     borderWidth: 1,
     borderRadius: 8,
@@ -474,7 +525,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   bannerTitle: { fontSize: 14, fontWeight: "600" },
-  bannerExplanation: { fontSize: 12, color: color.textSecondary },
+  levelUpLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "center" },
+  bannerExplanation: { fontSize: 12, color: colors.textSecondary },
   actionRow: { flexDirection: "row", gap: 12, marginTop: 4 },
   btn: {
     paddingHorizontal: 20,
@@ -488,20 +540,20 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: color.borderStrong,
+    borderColor: colors.borderStrong,
   },
-  btnOutlineText: { fontSize: 14, color: color.textMuted },
+  btnOutlineText: { fontSize: 14, color: colors.textMuted },
   statsCard: {
     borderWidth: 1,
-    borderColor: color.border,
+    borderColor: colors.border,
     borderRadius: 8,
     padding: 16,
     gap: 12,
   },
   statRow: { flexDirection: "row", justifyContent: "space-between" },
-  statLabel: { fontSize: 13, color: color.textMuted },
-  statValue: { fontSize: 13, fontWeight: "500", color: color.text },
-  errorText: { fontSize: 13, color: color.error, textAlign: "center" },
+  statLabel: { fontSize: 13, color: colors.textMuted },
+  statValue: { fontSize: 13, fontWeight: "500", color: colors.text },
+  errorText: { fontSize: 13, color: colors.error, textAlign: "center" },
   hintBtn: { alignSelf: "center", paddingVertical: 4, paddingHorizontal: 8 },
   hintBtnText: { fontSize: 13, fontWeight: "600" },
 });

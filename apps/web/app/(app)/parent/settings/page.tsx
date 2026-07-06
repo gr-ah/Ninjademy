@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { ParentSettingsForm } from "@/components/parent/parent-settings-form";
 import { PasscodeSetup } from "@/components/parent/passcode-setup";
+import { ReminderOptInToggle } from "@/components/parent/reminder-opt-in-toggle";
+import { DeleteAccountSection } from "@/components/parent/delete-account-section";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function ParentSettingsPage() {
   const profile = await getProfile();
@@ -21,12 +24,21 @@ export default async function ParentSettingsPage() {
   return (
     <div
       className="max-w-md flex flex-col gap-6 rounded-xl p-6"
-      style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+      style={{ background: "var(--overlay)", border: "1px solid var(--border)" }}
     >
       <h1 className="text-lg font-semibold">Account settings</h1>
       <ParentSettingsForm currentName={profile.name ?? ""} currentEmail={profile.email ?? ""} />
-      <hr style={{ borderColor: "rgba(255,255,255,0.08)" }} />
+      <hr style={{ borderColor: "var(--border)" }} />
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Appearance</span>
+        <ThemeToggle showLabels />
+      </div>
+      <hr style={{ borderColor: "var(--border)" }} />
       <PasscodeSetup hasPasscode={hasPasscode} />
+      <hr style={{ borderColor: "var(--border)" }} />
+      <ReminderOptInToggle currentOptIn={profile.daily_reminder_opt_in} />
+      <hr style={{ borderColor: "var(--border)" }} />
+      <DeleteAccountSection />
     </div>
   );
 }

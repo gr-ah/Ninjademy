@@ -160,7 +160,7 @@ The invariant to protect: **nothing reads Paddle at play-time, and nothing about
 
 ## Operational note: manual override (Phase 1)
 
-Phase 1 ships with a column-level privilege lock (see `022_entitlements.sql`) that revokes `UPDATE` on the entitlement columns from the `authenticated` role — a user's own Supabase client cannot self-grant access. Flip a user to `active` for testing or comping via the Supabase SQL editor (or any service-role client), which bypasses that restriction:
+Phase 1 ships with a column-level privilege lock (see `037_entitlements.sql`) that revokes `UPDATE` on the entitlement columns from the `authenticated` role — a user's own Supabase client cannot self-grant access. Flip a user to `active` for testing or comping via the Supabase SQL editor (or any service-role client), which bypasses that restriction:
 
 ```sql
 update public.users set entitlement_status = 'active' where email = '<email>';

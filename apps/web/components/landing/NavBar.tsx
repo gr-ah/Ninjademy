@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 function MochiSvg({ size = 26 }: { size?: number }) {
   return (
@@ -51,9 +52,9 @@ export function NavBar() {
         alignItems: "center",
         justifyContent: "space-between",
         padding: "18px 48px",
-        background: "rgba(10, 9, 22, 0.8)",
+        background: "var(--color-kid-surface)",
         backdropFilter: "blur(16px)",
-        borderBottom: "1px solid rgba(255,255,255,0.07)",
+        borderBottom: "1px solid var(--kid-border)",
       }}
     >
       <div
@@ -76,23 +77,23 @@ export function NavBar() {
             <a
               href={`#${label.toLowerCase().replace(/ /g, "-")}`}
               className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded"
-              style={{ textDecoration: "none", color: "#b7b2dc", fontSize: 14, fontWeight: 700 }}
+              style={{ textDecoration: "none", color: "var(--color-kid-text-secondary)", fontSize: 14, fontWeight: 700 }}
             >
               {label}
             </a>
           </li>
         ))}
         {/* Divider */}
-        <li aria-hidden="true" style={{ width: 1, height: 16, background: "rgba(255,255,255,0.12)" }} />
+        <li aria-hidden="true" style={{ width: 1, height: 16, background: "var(--kid-border-strong)" }} />
         <li>
           <a
             href="#sign-in"
             style={{
               textDecoration: "none",
-              color: "#f6f4ff",
+              color: "var(--color-kid-text)",
               fontSize: 14,
               fontWeight: 700,
-              borderBottom: "1px solid rgba(255,255,255,0.25)",
+              borderBottom: "1px solid var(--kid-border-strong)",
               paddingBottom: 1,
             }}
           >
@@ -101,28 +102,32 @@ export function NavBar() {
         </li>
       </ul>
 
-      {/* Scroll-reveal CTA — hidden until hero scrolls out of view */}
-      <a
-        href="#sign-in"
-        aria-hidden={!showCta}
-        tabIndex={showCta ? 0 : -1}
-        style={{
-          textDecoration: "none",
-          background: "#22c55e",
-          color: "#fff",
-          fontSize: 14,
-          fontWeight: 800,
-          padding: "10px 22px",
-          borderRadius: 999,
-          boxShadow: "0 0 20px rgba(34,197,94,0.4)",
-          opacity: showCta ? 1 : 0,
-          transform: showCta ? "translateX(0) scale(1)" : "translateX(8px) scale(0.95)",
-          transition: "opacity 0.3s ease, transform 0.3s ease",
-          pointerEvents: showCta ? "auto" : "none",
-        }}
-      >
-        Start free
-      </a>
+      {/* Right cluster — theme switch sits in the top-right corner; the CTA
+          fades in to its left once the hero scrolls out of view. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <a
+          href="#sign-in"
+          aria-hidden={!showCta}
+          tabIndex={showCta ? 0 : -1}
+          style={{
+            textDecoration: "none",
+            background: "#22c55e",
+            color: "#fff",
+            fontSize: 14,
+            fontWeight: 800,
+            padding: "10px 22px",
+            borderRadius: 999,
+            boxShadow: "0 0 20px rgba(34,197,94,0.4)",
+            opacity: showCta ? 1 : 0,
+            transform: showCta ? "translateX(0) scale(1)" : "translateX(8px) scale(0.95)",
+            transition: "opacity 0.3s ease, transform 0.3s ease",
+            pointerEvents: showCta ? "auto" : "none",
+          }}
+        >
+          Start free
+        </a>
+        <ThemeToggle variant="kid" />
+      </div>
     </nav>
   );
 }

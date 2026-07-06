@@ -30,7 +30,7 @@ export default async function EditChildPage({
     <div className="max-w-md flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">Edit child</h1>
-        <p className="text-sm text-neutral-400 mt-1">{child.email}</p>
+        <p className="text-sm text-fg-muted mt-1">{child.email}</p>
       </div>
       <EditChildForm childId={childId} currentName={child.name ?? ""} />
     </div>

@@ -9,7 +9,7 @@ import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
 import { SwitchToChildButton } from "@/components/parent/switch-to-child-button";
-import type { ChildProfile, SessionSummary, WeeklyAccuracyPoint, Subject } from "@ninjademy/types";
+import type { ChildProfile, SessionSummary, SubjectLevelReset, DailyAccuracyPoint, Subject } from "@ninjademy/types";
 
 const PAGE_SIZE = 20;
 
@@ -26,10 +26,10 @@ export default async function ParentDashboardPage({
 
   const supabase = await createClient();
 
-  type ChildRow = { id: string; email: string | null; name: string | null; paused: boolean | null; created_at: string };
+  type ChildRow = { id: string; email: string | null; name: string | null; paused: boolean | null; leaderboard_opt_out: boolean | null; created_at: string };
   const { data: childRows } = (await supabase
     .from("users")
-    .select("id, email, name, paused, created_at")
+    .select("id, email, name, paused, leaderboard_opt_out, created_at")
     .eq("parent_id", user.id)
     .order("created_at", { ascending: true })) as { data: ChildRow[] | null };
 
@@ -38,6 +38,7 @@ export default async function ParentDashboardPage({
     email: c.email ?? "",
     name: c.name ?? "",
     paused: c.paused ?? false,
+    leaderboardOptOut: c.leaderboard_opt_out ?? false,
     createdAt: c.created_at,
   }));
 
@@ -45,10 +46,10 @@ export default async function ParentDashboardPage({
     return (
       <div
         className="flex flex-col gap-3 rounded-xl p-8 max-w-sm"
-        style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+        style={{ background: "var(--overlay)", border: "1px solid var(--border)" }}
       >
         <h1 className="text-lg font-semibold">No children yet</h1>
-        <p className="text-sm text-neutral-400">Add a child account to start monitoring their progress.</p>
+        <p className="text-sm text-fg-muted">Add a child account to start monitoring their progress.</p>
         <Link
           href="/parent/children/new"
           className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
@@ -65,7 +66,7 @@ export default async function ParentDashboardPage({
 
   const selectedChild = children.find((c) => c.id === childId)!;
 
-  const [{ data: levelRows }, historyResult, accuracyResult] = await Promise.all([
+  const [{ data: levelRows }, historyResult, resetsResult, accuracyResult] = await Promise.all([
     supabase
       .from("subject_levels")
       .select("subject, level, xp")
@@ -75,11 +76,17 @@ export default async function ParentDashboardPage({
       p_limit: PAGE_SIZE + 1,
       p_offset: (page - 1) * PAGE_SIZE,
     }),
-    supabase.rpc("get_child_weekly_accuracy", { p_child_id: childId }),
+    supabase.rpc("get_child_reset_history", {
+      p_child_id: childId,
+      p_limit: PAGE_SIZE,
+      p_offset: (page - 1) * PAGE_SIZE,
+    }),
+    supabase.rpc("get_child_daily_accuracy", { p_child_id: childId }),
   ]);
 
   type SessionRow = { id: string; subject: string; started_at: string; ended_at: string; duration_seconds: number; question_count: number; correct_count: number };
-  type AccuracyRow = { week_start: string; subject: string; accuracy: number };
+  type ResetRow = { id: string; subject: string; previous_level: number; target_level: number; reset_at: string };
+  type AccuracyRow = { day_start: string; subject: string; accuracy: number };
 
   const rawSessions: SessionRow[] = (historyResult.data ?? []) as SessionRow[];
   const hasMore = rawSessions.length > PAGE_SIZE;
@@ -94,15 +101,23 @@ export default async function ParentDashboardPage({
     accuracy: s.question_count > 0 ? (s.correct_count ?? 0) / s.question_count : 0,
   }));
 
-  const chartData: WeeklyAccuracyPoint[] = ((accuracyResult.data ?? []) as AccuracyRow[]).map((r) => ({
-    weekStart: r.week_start,
+  const resets: SubjectLevelReset[] = ((resetsResult.data ?? []) as ResetRow[]).map((r) => ({
+    id: r.id,
+    subject: r.subject as Subject,
+    previousLevel: r.previous_level,
+    targetLevel: r.target_level,
+    resetAt: r.reset_at,
+  }));
+
+  const chartData: DailyAccuracyPoint[] = ((accuracyResult.data ?? []) as AccuracyRow[]).map((r) => ({
+    dayStart: r.day_start,
     subject: r.subject as Subject,
     accuracy: Number(r.accuracy),
   }));
 
   const card = {
-    background: "rgba(255,255,255,0.04)",
-    border: "1px solid rgba(255,255,255,0.08)",
+    background: "var(--overlay)",
+    border: "1px solid var(--border)",
     borderRadius: 16,
     padding: 20,
   } as const;
@@ -112,7 +127,7 @@ export default async function ParentDashboardPage({
       {/* Child selector + actions */}
       <div
         className="flex items-center justify-between rounded-xl px-4 py-3"
-        style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+        style={{ background: "var(--overlay)", border: "1px solid var(--border)" }}
       >
         <React.Suspense fallback={<div className="h-8" />}>
           <ChildSelector children={children} selectedChildId={childId} />
@@ -121,7 +136,7 @@ export default async function ParentDashboardPage({
           <SwitchToChildButton childId={childId} childName={selectedChild.name} />
           <Link
             href={`/parent/children/${childId}`}
-            className="text-xs text-neutral-500 hover:text-neutral-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="text-xs text-fg-faint hover:text-fg-muted transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Edit
           </Link>
@@ -138,33 +153,38 @@ export default async function ParentDashboardPage({
         {/* Left column */}
         <div className="flex flex-col gap-4">
           <section style={card}>
-            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">
+            <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">
               {selectedChild.name}&apos;s Progress
             </h2>
             <SubjectLevelGrid levels={levelRows ?? []} />
           </section>
 
           <section style={card}>
-            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">Controls</h2>
-            <PrivacyControls childId={childId} paused={selectedChild.paused} />
+            <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">Controls</h2>
+            <PrivacyControls
+              childId={childId}
+              paused={selectedChild.paused}
+              leaderboardOptOut={selectedChild.leaderboardOptOut}
+            />
           </section>
         </div>
 
         {/* Right column */}
         <div className="flex flex-col gap-4">
           <section style={card}>
-            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">
-              Weekly Accuracy
+            <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">
+              Daily Accuracy
             </h2>
             <AccuracyChart data={chartData} />
           </section>
 
           <section style={card}>
-            <h2 className="text-xs uppercase tracking-widest text-neutral-500 mb-3">
+            <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">
               Session History (last 30 days)
             </h2>
             <SessionHistoryTable
               sessions={sessions}
+              resets={resets}
               page={page}
               hasMore={hasMore}
               childId={childId}

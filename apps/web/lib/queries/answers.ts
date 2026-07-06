@@ -4,7 +4,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DBClient = SupabaseClient<any, any>;
 
-type QuestionRow = { prompt: string; answer: string; explanation: string | null; level: number };
+type QuestionRow = {
+  prompt: string;
+  answer: string;
+  answer_alternatives: string[] | null;
+  explanation: string | null;
+  level: number;
+};
 type AnswerRecord = { answered_at: string | null; correct: boolean | null; served_at: string | null };
 
 export async function getQuestion(
@@ -13,7 +19,7 @@ export async function getQuestion(
 ): Promise<QuestionRow | null> {
   const { data } = await supabase
     .from("questions")
-    .select("prompt, answer, explanation, level")
+    .select("prompt, answer, answer_alternatives, explanation, level")
     .eq("id", questionId)
     .single();
   return data as QuestionRow | null;
@@ -70,6 +76,27 @@ export async function countCorrectInSession(
     .eq("session_id", sessionId)
     .eq("correct", true);
   return count ?? 0;
+}
+
+// Trailing run of correct answers, newest first — the just-recorded answer is the
+// most recent, so the returned streak includes it.
+export async function getCurrentStreak(
+  supabase: DBClient,
+  sessionId: string
+): Promise<number> {
+  const { data } = await supabase
+    .from("session_questions")
+    .select("correct, answered_at")
+    .eq("session_id", sessionId)
+    .not("answered_at", "is", null)
+    .order("answered_at", { ascending: false });
+  if (!data) return 0;
+  let streak = 0;
+  for (const row of data as { correct: boolean | null }[]) {
+    if (!row.correct) break;
+    streak++;
+  }
+  return streak;
 }
 
 type FullQuestionRow = { prompt: string; options: string[] | null; answer: string; explanation: string | null; hint: string | null; level: number };

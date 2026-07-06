@@ -51,20 +51,42 @@ export const BELTS: Belt[] = [
     hex: "#1a1a2e",
   },
   {
-    name: "Black Belt 1st Dan",
+    name: "Black Belt",
     description: "Culmination of dedication and training — 1st Degree Black Belt.",
     hex: "#374151",
   },
 ];
 
+/** Black or white, whichever reads better on the given belt colour. */
+export function readableTextOn(hex: string): string {
+  const h = hex.replace("#", "");
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? "#1a1a1a" : "#ffffff";
+}
+
 export const LEVELS_PER_BELT = 10;
 export const TOTAL_LEVELS = BELTS.length * LEVELS_PER_BELT; // 100
 export const QUESTIONS_PER_LEVEL = 20;
-export const PASS_THRESHOLD = 0.8; // 16 of 20
+export const PASS_THRESHOLD = 0.8; // 16 of 20 (or 8 of 10 — see getQuestionsPerLevel)
+
+// White Belt levels 1–2 are a shorter on-ramp so new users hit their first
+// level-up faster; every other level uses the standard QUESTIONS_PER_LEVEL.
+const SHORT_LEVELS = new Set([1, 2]);
+const SHORT_LEVEL_QUESTIONS = 10;
+
+export function getQuestionsPerLevel(level: number): number {
+  return SHORT_LEVELS.has(level) ? SHORT_LEVEL_QUESTIONS : QUESTIONS_PER_LEVEL;
+}
+
+export function getBeltIndexForLevel(level: number): number {
+  return Math.min(Math.floor((level - 1) / LEVELS_PER_BELT), BELTS.length - 1);
+}
 
 export function getBeltForLevel(level: number): Belt {
-  const index = Math.min(Math.floor((level - 1) / LEVELS_PER_BELT), BELTS.length - 1);
-  return BELTS[index]!;
+  return BELTS[getBeltIndexForLevel(level)]!;
 }
 
 export function getLevelWithinBelt(level: number): number {

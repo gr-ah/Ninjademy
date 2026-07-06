@@ -1,16 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import type { CSSProperties } from "react";
+import Image from "next/image";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
+import { ScribblePad } from "./scribble-pad";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
+import { streakMultiplier, STREAK_TIER_1 } from "@/lib/streak";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, getQuestionsPerLevel } from "@/lib/belts";
 import { KidButton } from "@/components/kid/kid-button";
 import { StatChip } from "@/components/kid/stat-chip";
 import { BeltUpModal } from "@/components/kid/belt-up-modal";
+import { LevelUpModal } from "@/components/kid/level-up-modal";
+import { ThemeToggle } from "@/components/theme-toggle";
 export type { ClientQuestion } from "@/lib/questions";
 
 interface AnswerResult {
@@ -74,20 +79,33 @@ export function SessionPlayer({
   const [lastResult, setLastResult] = useState<AnswerResult | null>(null);
   const [results, setResults] = useState<AnswerResult[]>([]);
   const [currentLevel, setCurrentLevel] = useState(initialLevel);
-  const [, setFirstAttemptsAnswered] = useState(initialFirstAttemptsAnswered);
+  const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(initialFirstAttemptsAnswered);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const [showBeltUp, setShowBeltUp] = useState(false);
+  const [showLevelUp, setShowLevelUp] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
   const [streak, setStreak] = useState(0);
   const [streakCheer, setStreakCheer] = useState<string | null>(null);
+  const [scribbleOpen, setScribbleOpen] = useState(false);
+  // Lazy-mounts the pad on first open (so its canvas sizes against real,
+  // visible dimensions) and stays mounted — hidden via CSS, not unmounted —
+  // across Done/reopen so strokes persist. Reset per question below.
+  const [scribbleEverOpened, setScribbleEverOpened] = useState(false);
 
   const question = queue[currentIndex];
+
+  useEffect(() => {
+    setScribbleEverOpened(false);
+  }, [question?.id]);
+
   if (!question) return null;
 
-  const progressPct = Math.round((currentIndex / queue.length) * 100);
   const belt = getBeltForLevel(currentLevel);
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
+  const ninjaRank = getNinjaRank(subject, currentLevel);
+  // Brand green fill per design spec: green = progress within belt, amber = XP/reward only
+  const levelProgressPct = Math.min(Math.round((firstAttemptsAnswered / getQuestionsPerLevel(currentLevel)) * 100), 100);
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;
@@ -125,9 +143,14 @@ export function SessionPlayer({
 
       setPhase("feedback");
 
-      // Detect belt change for celebration modal
-      if (result.leveledUp && getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name) {
-        setShowBeltUp(true);
+      // Route level-up to the right modal: BeltUpModal for belt crossings, LevelUpModal within-belt
+      if (result.leveledUp) {
+        const beltChanged = getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name;
+        if (beltChanged) {
+          setShowBeltUp(true);
+        } else {
+          setShowLevelUp(true);
+        }
       }
     } catch (err) {
       setSubmitError(
@@ -175,6 +198,7 @@ export function SessionPlayer({
       setSubmittedQuestion(null);
       setHint(null);
       setLoadingHint(false);
+      setScribbleOpen(false);
       setPhase("question");
     }
   };
@@ -209,25 +233,93 @@ export function SessionPlayer({
   const correctAnswer = phase === "feedback" && lastResult?.correct ? selectedAnswer : null;
 
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "16px 16px 32px", display: "flex", flexDirection: "column", gap: 16, minHeight: "100vh" }}>
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        minHeight: "100vh",
+        "--dojo-subject": `var(--color-subject-${subject})`,
+        "--dojo-belt": belt.hex,
+      } as CSSProperties}
+    >
+    <div
+      style={{
+        maxWidth: 480,
+        margin: "0 auto",
+        padding: "56px 16px 32px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 16,
+        position: "relative",
+      }}
+    >
+      <div style={{ position: "absolute", top: 16, right: 16, zIndex: 1 }}>
+        <ThemeToggle variant="kid" />
+      </div>
+
       {showBeltUp && lastResult && (
         <BeltUpModal
           beltName={getBeltForLevel(lastResult.newLevel).name}
+          subject={subject}
+          newLevel={lastResult.newLevel}
           xpEarned={lastResult.xpEarned}
           onContinue={() => setShowBeltUp(false)}
         />
       )}
 
-      {/* Top bar */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 8 }}>
-        <StatChip tone="brand">{`${belt.name} · Lv ${levelWithinBelt}/${LEVELS_PER_BELT} · ${subject}`}</StatChip>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
-            {currentIndex + 1} of {queue.length}
-          </span>
-          <div style={{ width: 80, height: 6, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden" }}>
-            <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${progressPct}%`, transition: "width .3s ease" }} />
+      {showLevelUp && lastResult && (
+        <LevelUpModal
+          subject={subject}
+          newLevel={lastResult.newLevel}
+          xpEarned={lastResult.xpEarned}
+          onContinue={() => setShowLevelUp(false)}
+        />
+      )}
+
+      {/* Top bar — row 1: ninja rank chip + question position */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <StatChip tone="brand">{`${ninjaRank} · ${belt.name} · ${levelWithinBelt}/${LEVELS_PER_BELT}`}</StatChip>
+        <span style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
+          Q {currentIndex + 1} of {queue.length}
+        </span>
+      </div>
+
+      {/* Top bar — row 2: streak badge (amber chip per spec) + level progress bar (brand green per spec) */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        {streak >= STREAK_TIER_1 && (
+          <div
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              background: "rgba(245,158,11,.14)",
+              border: "1px solid rgba(245,158,11,.28)",
+              borderRadius: 999,
+              padding: "3px 10px",
+              fontSize: 11,
+              fontWeight: 700,
+              color: "#fbbf24",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 2c0 6-6 8-6 14a6 6 0 0 0 12 0c0-6-6-8-6-14z" />
+              <path d="M12 12c0 3-2 4-2 7a2 2 0 0 0 4 0c0-3-2-4-2-7z" />
+            </svg>
+            {streak} streak{` · ${streakMultiplier(streak)}×`}
           </div>
+        )}
+        {/* Brand green fill — green = progress within belt per design spec.
+            No numeric label here: the "Q x of y" counter above and the streak
+            badge already convey position/mastery, so this bar is visual-only. */}
+        <div
+          style={{ width: 80, height: 5, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden", marginLeft: "auto" }}
+          role="progressbar"
+          aria-label="Progress toward leveling up"
+          aria-valuenow={levelProgressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${levelProgressPct}%`, transition: "width .4s ease" }} />
         </div>
       </div>
 
@@ -254,52 +346,82 @@ export function SessionPlayer({
         </p>
       </div>
 
-      {/* Answer tiles */}
-      <QuestionCard
-        question={(phase === "feedback" ? submittedQuestion : question) ?? question}
-        selectedAnswer={selectedAnswer}
-        onSelect={setSelectedAnswer}
-        disabled={phase === "feedback" || submitting}
-        correctAnswer={correctAnswer}
-      />
-
-      {/* Hint */}
-      {phase === "question" && (
-        <div style={{ textAlign: "center" }}>
-          {hint ? (
-            <div
-              style={{
-                background: "rgba(99,102,241,.08)",
-                border: "1px solid rgba(99,102,241,.2)",
-                borderRadius: "var(--kid-radius-tile)",
-                padding: "10px 14px",
-              }}
-            >
-              <p style={{ fontSize: 13, color: "var(--color-brand-400)", margin: 0 }}>{hint}</p>
-            </div>
-          ) : (
-            <button
-              onClick={handleGetHint}
-              disabled={loadingHint}
-              style={{
-                background: "transparent",
-                border: "none",
-                color: loadingHint ? "var(--color-kid-text-tertiary)" : "var(--color-brand-400)",
-                fontSize: 13,
-                fontWeight: 600,
-                fontFamily: "var(--font-kid)",
-                cursor: loadingHint ? "default" : "pointer",
-                padding: "4px 0",
-                opacity: loadingHint ? 0.5 : 1,
-              }}
-            >
-              {loadingHint ? "Getting hint…" : "Get a Hint"}
-            </button>
-          )}
+      {/* Scribble pad stays mounted across Done/reopen so strokes persist —
+          only the question-keyed remount (next question) or its own Clear
+          button resets the canvas. */}
+      {scribbleEverOpened && (
+        <div style={{ display: scribbleOpen ? "block" : "none" }}>
+          <ScribblePad key={question.id} onClose={() => setScribbleOpen(false)} />
         </div>
       )}
+      {!scribbleOpen && (
+        <>
+          {/* Answer tiles */}
+          <QuestionCard
+            question={(phase === "feedback" ? submittedQuestion : question) ?? question}
+            selectedAnswer={selectedAnswer}
+            onSelect={setSelectedAnswer}
+            disabled={phase === "feedback" || submitting}
+            correctAnswer={correctAnswer}
+          />
 
-      {submitError && (
+          {/* Hint + scribble pad toggle */}
+          {phase === "question" && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16 }}>
+              {hint ? (
+                <div
+                  style={{
+                    background: "rgba(99,102,241,.08)",
+                    border: "1px solid rgba(99,102,241,.2)",
+                    borderRadius: "var(--kid-radius-tile)",
+                    padding: "10px 14px",
+                  }}
+                >
+                  <p style={{ fontSize: 13, color: "var(--color-brand-400)", margin: 0 }}>{hint}</p>
+                </div>
+              ) : (
+                <button
+                  onClick={handleGetHint}
+                  disabled={loadingHint}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    color: loadingHint ? "var(--color-kid-text-tertiary)" : "var(--color-brand-400)",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    fontFamily: "var(--font-kid)",
+                    cursor: loadingHint ? "default" : "pointer",
+                    padding: "4px 0",
+                    opacity: loadingHint ? 0.5 : 1,
+                  }}
+                >
+                  {loadingHint ? "Getting hint…" : "Get a Hint"}
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setScribbleOpen(true);
+                  setScribbleEverOpened(true);
+                }}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  color: "var(--color-kid-text-secondary)",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  fontFamily: "var(--font-kid)",
+                  cursor: "pointer",
+                  padding: "4px 0",
+                }}
+              >
+                ✏️ Scribble
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {!scribbleOpen && submitError && (
         <p role="alert" style={{ fontSize: 13, color: "var(--color-error)", textAlign: "center" }}>
           {submitError}
         </p>
@@ -347,65 +469,64 @@ export function SessionPlayer({
             textAlign: "center",
           }}
         >
+          {streak === 10 && (
+            <Image
+              src="/brand/streak-10-flame-medallion.svg"
+              alt=""
+              width={84}
+              height={84}
+              style={{ margin: "0 auto 8px" }}
+            />
+          )}
           <p style={{ fontWeight: 800, fontSize: 14, color: "#fbbf24", margin: 0 }}>
             {streakCheer}
           </p>
         </div>
       )}
 
-      {/* Inline level-up message */}
-      {phase === "feedback" && lastResult?.leveledUp && (
-        <div
-          style={{
-            background: "rgba(245,158,11,.12)",
-            border: "1px solid var(--color-accent)",
-            borderRadius: "var(--kid-radius-tile)",
-            padding: "10px 16px",
-            textAlign: "center",
-          }}
-        >
-          <p style={{ fontWeight: 800, fontSize: 14, color: "#fbbf24", margin: 0 }}>
-            Level up! You&apos;re now {getBeltForLevel(lastResult.newLevel).name}, Level {getLevelWithinBelt(lastResult.newLevel)}/{LEVELS_PER_BELT}.
+      {/* Level-up celebration handled by LevelUpModal (within-belt) and BeltUpModal (belt crossing) */}
+
+      {!scribbleOpen && (
+        <>
+          {/* CTA row */}
+          <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
+            {phase === "question" && (
+              <KidButton onClick={handleSubmit} disabled={!selectedAnswer || submitting} style={{ flex: 1 }}>
+                {submitting ? "Checking…" : "Submit"}
+              </KidButton>
+            )}
+            {phase === "feedback" && (
+              <KidButton onClick={handleNext} disabled={finishing} style={{ flex: 1 }}>
+                {finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : "Next"}
+              </KidButton>
+            )}
+            <button
+              onClick={handleQuit}
+              disabled={finishing || quitting}
+              style={{
+                padding: "14px 20px",
+                borderRadius: "var(--kid-radius-pill)",
+                border: "1px solid var(--kid-border-strong)",
+                background: "transparent",
+                color: "var(--color-kid-text-secondary)",
+                fontFamily: "var(--font-kid)",
+                fontSize: 14,
+                fontWeight: 700,
+                cursor: finishing || quitting ? "default" : "pointer",
+                opacity: finishing || quitting ? 0.5 : 1,
+              }}
+            >
+              {quitting ? "Quitting…" : "Quit"}
+            </button>
+          </div>
+
+          {/* XP indicator */}
+          <p style={{ textAlign: "center", fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: -8 }}>
+      {`${sessionXP} XP this session`}
           </p>
-        </div>
+        </>
       )}
-
-      {/* CTA row */}
-      <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
-        {phase === "question" && (
-          <KidButton onClick={handleSubmit} disabled={!selectedAnswer || submitting} style={{ flex: 1 }}>
-            {submitting ? "Checking…" : "Submit"}
-          </KidButton>
-        )}
-        {phase === "feedback" && (
-          <KidButton onClick={handleNext} disabled={finishing} style={{ flex: 1 }}>
-            {finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : "Next"}
-          </KidButton>
-        )}
-        <button
-          onClick={handleQuit}
-          disabled={finishing || quitting}
-          style={{
-            padding: "14px 20px",
-            borderRadius: "var(--kid-radius-pill)",
-            border: "1px solid var(--kid-border-strong)",
-            background: "transparent",
-            color: "var(--color-kid-text-secondary)",
-            fontFamily: "var(--font-kid)",
-            fontSize: 14,
-            fontWeight: 700,
-            cursor: finishing || quitting ? "default" : "pointer",
-            opacity: finishing || quitting ? 0.5 : 1,
-          }}
-        >
-          {quitting ? "Quitting…" : "Quit"}
-        </button>
-      </div>
-
-      {/* XP indicator */}
-      <p style={{ textAlign: "center", fontSize: 12, color: "var(--color-kid-text-tertiary)", marginTop: -8 }}>
-  {`${sessionXP} XP this session`}
-      </p>
+    </div>
     </div>
   );
 }
@@ -429,7 +550,25 @@ function Summary({
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
 
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "32px 16px", display: "flex", flexDirection: "column", gap: 20, minHeight: "100vh" }}>
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        minHeight: "100vh",
+        "--dojo-subject": `var(--color-subject-${subject})`,
+        "--dojo-belt": belt.hex,
+      } as CSSProperties}
+    >
+    <div
+      style={{
+        maxWidth: 480,
+        margin: "0 auto",
+        padding: "32px 16px",
+        display: "flex",
+        flexDirection: "column",
+        gap: 20,
+        position: "relative",
+      }}
+    >
       <div style={{ textAlign: "center", paddingTop: 16 }}>
         <p style={{ fontWeight: 800, fontSize: 26, lineHeight: 1.2, marginBottom: 4 }}>
           Session complete
@@ -453,7 +592,8 @@ function Summary({
         {[
           { label: "Score", value: `${correctCount} / ${total}`, color: "var(--color-kid-text)" },
           { label: "XP earned", value: `+${xpEarned} XP`, color: "#fbbf24" },
-          { label: "Belt rank", value: `${belt.name}, Lv ${levelWithinBelt}/${LEVELS_PER_BELT}`, color: "var(--color-brand-400)" },
+          { label: "Rank", value: getNinjaRank(subject, currentLevel), color: "var(--color-brand-400)" },
+          { label: "Belt", value: `${belt.name}, Lv ${levelWithinBelt}/${LEVELS_PER_BELT}`, color: "var(--color-kid-text-secondary)" },
         ].map(({ label, value, color }) => (
           <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ fontSize: 14, color: "var(--color-kid-text-secondary)" }}>{label}</span>
@@ -501,7 +641,8 @@ function Summary({
         >
           Train again
         </a>
-        <Link
+        {/* Full nav (not Link) so the dashboard re-reads levels after a level-up */}
+        <a
           href="/dashboard"
           className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           style={{
@@ -519,8 +660,9 @@ function Summary({
           }}
         >
           Back to dojo
-        </Link>
+        </a>
       </div>
+    </div>
     </div>
   );
 }

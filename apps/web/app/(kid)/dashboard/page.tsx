@@ -1,48 +1,27 @@
+import type { CSSProperties } from "react";
 import { getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
-import { createAdminClient } from "@/lib/supabase-admin";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
 import { SUBJECTS, XP_PER_LEVEL } from "@/lib/subject-config";
 import { getAllSubjectLevels } from "@/lib/queries/subject-levels";
-import { getOpenSessions } from "@/lib/queries/sessions";
+import { getOpenSessions, hasPlayedToday } from "@/lib/queries/sessions";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
-import { SubjectTile } from "@/components/kid/subject-tile";
+import { SubjectProgressCard } from "@/components/kid/subject-progress-card";
 import { StatChip } from "@/components/kid/stat-chip";
 import { ParentModeButton } from "@/components/kid/parent-mode-button";
-import { signOut } from "@/app/(kid)/actions";
-import { DELEGATE_COOKIE } from "@/lib/delegate";
+import { DeleteAccountButton } from "@/components/kid/delete-account-button";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { signOut, updateStudentReminderOptIn } from "@/app/(kid)/actions";
+import { getEffectiveProfile } from "@/lib/delegate";
+import { isMinor } from "@/lib/age";
 
 export default async function KidDashboardPage() {
   const profile = await getProfile();
   if (!profile) redirect("/");
 
-  const jar = await cookies();
-  const delegateChildId = jar.get(DELEGATE_COOKIE)?.value ?? null;
-
-  // Delegate mode: parent is logged in but viewing a child's experience.
-  // Verify the child actually belongs to this parent before proceeding.
-  let effectiveProfile = profile;
-  if (delegateChildId && profile.role === "parent") {
-    const admin = createAdminClient();
-    type UserRow = { id: string; name: string; role: string; paused: boolean | null; email: string; parent_id: string | null; created_at: string };
-    const { data: childRow } = await admin
-      .from("users")
-      .select("id, name, role, paused, email, parent_id, created_at")
-      .eq("id", delegateChildId)
-      .eq("parent_id", profile.id)
-      .single() as { data: UserRow | null };
-    if (!childRow) redirect("/parent/dashboard");
-    effectiveProfile = {
-      ...childRow,
-      paused: childRow.paused ?? false,
-      parent_id: childRow.parent_id ?? null,
-    };
-  } else if (profile.role === "parent") {
-    redirect("/parent/dashboard");
-  }
+  const { effectiveProfile, delegateChildId } = await getEffectiveProfile(profile);
 
   if (effectiveProfile.paused) {
     return (
@@ -55,9 +34,10 @@ export default async function KidDashboardPage() {
   }
 
   const supabase = await createClient();
-  const [levels, openSessions] = await Promise.all([
+  const [levels, openSessions, playedToday] = await Promise.all([
     getAllSubjectLevels(supabase, effectiveProfile.id),
     getOpenSessions(supabase, effectiveProfile.id),
+    hasPlayedToday(supabase, effectiveProfile.id),
   ]);
 
   const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
@@ -80,11 +60,38 @@ export default async function KidDashboardPage() {
   const resumable = resumableSessions[0];
   const firstName = effectiveProfile.name?.split(" ")[0] ?? "ninja";
 
+  // Self-delete is only offered to an unlinked, over-13 student — a linked
+  // account is removed via the parent's own removeChild flow instead.
+  const canDeleteOwnAccount =
+    effectiveProfile.parent_id === null &&
+    !!effectiveProfile.birth_month &&
+    !!effectiveProfile.birth_year &&
+    !isMinor(effectiveProfile.birth_month, effectiveProfile.birth_year);
+
   const mathLevel = levelMap["math"]?.level ?? 1;
   const primaryBelt = getBeltForLevel(mathLevel);
 
+  // "Current" subject for the dojo background: whatever's resumable, else
+  // whichever subject the student has progressed furthest in, else math.
+  const activeSubject =
+    resumable?.subject ??
+    levels.reduce((best, l) => (l.level > (levelMap[best]?.level ?? 1) ? l.subject : best), "math" as typeof levels[number]["subject"]);
+  const activeBelt = getBeltForLevel(levelMap[activeSubject]?.level ?? 1);
+
   return (
-    <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px" }}>
+    <div
+      className="dojo-bg-tatami"
+      style={{
+        minHeight: "100vh",
+        "--dojo-subject": `var(--color-subject-${activeSubject})`,
+        "--dojo-belt": activeBelt.hex,
+      } as CSSProperties}
+    >
+    <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px", position: "relative" }}>
+      <div style={{ position: "absolute", top: 20, right: 16, zIndex: 1 }}>
+        <ThemeToggle variant="kid" />
+      </div>
+
       {/* Header — mascot + greeting */}
       <div style={{ textAlign: "center", paddingTop: 12, marginBottom: 20 }}>
         <Image
@@ -103,10 +110,82 @@ export default async function KidDashboardPage() {
       </div>
 
       {/* Stat chips */}
-      <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 28 }}>
+      <div style={{ display: "flex", gap: 8, justifyContent: "center", flexWrap: "wrap", marginBottom: 12 }}>
         <StatChip tone="amber">{`${totalXp} XP`}</StatChip>
         <StatChip tone="brand">{primaryBelt.name}</StatChip>
       </div>
+
+      <div style={{ display: "flex", gap: 16, justifyContent: "center", marginBottom: 28 }}>
+        <Link
+          href="/leaderboard"
+          style={{ fontSize: 12, fontWeight: 700, color: "var(--color-brand-400)", textDecoration: "none" }}
+        >
+          🏆 Leaderboard
+        </Link>
+        <Link
+          href="/hall-of-fame"
+          style={{ fontSize: 12, fontWeight: 700, color: "var(--color-brand-400)", textDecoration: "none" }}
+        >
+          🥋 Hall of Fame
+        </Link>
+      </div>
+
+      {/* Daily reminder banner — only when nothing's been played yet today and
+          the student hasn't opted out. Sits above the resume banner so the
+          two don't compete for attention. */}
+      {!playedToday && effectiveProfile.daily_reminder_opt_in && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "14px 16px",
+            background: "var(--color-kid-surface)",
+            border: "1px solid var(--kid-border-strong)",
+            borderRadius: "var(--kid-radius-card)",
+            marginBottom: 20,
+            gap: 12,
+          }}
+        >
+          <div style={{ flex: 1 }}>
+            <p style={{ fontWeight: 800, fontSize: 14, color: "var(--color-kid-text)", marginBottom: 2 }}>
+              You haven&apos;t trained today
+            </p>
+            <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)", marginBottom: 8 }}>
+              Jump in to keep going!
+            </p>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <Link
+                href={`/play/${activeSubject}`}
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+                style={{ fontSize: 13, fontWeight: 700, color: "var(--color-brand-400)", textDecoration: "none" }}
+              >
+                Start training →
+              </Link>
+              <form
+                action={async () => {
+                  "use server";
+                  await updateStudentReminderOptIn(false);
+                }}
+              >
+                <button
+                  type="submit"
+                  style={{
+                    fontSize: 12,
+                    color: "var(--color-kid-text-tertiary)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: 0,
+                  }}
+                >
+                  Don&apos;t remind me
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Resume banner */}
       {resumable && (
@@ -165,20 +244,21 @@ export default async function KidDashboardPage() {
           const levelWithinBelt = getLevelWithinBelt(level);
           const progressPct = ((xp % XP_PER_LEVEL) / XP_PER_LEVEL) * 100;
           return (
-            <SubjectTile
+            <SubjectProgressCard
               key={subject}
               subject={subject}
               beltName={belt.name}
               levelWithinBelt={levelWithinBelt}
               levelsPerBelt={LEVELS_PER_BELT}
               progressPct={progressPct}
+              currentLevel={level}
             />
           );
         })}
       </div>
 
       {/* Bottom actions */}
-      <div style={{ textAlign: "center", marginTop: 32, display: "flex", justifyContent: "center", gap: 16 }}>
+      <div style={{ textAlign: "center", marginTop: 32, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
         {delegateChildId ? (
           <ParentModeButton />
         ) : (
@@ -198,7 +278,9 @@ export default async function KidDashboardPage() {
             </button>
           </form>
         )}
+        {!delegateChildId && canDeleteOwnAccount && <DeleteAccountButton />}
       </div>
+    </div>
     </div>
   );
 }

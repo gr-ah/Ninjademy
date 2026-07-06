@@ -1,16 +1,21 @@
 import { MagicLinkInput } from "@/components/auth/MagicLinkInput";
 import { OAuthButton } from "@/components/auth/OAuthButton";
+import { StudentAuthForm } from "@/components/auth/StudentAuthForm";
 import { SubjectPillRow } from "@/components/landing/SubjectPillRow";
-import { color } from "@/lib/theme";
-import { useEffect, useRef, useState } from "react";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { useTheme, type Colors } from "@/lib/theme";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+
+type AudienceTab = "parent" | "student";
 
 // 10 belt levels: white → yellow → orange → green → blue → purple → red → brown → black → gold
 const BELT_COLORS = [
@@ -20,6 +25,9 @@ const BELT_COLORS = [
 
 export default function SignInScreen() {
   const [oauthError, setOauthError] = useState("");
+  const [tab, setTab] = useState<AudienceTab>("parent");
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
 
   const floatAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -61,6 +69,7 @@ export default function SignInScreen() {
   }, []);
 
   return (
+    <View style={styles.root}>
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.container}
@@ -112,33 +121,78 @@ export default function SignInScreen() {
 
       {/* Auth form */}
       <View style={styles.formWrap}>
-        <MagicLinkInput />
-
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
+        <View style={styles.audienceTabs} accessibilityRole="tablist">
+          {(["parent", "student"] as AudienceTab[]).map((t) => {
+            const active = tab === t;
+            return (
+              <Pressable
+                key={t}
+                testID={`audience-tab-${t}`}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                onPress={() => setTab(t)}
+                style={[styles.audienceTab, active && styles.audienceTabActive]}
+              >
+                <Text style={[styles.audienceTabText, active && styles.audienceTabTextActive]}>
+                  {t === "parent" ? "Parent" : "Student"}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        <View style={styles.oauthWrap}>
-          <OAuthButton provider="google" onError={setOauthError} />
-          <OAuthButton provider="apple" onError={setOauthError} />
-        </View>
+        {tab === "parent" ? (
+          <>
+            <MagicLinkInput />
 
-        {oauthError ? <Text style={styles.error}>{oauthError}</Text> : null}
+            <View style={styles.divider}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>or</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <View style={styles.oauthWrap}>
+              <OAuthButton provider="google" onError={setOauthError} />
+              <OAuthButton provider="apple" onError={setOauthError} />
+            </View>
+
+            {oauthError ? <Text style={styles.error}>{oauthError}</Text> : null}
+          </>
+        ) : (
+          <StudentAuthForm />
+        )}
       </View>
 
       <Text style={styles.fine}>
-        No account? We&apos;ll create one when you tap the link.
+        {tab === "parent"
+          ? "No account? We'll create one when you tap the link."
+          : "Ask a parent to set up your account if you're under 13."}
       </Text>
     </ScrollView>
+
+      {/* Top-right corner — theme switch, same as the in-app settings */}
+      <View style={styles.themeToggle}>
+        <ThemeToggle />
+      </View>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: c.kidBg,
+  },
+  themeToggle: {
+    position: "absolute",
+    top: 52,
+    right: 16,
+    zIndex: 10,
+  },
   scroll: {
     flex: 1,
-    backgroundColor: color.kidBg,
+    backgroundColor: c.kidBg,
   },
   container: {
     flexGrow: 1,
@@ -156,7 +210,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 6,
-    backgroundColor: color.brand,
+    backgroundColor: c.brand,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -167,7 +221,7 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 20,
     fontWeight: "900",
-    color: color.brand,
+    color: c.brand,
     letterSpacing: -0.3,
   },
   liveBadge: {
@@ -185,12 +239,12 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: color.brand,
+    backgroundColor: c.brand,
   },
   liveText: {
     fontSize: 11,
     fontWeight: "700",
-    color: color.brand,
+    color: c.brand,
   },
   mascot: {
     width: 110,
@@ -206,7 +260,7 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.15)",
+    borderColor: c.kidBorder,
   },
   headlineWrap: {
     alignItems: "center",
@@ -216,14 +270,14 @@ const styles = StyleSheet.create({
   h1White: {
     fontSize: 32,
     fontWeight: "900",
-    color: color.kidText,
+    color: c.kidText,
     textAlign: "center",
     letterSpacing: -0.5,
   },
   h1Green: {
     fontSize: 32,
     fontWeight: "900",
-    color: color.brand,
+    color: c.brand,
     textAlign: "center",
     letterSpacing: -0.5,
   },
@@ -232,7 +286,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 15,
-    color: color.kidTextSecondary,
+    color: c.kidTextSecondary,
     textAlign: "center",
     lineHeight: 22,
     paddingHorizontal: 32,
@@ -242,6 +296,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     gap: 12,
   },
+  audienceTabs: {
+    flexDirection: "row",
+    gap: 4,
+    borderWidth: 1,
+    borderColor: c.kidBorder,
+    borderRadius: 10,
+    padding: 4,
+  },
+  audienceTab: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  audienceTabActive: {
+    backgroundColor: c.brand,
+  },
+  audienceTabText: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: c.kidTextSecondary,
+  },
+  audienceTabTextActive: {
+    color: c.onBrand,
+  },
   divider: {
     flexDirection: "row",
     alignItems: "center",
@@ -250,23 +329,23 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: color.kidBorder,
+    backgroundColor: c.kidBorder,
   },
   dividerText: {
     fontSize: 12,
-    color: color.kidTextSecondary,
+    color: c.kidTextSecondary,
   },
   oauthWrap: {
     gap: 10,
   },
   error: {
     fontSize: 13,
-    color: color.error,
+    color: c.error,
     textAlign: "center",
   },
   fine: {
     fontSize: 12,
-    color: color.kidTextSecondary,
+    color: c.kidTextSecondary,
     textAlign: "center",
     paddingHorizontal: 32,
   },

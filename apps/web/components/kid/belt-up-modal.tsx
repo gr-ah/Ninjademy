@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
+import type { Subject } from "@ninjademy/types";
+import { getNinjaRank } from "@/lib/belts";
 
 const BELT_COLORS: Record<string, string> = {
   "Yellow Belt":       "var(--color-belt-yellow)",
@@ -12,7 +14,7 @@ const BELT_COLORS: Record<string, string> = {
   "Brown Belt":        "var(--color-belt-brown)",
   "Red Belt":          "var(--color-belt-red)",
   "Black Stripe Belt": "var(--color-belt-black-stripe)",
-  "Black Belt 1st Dan": "var(--color-belt-black)",
+  "Black Belt": "var(--color-belt-black)",
 };
 
 const BELT_MOCHI: Record<string, string> = {
@@ -22,14 +24,18 @@ const BELT_MOCHI: Record<string, string> = {
 
 interface BeltUpModalProps {
   beltName: string;
+  subject: Subject;
+  newLevel: number;
   xpEarned: number;
   onContinue: () => void;
 }
 
-export function BeltUpModal({ beltName, xpEarned, onContinue }: BeltUpModalProps) {
+export function BeltUpModal({ beltName, subject, newLevel, xpEarned, onContinue }: BeltUpModalProps) {
   const mochiSrc = BELT_MOCHI[beltName] ?? "/brand/mochi-logo.svg";
   const beltColor = BELT_COLORS[beltName] ?? "#e5e7eb";
   const btnRef = useRef<HTMLButtonElement>(null);
+  // First rank in the new belt — shown as a teaser of what the child is now working toward
+  const firstRankInBelt = getNinjaRank(subject, newLevel);
 
   useEffect(() => {
     btnRef.current?.focus();
@@ -117,6 +123,40 @@ export function BeltUpModal({ beltName, xpEarned, onContinue }: BeltUpModalProps
               borderRadius: "50%",
             }}
           />
+        </div>
+
+        {/* Brand green rank card — shows the first rank to earn in the new belt */}
+        <div
+          style={{
+            background: "rgba(74,222,128,.08)",
+            border: "1px solid rgba(74,222,128,.2)",
+            borderRadius: "var(--kid-radius-tile)",
+            padding: "10px 16px",
+            marginBottom: 20,
+          }}
+        >
+          <p
+            style={{
+              fontFamily: "var(--font-kid)",
+              fontWeight: 800,
+              fontSize: 16,
+              color: "var(--color-brand-400)",
+              margin: "0 0 2px",
+            }}
+          >
+            {firstRankInBelt}
+          </p>
+          <p
+            style={{
+              fontFamily: "var(--font-kid)",
+              fontSize: 12,
+              color: "var(--color-kid-text-secondary, #b7b2dc)",
+              margin: 0,
+              textTransform: "capitalize",
+            }}
+          >
+            {`First rank in ${beltName.toLowerCase()}`}
+          </p>
         </div>
 
         <p

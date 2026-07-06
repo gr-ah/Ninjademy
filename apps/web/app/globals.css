@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap');
 
+/* `dark:` variants apply when <html> (or any ancestor) carries the `.dark` class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-brand-50: #f0fdf4;
   --color-brand-100: #dcfce7;
@@ -17,17 +20,28 @@
   --color-accent-dark: #b45309;
   --color-error: #f87171;
 
-  /* Kid Zone canvas */
-  --color-kid-bg: #181634;
-  --color-kid-surface: #242152;
-  --color-kid-surface-raised: #2e2a60;
-  --color-kid-surface-sunken: #1c1940;
+  /* Semantic app surfaces — values flip via the theme-scoped vars below */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-faint: var(--fg-faint);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-overlay: var(--overlay);
+
+  /* Kid Zone canvas — flip via the kid-* vars below; inline var(--color-kid-*) works too */
+  --color-kid-bg: var(--kid-bg);
+  --color-kid-surface: var(--kid-surface);
+  --color-kid-surface-raised: var(--kid-surface-raised);
+  --color-kid-surface-sunken: var(--kid-surface-sunken);
 
   /* Kid Zone text */
-  --color-kid-text: #f6f4ff;
-  --color-kid-text-secondary: #b7b2dc;
-  --color-kid-text-tertiary: #8a85b4;
-  --color-kid-text-tile: #c9c4ea;
+  --color-kid-text: var(--kid-text);
+  --color-kid-text-secondary: var(--kid-text-secondary);
+  --color-kid-text-tertiary: var(--kid-text-tertiary);
+  --color-kid-text-tile: var(--kid-text-tile);
 
   /* Kid Zone action */
   --color-kid-action: #16a34a;
@@ -70,24 +84,70 @@
   --font-kid: 'Nunito', system-ui, -apple-system, sans-serif;
 }
 
+/* Light theme (default). `.dark` on <html> overrides these. */
 :root {
-  --background: #0f0f0f;
-  --foreground: #f5f5f5;
+  color-scheme: light;
 
-  /* Kid Zone borders (rgba — not usable as Tailwind color tokens) */
-  --kid-border: rgba(255, 255, 255, 0.08);
-  --kid-border-strong: rgba(255, 255, 255, 0.14);
+  --bg: #ececec;
+  --surface: #e4e4e4;
+  --surface-raised: #f5f5f5;
+  --fg: #262626;
+  --fg-muted: #525252;
+  --fg-faint: #737373;
+  --border: #d4d4d4;
+  --border-strong: #b8b8b8;
+  --overlay: rgba(0, 0, 0, 0.04);
+  --star-color: #8a85b4;
 
-  /* Kid Zone radii */
+  /* Kid Zone — light */
+  --kid-bg: #e8e6f5;
+  --kid-surface: #f5f4fb;
+  --kid-surface-raised: #f5f4fb;
+  --kid-surface-sunken: #ddd9ef;
+  --kid-text: #1e1b3a;
+  --kid-text-secondary: #4b466e;
+  --kid-text-tertiary: #6c6792;
+  --kid-text-tile: #3a3560;
+  --kid-border: rgba(0, 0, 0, 0.08);
+  --kid-border-strong: rgba(0, 0, 0, 0.14);
+
+  /* Kid Zone radii (theme-independent) */
   --kid-radius-tile: 14px;
   --kid-radius-card: 18px;
   --kid-radius-modal: 24px;
   --kid-radius-pill: 999px;
 }
 
+.dark {
+  color-scheme: dark;
+
+  --bg: #0f0f0f;
+  --surface: #0a0a0a;
+  --surface-raised: #171717;
+  --fg: #f5f5f5;
+  --fg-muted: #a3a3a3;
+  --fg-faint: #737373;
+  --border: #262626;
+  --border-strong: #404040;
+  --overlay: rgba(255, 255, 255, 0.04);
+  --star-color: #ffffff;
+
+  /* Kid Zone — dark */
+  --kid-bg: #181634;
+  --kid-surface: #242152;
+  --kid-surface-raised: #2e2a60;
+  --kid-surface-sunken: #1c1940;
+  --kid-text: #f6f4ff;
+  --kid-text-secondary: #b7b2dc;
+  --kid-text-tertiary: #8a85b4;
+  --kid-text-tile: #c9c4ea;
+  --kid-border: rgba(255, 255, 255, 0.08);
+  --kid-border-strong: rgba(255, 255, 255, 0.14);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--bg);
+  color: var(--fg);
   font-family: system-ui, -apple-system, sans-serif;
 }
 
@@ -119,4 +179,35 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/*
+ * Dojo background — tatami weave (Kid Zone only).
+ * Driven by two custom properties set per-instance so one class covers all
+ * 5 subjects x 10 belts:
+ *   --dojo-subject  the active subject hue (e.g. var(--color-subject-math))
+ *   --dojo-belt     the current belt hex (e.g. from getBeltForLevel().hex)
+ *
+ * Belt colour is intentionally kept off the fill — scoped to a thin frame
+ * glow only, per DESIGN-kidzone.md §5 ("belt = badge/headband, never a
+ * background fill"). Subject hue tints the mat grid + corner wash.
+ * Mirrors design/mockups/dojo-bg-sample-1-tatami.html.
+ */
+.dojo-bg-tatami {
+  position: relative;
+  background-color: var(--kid-bg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--kid-bg) 88%, transparent), color-mix(in srgb, var(--kid-bg) 88%, transparent)),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--dojo-subject) 10%, transparent) 0 2px, transparent 2px 64px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--dojo-subject) 10%, transparent) 0 2px, transparent 2px 64px);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dojo-belt) 40%, var(--kid-border-strong));
+}
+.dojo-bg-tatami::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--dojo-subject) 16%, transparent), transparent 42%),
+    radial-gradient(circle at 100% 100%, color-mix(in srgb, var(--dojo-subject) 12%, transparent), transparent 42%);
 }

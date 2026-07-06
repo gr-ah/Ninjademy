@@ -13,6 +13,8 @@ import {
   createChildAccount,
   pauseChild,
   resetSubjectProgress,
+  updateReminderOptIn,
+  deleteParentAccount,
 } from "@/app/(app)/parent/actions";
 
 // A chainable mock that resolves to `result` when awaited or when .single() is called
@@ -22,6 +24,7 @@ function chain(result: unknown) {
     update: () => self,
     eq: () => self,
     is: () => self,
+    order: () => self,
     single: () => Promise.resolve(result),
     then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
       Promise.resolve(result).then(res, rej),
@@ -35,13 +38,16 @@ const childId = "child-1";
 function makeRegularClient({
   usersUpdate = { error: null as unknown },
   usersSingle = { data: { id: childId } as unknown },
+  // getChildren's select ("id, email, name, paused, created_at") is
+  // distinguished from verifyChildOwnership's ("id") by column string below.
+  usersChildren = { data: [] as unknown[] },
   subjectLevelsUpdate = { error: null as unknown },
 } = {}) {
   return {
     from: vi.fn((table: string) => {
       if (table === "users") return {
         ...chain(usersUpdate),
-        select: () => chain(usersSingle),
+        select: (cols: string) => chain(cols.includes("paused") ? usersChildren : usersSingle),
         update: () => chain(usersUpdate),
       };
       if (table === "subject_levels") return chain(subjectLevelsUpdate);
@@ -112,7 +118,7 @@ describe("upgradeToParent", () => {
 describe("createChildAccount", () => {
   it("returns error when profile is not a parent", async () => {
     vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, role: "student" } as never);
-    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(result.error).toBe("Not a parent account");
   });
 
@@ -120,7 +126,7 @@ describe("createChildAccount", () => {
     vi.mocked(createAdminClient).mockReturnValue(
       makeAdminClient({ createUser: { data: { user: null }, error: { message: "email taken" } } }) as never
     );
-    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(result.error).toBe("email taken");
   });
 
@@ -138,13 +144,13 @@ describe("createChildAccount", () => {
       },
     } as never);
 
-    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(deleteUserMock).toHaveBeenCalledWith("new-child-1");
     expect(result.error).toBe("Failed to link child account");
   });
 
   it("returns null error on full success", async () => {
-    const result = await createChildAccount("Sam", "sam@example.com", "pw123");
+    const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(result.error).toBeNull();
   });
 });
@@ -182,5 +188,88 @@ describe("resetSubjectProgress", () => {
     await resetSubjectProgress(childId, "math");
     expect(adminMock.from).toHaveBeenCalledWith("game_sessions");
     expect(mockClient.from).toHaveBeenCalledWith("subject_levels");
+  });
+});
+
+// ── updateReminderOptIn ────────────────────────────────────────────────────
+
+describe("updateReminderOptIn", () => {
+  it("returns error when profile is null", async () => {
+    vi.mocked(getProfile).mockResolvedValue(null);
+    const result = await updateReminderOptIn(false);
+    expect(result.error).toBe("Unauthorized");
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("returns error when profile is not a parent", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, role: "student" } as never);
+    const result = await updateReminderOptIn(false);
+    expect(result.error).toBe("Unauthorized");
+  });
+
+  it("updates the parent's own row and returns null error on success", async () => {
+    const mockClient = makeRegularClient();
+    vi.mocked(createClient).mockResolvedValue(mockClient as never);
+    const result = await updateReminderOptIn(false);
+    expect(mockClient.from).toHaveBeenCalledWith("users");
+    expect(result.error).toBeNull();
+  });
+
+  it("surfaces the update error", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeRegularClient({ usersUpdate: { error: { message: "db error" } } }) as never
+    );
+    const result = await updateReminderOptIn(true);
+    expect(result.error).toBe("db error");
+  });
+});
+
+// ── deleteParentAccount ────────────────────────────────────────────────────
+
+describe("deleteParentAccount", () => {
+  it("returns error when profile is null", async () => {
+    vi.mocked(getProfile).mockResolvedValue(null);
+    const result = await deleteParentAccount();
+    expect(result.error).toBe("Unauthorized");
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("returns error when profile is not a parent", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, role: "student" } as never);
+    const result = await deleteParentAccount();
+    expect(result.error).toBe("Unauthorized");
+  });
+
+  it("blocks deletion and reports the count when children remain", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeRegularClient({ usersChildren: { data: [{ id: "c1" }, { id: "c2" }] } }) as never
+    );
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await deleteParentAccount();
+    expect(result.error).toBe("Remove all children before deleting your account (2 remaining).");
+    expect(adminMock.auth.admin.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("deletes the account when no children remain", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeRegularClient({ usersChildren: { data: [] } }) as never
+    );
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await deleteParentAccount();
+    expect(adminMock.auth.admin.deleteUser).toHaveBeenCalledWith(parentProfile.id);
+    expect(result.error).toBeNull();
+  });
+
+  it("surfaces the deleteUser error", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeRegularClient({ usersChildren: { data: [] } }) as never
+    );
+    vi.mocked(createAdminClient).mockReturnValue(
+      makeAdminClient({ deleteUser: { error: { message: "delete failed" } } }) as never
+    );
+    const result = await deleteParentAccount();
+    expect(result.error).toBe("delete failed");
   });
 });

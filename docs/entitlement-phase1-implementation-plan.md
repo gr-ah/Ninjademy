@@ -29,7 +29,7 @@ create policy "users: own row" on public.users for all using (auth.uid() = id);
 
 ## Files to add/change
 
-**1. `supabase/migrations/022_entitlements.sql`** (new)
+**1. `supabase/migrations/037_entitlements.sql`** (new)
 ```sql
 create type entitlement_status as enum ('free', 'trialing', 'active', 'past_due', 'canceled');
 

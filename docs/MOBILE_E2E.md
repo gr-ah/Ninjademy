@@ -33,12 +33,23 @@ Set in `apps/web/.env.local` (not the mobile env):
 
 ```bash
 cd apps/mobile
-npm run test:e2e:auth   # authenticated flows only: dashboard + game
-npm run test:e2e        # full suite — all 4 flows; clearState flows run last
-                        # so they don't wipe the injected session
+npm run test:e2e:auth          # authenticated flows only: dashboard + game
+npm run test:e2e               # full suite — all 4 flows; clearState flows run last
+                               # so they don't wipe the injected session
+npm run test:e2e:student-auth  # unauthenticated: Student-tab signup, signin, under-13 consent capture
 ```
 
 > **Don't run Maestro and Playwright concurrently** — they share the mobile test user and will corrupt each other's game-session state.
+
+### Targeting a different simulator
+
+The iOS scripts default to a pinned simulator UDID. On a machine without that
+device, set `SIMULATOR_UDID` to a booted simulator's UDID — the auth-setup
+helpers and the `maestro --udid` target both honor it:
+
+```bash
+SIMULATOR_UDID=$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1) npm run test:e2e
+```
 
 ## Running Android tests
 

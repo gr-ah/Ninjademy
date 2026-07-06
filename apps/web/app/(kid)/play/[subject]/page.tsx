@@ -1,5 +1,5 @@
-import { getUser, getProfile } from "@/lib/auth";
-import { createClient } from "@/lib/supabase";
+import { getProfile } from "@/lib/auth";
+import { resolveGameplayUser } from "@/lib/delegate-server";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import type { Subject } from "@ninjademy/types";
@@ -9,7 +9,7 @@ import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
 import { getEntitlement } from "@/lib/queries/users";
-import { getBeltDifficulty } from "@/lib/belts";
+import { getBeltDifficulty, getQuestionsPerLevel } from "@/lib/belts";
 import { canAccessLevel } from "@/lib/entitlements";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import {
@@ -29,18 +29,19 @@ export default async function PlayPage({
 
   if (!SUBJECTS.includes(subject as Subject)) notFound();
 
-  const user = await getUser();
-  if (!user) redirect("/");
+  // Resolves the delegated child (admin client) in delegate mode, else the
+  // authenticated user (RLS client) — so gameplay reads/writes the right account.
+  const gameplay = await resolveGameplayUser();
+  if (!gameplay) redirect("/");
+  const { userId, supabase } = gameplay;
 
   // Re-check pause on every page render to catch client-side nav within /play/*
   const profile = await getProfile();
   if (profile?.paused) redirect("/dashboard");
 
-  const supabase = await createClient();
-
   const [subjectLevel, openSession] = await Promise.all([
-    getSubjectLevel(supabase, user.id, subject as Subject),
-    getOpenSession(supabase, user.id, subject as Subject),
+    getSubjectLevel(supabase, userId, subject as Subject),
+    getOpenSession(supabase, userId, subject as Subject),
   ]);
 
   const currentLevel = subjectLevel?.level ?? 1;
@@ -56,27 +57,27 @@ export default async function PlayPage({
 
     // All questions already answered but session not closed — close and start fresh
     if (!questions.length) {
-      await closeSession(supabase, openSession.id).catch(() => {});
+      await closeSession(supabase, openSession.id, userId).catch(() => {});
       openSession.id = "";
     } else {
-      initialFirstAttemptsAnswered = 20 - questions.length;
+      initialFirstAttemptsAnswered = getQuestionsPerLevel(currentLevel) - questions.length;
     }
   }
 
   if (!openSession?.id) {
-    const entitlement = await getEntitlement(supabase, user.id);
+    const entitlement = await getEntitlement(supabase, userId);
     if (!canAccessLevel(entitlement, subject as Subject, currentLevel)) {
       return <PaywallScreen subject={subject as Subject} level={currentLevel} />;
     }
 
     const beltDifficulty = getBeltDifficulty(currentLevel);
-    questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, 20);
+    questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, getQuestionsPerLevel(currentLevel));
 
     if (!questions.length) {
       return (
         <div className="max-w-xl">
           <h1 className="text-lg font-semibold mb-2 capitalize">{subject}</h1>
-          <p className="text-sm text-neutral-400 mb-4">
+          <p className="text-sm text-fg-muted mb-4">
             No questions available for this subject yet. Check back soon!
           </p>
           <Link href="/dashboard" className="text-sm text-brand-400 hover:text-brand-300 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
@@ -86,7 +87,7 @@ export default async function PlayPage({
       );
     }
 
-    const session = await createSession(supabase, user.id, subject as Subject);
+    const session = await createSession(supabase, userId, subject as Subject);
 
     if (!session) {
       throw new Error("Failed to create game session");

@@ -69,3 +69,17 @@ export async function setChildPaused(
     .eq("parent_id", parentId);
   return { error };
 }
+
+export async function setChildLeaderboardOptOut(
+  supabase: DBClient,
+  childId: string,
+  parentId: string,
+  optOut: boolean
+) {
+  const { error } = await supabase
+    .from("users")
+    .update({ leaderboard_opt_out: optOut })
+    .eq("id", childId)
+    .eq("parent_id", parentId);
+  return { error };
+}

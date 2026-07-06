@@ -110,7 +110,7 @@ describe("SessionPlayer", () => {
 
   it("shows level-up notification with belt name when leveledUp is true", async () => {
     vi.mocked(global.fetch).mockResolvedValueOnce(
-      mockAnswerResponse({ leveledUp: true, newLevel: 11, xpEarned: 35, levelComplete: true }) as Response
+      mockAnswerResponse({ leveledUp: true, newLevel: 6, xpEarned: 35, levelComplete: false }) as Response
     );
     render(<SessionPlayer {...defaultProps} />);
 
@@ -118,10 +118,10 @@ describe("SessionPlayer", () => {
     await userEvent.click(screen.getByRole("radio", { name: "A" }));
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
+    // Within-belt level-up (level 5 → 6, both White Belt) shows LevelUpModal
     await screen.findByText(/Level up!/);
-    // Level 11 = Yellow Belt, Level 1 — appears in both progress line and feedback banner
-    const yellowBeltEls = screen.getAllByText(/Yellow Belt/);
-    expect(yellowBeltEls.length).toBeGreaterThan(0);
+    const whiteBeltEls = screen.getAllByText(/White Belt/);
+    expect(whiteBeltEls.length).toBeGreaterThan(0);
   });
 
   it("Next button advances to the next question", async () => {
@@ -167,6 +167,49 @@ describe("SessionPlayer", () => {
     await screen.findByText("Network error. Please try again.");
     // Still showing question phase, not feedback
     expect(screen.queryByText("Correct!")).not.toBeInTheDocument();
+  });
+
+  it("opening the scribble pad hides answer options and the Submit/Quit row", async () => {
+    render(<SessionPlayer {...defaultProps} />);
+    await screen.findByText("What is 2+2?");
+
+    await userEvent.click(screen.getByRole("button", { name: /Scribble/ }));
+
+    expect(screen.getByText("What is 2+2?")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "A" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Submit" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Quit" })).not.toBeInTheDocument();
+  });
+
+  it("Done restores the answer options and Submit/Quit row", async () => {
+    render(<SessionPlayer {...defaultProps} />);
+    await screen.findByText("What is 2+2?");
+
+    await userEvent.click(screen.getByRole("button", { name: /Scribble/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    expect(screen.getByRole("radio", { name: "A" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Submit" })).toBeInTheDocument();
+  });
+
+  it("the scribble toggle is available fresh on the next question", async () => {
+    vi.mocked(global.fetch).mockResolvedValueOnce(mockAnswerResponse() as Response);
+    render(<SessionPlayer {...defaultProps} />);
+    await screen.findByText("What is 2+2?");
+
+    await userEvent.click(screen.getByRole("radio", { name: "A" }));
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+    await screen.findByRole("button", { name: "Next" });
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    await screen.findByText("What is 3+3?");
+    // Not left open from the previous question (Submit was hidden while it
+    // was open, so there's no path to answering with it still open).
+    expect(screen.queryByRole("button", { name: "Done" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /Scribble/ }));
+    expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
   });
 
   it("shows summary screen after answering the last question", async () => {

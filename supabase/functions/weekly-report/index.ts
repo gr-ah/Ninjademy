@@ -135,7 +135,7 @@ function buildEmailHtml(
     ${childSections}
   </table>
   <p style="font-size:12px;color:#525252;margin:24px 0 0">
-    View full progress at <a href="https://ninjademy.com/parent/dashboard" style="color:#4ade80">your parent dashboard</a>.
+    View full progress at <a href="https://ninjademy.ca/parent/dashboard" style="color:#4ade80">your parent dashboard</a>.
   </p>
 </body>
 </html>`;

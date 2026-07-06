@@ -5,6 +5,8 @@ node_modules
 .env*.local
 .DS_Store
 .idea
+*.swp
+*.swo
 .next
 .expo
 playwright-report

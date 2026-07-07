@@ -52,6 +52,15 @@ export default async function ParentSettingsPage() {
       <ReminderOptInToggle currentOptIn={profile.daily_reminder_opt_in} />
       <hr style={{ borderColor: "var(--border)" }} />
       <DeleteAccountSection />
+      <hr style={{ borderColor: "var(--border)" }} />
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Legal</span>
+        <div className="flex gap-4 text-sm text-fg-muted">
+          <a href="/terms" className="underline">Terms</a>
+          <a href="/privacy" className="underline">Privacy Policy</a>
+          <a href="/refund-policy" className="underline">Refund Policy</a>
+        </div>
+      </div>
     </div>
   );
 }

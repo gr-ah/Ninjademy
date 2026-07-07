@@ -38,9 +38,11 @@ export async function middleware(request: NextRequest) {
   // they can authenticate and approve a child's request.
   const PUBLIC_PREFIXES = ["/auth", "/consent"];
   const PUBLIC_STATIC = ["/robots.txt", "/sitemap.xml", "/favicon.ico"];
+  const PUBLIC_LEGAL_PATHS = ["/terms", "/privacy", "/refund-policy"];
   const isPublic =
     pathname === "/" ||
     PUBLIC_STATIC.includes(pathname) ||
+    PUBLIC_LEGAL_PATHS.includes(pathname) ||
     PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const isAuthRoute = pathname === "/";
   const isApi = pathname.startsWith("/api/");

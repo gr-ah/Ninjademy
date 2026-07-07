@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { track } from "@vercel/analytics/react";
 import type { Subject } from "@ninjademy/types";
-import { openCheckout } from "@/lib/paddle-client";
+import { openCheckout, getPricePreviews } from "@/lib/paddle-client";
 
 interface PaywallScreenProps {
   subject: Subject;
@@ -12,11 +12,24 @@ interface PaywallScreenProps {
   parentId: string;
 }
 
+const MONTHLY_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!;
+const ANNUAL_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL"]!;
+
 export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) {
+  const [prices, setPrices] = useState<Record<string, string>>({});
+
   useEffect(() => {
     track("paywall_viewed", { subject, level });
     track("level_locked_hit", { subject, level });
   }, [subject, level]);
+
+  useEffect(() => {
+    // Display only — checkout itself is always priced server-side by Paddle.
+    // Not fatal if this fails; the buttons still work without a price label.
+    getPricePreviews([MONTHLY_PRICE_ID, ANNUAL_PRICE_ID])
+      .then(setPrices)
+      .catch(() => {});
+  }, []);
 
   return (
     <div
@@ -67,17 +80,17 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
           <button
             onClick={() => {
               track("upgrade_clicked", { subject, level, plan: "monthly" });
-              void openCheckout(process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!, parentId);
+              void openCheckout(MONTHLY_PRICE_ID, parentId);
             }}
             className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             style={{
-              display: "inline-flex",
+              display: "flex",
+              flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
+              gap: 2,
               fontFamily: "var(--font-kid)",
-              fontSize: 16,
-              fontWeight: 700,
-              padding: "14px 28px",
+              padding: "10px 28px",
               minHeight: 56,
               borderRadius: "var(--kid-radius-pill)",
               background: "var(--color-kid-action)",
@@ -86,22 +99,27 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
               cursor: "pointer",
             }}
           >
-            Monthly
+            <span style={{ fontSize: 16, fontWeight: 700 }}>Monthly</span>
+            {prices[MONTHLY_PRICE_ID] && (
+              <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.85 }}>
+                {prices[MONTHLY_PRICE_ID]}/mo
+              </span>
+            )}
           </button>
           <button
             onClick={() => {
               track("upgrade_clicked", { subject, level, plan: "annual" });
-              void openCheckout(process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL"]!, parentId);
+              void openCheckout(ANNUAL_PRICE_ID, parentId);
             }}
             className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             style={{
-              display: "inline-flex",
+              display: "flex",
+              flexDirection: "column",
               alignItems: "center",
               justifyContent: "center",
+              gap: 2,
               fontFamily: "var(--font-kid)",
-              fontSize: 16,
-              fontWeight: 700,
-              padding: "14px 28px",
+              padding: "10px 28px",
               minHeight: 56,
               borderRadius: "var(--kid-radius-pill)",
               background: "transparent",
@@ -110,7 +128,12 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
               cursor: "pointer",
             }}
           >
-            Annual
+            <span style={{ fontSize: 16, fontWeight: 700 }}>Annual</span>
+            {prices[ANNUAL_PRICE_ID] && (
+              <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.85 }}>
+                {prices[ANNUAL_PRICE_ID]}/yr
+              </span>
+            )}
           </button>
         </div>
       </div>

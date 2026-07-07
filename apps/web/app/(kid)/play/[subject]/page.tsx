@@ -8,7 +8,10 @@ import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
+import { getEntitlement } from "@/lib/queries/users";
 import { getBeltDifficulty, getQuestionsPerLevel } from "@/lib/belts";
+import { canAccessLevel } from "@/lib/entitlements";
+import { PaywallScreen } from "@/components/paywall/paywall-screen";
 import {
   getOpenSession,
   getUnansweredSessionQuestions,
@@ -62,6 +65,17 @@ export default async function PlayPage({
   }
 
   if (!openSession?.id) {
+    const entitlement = await getEntitlement(supabase, userId);
+    if (!canAccessLevel(entitlement, subject as Subject, currentLevel)) {
+      // profile is the *authenticated* principal's own row (getProfile() resolves
+      // via getUser(), not the gameplay identity) — a direct child login has
+      // profile.parent_id set to their parent. In delegate mode, profile IS the
+      // parent (parent_id null there), so profile.id is the correct fallback —
+      // NOT userId, which is the child's gameplay id from resolveGameplayUser().
+      const parentId = profile?.parent_id ?? profile?.id ?? userId;
+      return <PaywallScreen subject={subject as Subject} level={currentLevel} parentId={parentId} />;
+    }
+
     const beltDifficulty = getBeltDifficulty(currentLevel);
     questions = await selectAdaptiveQuestions(supabase, subject as Subject, beltDifficulty, getQuestionsPerLevel(currentLevel));
 

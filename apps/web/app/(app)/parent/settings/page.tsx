@@ -1,9 +1,12 @@
 import { getProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { getEntitlement } from "@/lib/queries/users";
+import { isBillingEnabled } from "@/lib/entitlements";
 import { ParentSettingsForm } from "@/components/parent/parent-settings-form";
 import { PasscodeSetup } from "@/components/parent/passcode-setup";
 import { ReminderOptInToggle } from "@/components/parent/reminder-opt-in-toggle";
+import { BillingSection } from "@/components/parent/billing-section";
 import { DeleteAccountSection } from "@/components/parent/delete-account-section";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -12,12 +15,12 @@ export default async function ParentSettingsPage() {
   if (!profile) redirect("/");
   if (profile.role !== "parent") redirect("/parent/dashboard");
 
+  const billingEnabled = isBillingEnabled();
   const admin = createAdminClient();
-  const { data } = await admin
-    .from("users")
-    .select("passcode_hash")
-    .eq("id", profile.id)
-    .single();
+  const [{ data }, entitlement] = await Promise.all([
+    admin.from("users").select("passcode_hash").eq("id", profile.id).single(),
+    billingEnabled ? getEntitlement(admin, profile.id) : Promise.resolve(null),
+  ]);
 
   const hasPasscode = !!data?.passcode_hash;
 
@@ -33,12 +36,31 @@ export default async function ParentSettingsPage() {
         <span className="text-sm font-medium">Appearance</span>
         <ThemeToggle showLabels />
       </div>
+      {entitlement && (
+        <>
+          <hr style={{ borderColor: "var(--border)" }} />
+          <BillingSection
+            parentId={profile.id}
+            entitlementStatus={entitlement.entitlementStatus}
+            currentPeriodEndsAt={entitlement.currentPeriodEndsAt}
+          />
+        </>
+      )}
       <hr style={{ borderColor: "var(--border)" }} />
       <PasscodeSetup hasPasscode={hasPasscode} />
       <hr style={{ borderColor: "var(--border)" }} />
       <ReminderOptInToggle currentOptIn={profile.daily_reminder_opt_in} />
       <hr style={{ borderColor: "var(--border)" }} />
       <DeleteAccountSection />
+      <hr style={{ borderColor: "var(--border)" }} />
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">Legal</span>
+        <div className="flex gap-4 text-sm text-fg-muted">
+          <a href="/terms" className="underline">Terms</a>
+          <a href="/privacy" className="underline">Privacy Policy</a>
+          <a href="/refund-policy" className="underline">Refund Policy</a>
+        </div>
+      </div>
     </div>
   );
 }

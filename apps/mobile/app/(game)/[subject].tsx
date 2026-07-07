@@ -11,6 +11,7 @@ import {
   endSession,
   getHint,
   NetworkError,
+  ApiError,
   type AnswerResult,
 } from "@/lib/game-api";
 import { saveBatch, loadBatch, clearBatch, getQueue } from "@/lib/offline-queue";
@@ -53,6 +54,7 @@ export default function GameScreen() {
 
   const [phase, setPhase] = useState<Phase>("loading");
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [paywalled, setPaywalled] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -89,6 +91,10 @@ export default function GameScreen() {
       })
       .catch((err: Error) => {
         if (isCancelled()) return;
+        if (err instanceof ApiError && err.status === 402) {
+          setPaywalled(true);
+          return;
+        }
         if (err instanceof NetworkError) {
           const batch = loadBatch(subject as Subject);
           if (batch) {
@@ -204,6 +210,7 @@ export default function GameScreen() {
     setLastResult(null);
     setSubmittedQuestion(null);
     setLoadError(null);
+    setPaywalled(false);
     startSession(() => false);
   };
 
@@ -211,7 +218,17 @@ export default function GameScreen() {
     return (
       <DojoBackground subjectHex={config.color} beltHex={getBeltForLevel(currentLevel).hex} bg={colors.kidBg}>
         <View style={styles.center}>
-          {loadError ? (
+          {paywalled ? (
+            <>
+              <Text style={styles.heading}>Great start!</Text>
+              <Text style={styles.subText}>
+                Upgrade to Ninjademy Pro to keep training in {config.label}.
+              </Text>
+              <Pressable onPress={() => router.back()} style={[styles.btn, { backgroundColor: config.color }]}>
+                <Text style={[styles.btnText, { color: colors.onBrand }]}>Back to dashboard</Text>
+              </Pressable>
+            </>
+          ) : loadError ? (
             <>
               <Text style={styles.errorText}>{loadError}</Text>
               <Pressable onPress={() => { setLoadError(null); setPhase("loading"); handlePlayAgain(); }} style={styles.btn}>

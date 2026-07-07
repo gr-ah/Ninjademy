@@ -1,6 +1,9 @@
 // Subjects
 export type Subject = "math" | "reading" | "science" | "writing" | "coding";
 
+// Entitlement (paid access) — see docs/ninjademy-entitlement-model.md
+export type EntitlementStatus = "free" | "trialing" | "active" | "past_due" | "canceled";
+
 // Theme preference
 export type ThemePreference = "light" | "dark";
 
@@ -92,6 +95,14 @@ export interface SessionSummary {
   questionCount: number;
   correctCount: number;
   accuracy: number;
+}
+
+export interface SubjectLevelReset {
+  id: string;
+  subject: Subject;
+  previousLevel: number;
+  targetLevel: number;
+  resetAt: string;
 }
 
 export interface DailyAccuracyPoint {

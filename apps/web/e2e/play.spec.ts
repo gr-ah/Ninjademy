@@ -92,7 +92,10 @@ test.describe("Play page (authenticated)", () => {
   test("no-questions fallback shows back-to-dashboard link", async ({ page }) => {
     // Use 'coding' which is less likely to have seed data than 'math'
     await page.goto("/play/coding");
-    if (!(await waitForPlayPage(page))) test.skip();
+    await waitForPlayPage(page);
+    // Check this specific state directly rather than via waitForPlayPage's
+    // return value, which also covers the (unrelated) paywall case.
+    if (!(await page.getByText("No questions available").isVisible())) test.skip();
     await expect(page.getByText("← Back to dashboard")).toBeVisible({ timeout: 10000 });
   });
 });

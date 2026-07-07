@@ -58,6 +58,14 @@ describe("unauthenticated user", () => {
     const res = await middleware(req("/api/sessions"));
     expect(res.status).toBe(200);
   });
+
+  it.each(["/terms", "/privacy", "/refund-policy"])(
+    "allows %s through",
+    async (pathname) => {
+      const res = await middleware(req(pathname));
+      expect(res.status).toBe(200);
+    }
+  );
 });
 
 // ── authenticated ──────────────────────────────────────────────────────────

@@ -715,6 +715,17 @@ export default function LandingPage() {
         }}
       >
         <span>© 2025 Ninjademy</span>
+        <nav aria-label="Legal" style={{ display: "flex", gap: 20 }}>
+          <a href="/terms" style={{ color: "var(--color-kid-text-tertiary)" }}>
+            Terms
+          </a>
+          <a href="/privacy" style={{ color: "var(--color-kid-text-tertiary)" }}>
+            Privacy
+          </a>
+          <a href="/refund-policy" style={{ color: "var(--color-kid-text-tertiary)" }}>
+            Refund Policy
+          </a>
+        </nav>
         <span>Built for curious kids everywhere 🥋</span>
       </footer>
     </div>

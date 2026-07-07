@@ -24,6 +24,7 @@ function chain(result: unknown) {
     eq: () => self,
     is: () => self,
     update: () => self,
+    insert: () => self,
     single: () => Promise.resolve(result),
     then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) =>
       Promise.resolve(result).then(res, rej),
@@ -37,7 +38,9 @@ function makeSupabase({
   subjectLevel = { data: defaultLevel as unknown },
   resetUpdate = { error: null as unknown },
   sessionClose = { error: null as unknown },
+  resetLog = { error: null as unknown },
 } = {}) {
+  const resetLogInsert = vi.fn(() => chain(resetLog));
   return {
     from: vi.fn((table: string) => {
       if (table === "subject_levels") {
@@ -47,8 +50,10 @@ function makeSupabase({
         };
       }
       if (table === "game_sessions") return chain(sessionClose);
+      if (table === "subject_level_resets") return { insert: resetLogInsert };
       throw new Error(`unexpected table: ${table}`);
     }),
+    resetLogInsert,
   };
 }
 
@@ -110,6 +115,29 @@ describe("POST /api/subject-levels/[subject]/reset", () => {
 
   it("allows resetting to the current level itself", async () => {
     const res = await POST(postReq("math", { targetLevel: 25 }), params("math"));
+    expect(res.status).toBe(200);
+  });
+
+  it("logs a reset event with the previous and target level", async () => {
+    const supabase = makeSupabase();
+    vi.mocked(createClient).mockResolvedValue(
+      supabase as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq("math", { targetLevel: 11 }), params("math"));
+    expect(res.status).toBe(200);
+    expect(supabase.resetLogInsert).toHaveBeenCalledWith({
+      user_id: "user-1",
+      subject: "math",
+      previous_level: 25,
+      target_level: 11,
+    });
+  });
+
+  it("still succeeds if logging the reset event fails", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({ resetLog: { error: { message: "log failed" } } }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq("math", { targetLevel: 11 }), params("math"));
     expect(res.status).toBe(200);
   });
 

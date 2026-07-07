@@ -1,0 +1,142 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { track } from "@vercel/analytics/react";
+import type { Subject } from "@ninjademy/types";
+import { openCheckout, getPricePreviews } from "@/lib/paddle-client";
+
+interface PaywallScreenProps {
+  subject: Subject;
+  level: number;
+  // The paying parent's id (not the playing child's) — see lib/paddle-client.ts.
+  parentId: string;
+}
+
+const MONTHLY_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!;
+const ANNUAL_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL"]!;
+
+export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) {
+  const [prices, setPrices] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    track("paywall_viewed", { subject, level });
+    track("level_locked_hit", { subject, level });
+  }, [subject, level]);
+
+  useEffect(() => {
+    // Display only — checkout itself is always priced server-side by Paddle.
+    // Not fatal if this fails; the buttons still work without a price label.
+    getPricePreviews([MONTHLY_PRICE_ID, ANNUAL_PRICE_ID])
+      .then(setPrices)
+      .catch(() => {});
+  }, []);
+
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        padding: "40px 20px",
+      }}
+    >
+      <div
+        role="dialog"
+        aria-labelledby="paywall-title"
+        style={{
+          background: "var(--color-kid-surface, #242152)",
+          border: "1px solid var(--kid-border-strong, rgba(255,255,255,.14))",
+          borderRadius: "var(--kid-radius-modal)",
+          padding: "40px 32px",
+          textAlign: "center",
+          maxWidth: 380,
+          width: "100%",
+        }}
+      >
+        <p
+          id="paywall-title"
+          style={{
+            fontFamily: "var(--font-kid)",
+            fontWeight: 800,
+            fontSize: 26,
+            lineHeight: 1.15,
+            color: "var(--color-accent-bright)",
+            marginBottom: 8,
+          }}
+        >
+          Great start!
+        </p>
+        <p
+          style={{
+            fontFamily: "var(--font-kid)",
+            fontSize: 14,
+            color: "var(--color-kid-text-secondary, #b7b2dc)",
+            marginBottom: 28,
+          }}
+        >
+          Upgrade to Ninjademy Pro to keep training past level {level} in {subject}.
+        </p>
+
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap" }}>
+          <button
+            onClick={() => {
+              track("upgrade_clicked", { subject, level, plan: "monthly" });
+              void openCheckout(MONTHLY_PRICE_ID, parentId);
+            }}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 2,
+              fontFamily: "var(--font-kid)",
+              padding: "10px 28px",
+              minHeight: 56,
+              borderRadius: "var(--kid-radius-pill)",
+              background: "var(--color-kid-action)",
+              color: "#fff",
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ fontSize: 16, fontWeight: 700 }}>Monthly</span>
+            {prices[MONTHLY_PRICE_ID] && (
+              <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.85 }}>
+                {prices[MONTHLY_PRICE_ID]}/mo
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => {
+              track("upgrade_clicked", { subject, level, plan: "annual" });
+              void openCheckout(ANNUAL_PRICE_ID, parentId);
+            }}
+            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 2,
+              fontFamily: "var(--font-kid)",
+              padding: "10px 28px",
+              minHeight: 56,
+              borderRadius: "var(--kid-radius-pill)",
+              background: "transparent",
+              color: "var(--color-kid-action)",
+              border: "2px solid var(--color-kid-action)",
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ fontSize: 16, fontWeight: 700 }}>Annual</span>
+            {prices[ANNUAL_PRICE_ID] && (
+              <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.85 }}>
+                {prices[ANNUAL_PRICE_ID]}/yr
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

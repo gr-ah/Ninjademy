@@ -13,6 +13,9 @@ interface BillingSectionProps {
 
 const MONTHLY_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!;
 const ANNUAL_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL"]!;
+// Unset in Production until the live Paddle customer portal link is ready —
+// the button below only renders once this is configured.
+const CUSTOMER_PORTAL_URL = process.env["NEXT_PUBLIC_PADDLE_CUSTOMER_PORTAL_URL"];
 
 const STATUS_LABELS: Record<EntitlementStatus, string> = {
   free: "Free plan",
@@ -23,10 +26,15 @@ const STATUS_LABELS: Record<EntitlementStatus, string> = {
 };
 
 // Anything other than an unconditionally active plan can still start a fresh
-// checkout — covers re-subscribing after cancellation and fixing past_due
-// until a customer portal / plan-management flow exists (later phase).
+// checkout — covers re-subscribing after cancellation and fixing past_due.
 function canSubscribe(status: EntitlementStatus): boolean {
   return status !== "active" && status !== "trialing";
+}
+
+// Anyone with current or past subscription history can manage it (update
+// payment details, view invoices, cancel) via Paddle's hosted portal.
+function canManageSubscription(status: EntitlementStatus): boolean {
+  return status !== "free";
 }
 
 export function BillingSection({ parentId, entitlementStatus, currentPeriodEndsAt }: BillingSectionProps) {
@@ -71,6 +79,19 @@ export function BillingSection({ parentId, entitlementStatus, currentPeriodEndsA
           >
             Annual{prices[ANNUAL_PRICE_ID] ? ` — ${prices[ANNUAL_PRICE_ID]}/yr` : ""}
           </button>
+        </div>
+      )}
+      {canManageSubscription(entitlementStatus) && CUSTOMER_PORTAL_URL && (
+        <div>
+          <a
+            href={CUSTOMER_PORTAL_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("manage_subscription_clicked", { source: "settings" })}
+            className="inline-block px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg text-sm font-medium hover:bg-border-strong transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400"
+          >
+            Manage subscription
+          </a>
         </div>
       )}
       {canSubscribe(entitlementStatus) && (

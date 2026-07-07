@@ -23,3 +23,18 @@ export async function openCheckout(priceId: string, userId: string): Promise<voi
     customData: { userId },
   });
 }
+
+// Localized, currency-formatted price per priceId (e.g. "$9.99"), for display
+// only — checkout itself is always priced server-side by Paddle at open time.
+export async function getPricePreviews(priceIds: string[]): Promise<Record<string, string>> {
+  const paddle = await getPaddle();
+  if (!paddle) return {};
+  const result = await paddle.PricePreview({
+    items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
+  });
+  const previews: Record<string, string> = {};
+  for (const item of result.data.details.lineItems) {
+    previews[item.price.id] = item.formattedTotals.total;
+  }
+  return previews;
+}

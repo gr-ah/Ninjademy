@@ -7,16 +7,22 @@ function answerRadios(page: Page) {
   return page.getByRole("radiogroup", { name: "Answer options" }).getByRole("radio");
 }
 
-// Waits for the play page to settle into "has questions" or "no questions" state.
-// Returns true when no questions are available so callers can skip.
-// Handles multiple-choice/true-false (role="radio") and fill-in (label="Your answer").
+// Waits for the play page to settle into "has questions", "no questions", or
+// "paywall" state. Returns true when there's nothing playable (no questions,
+// or the shared test account leveled past the free cap and hit the paywall)
+// so callers can skip. Handles multiple-choice/true-false (role="radio") and
+// fill-in (label="Your answer").
 export async function waitForPlayPage(page: Page): Promise<boolean> {
   await expect(
     answerRadios(page).first()
       .or(page.getByLabel("Your answer"))
       .or(page.getByText("No questions available"))
+      .or(page.getByText("Great start!")) // paywall title, components/paywall/paywall-screen.tsx
   ).toBeVisible({ timeout: 10000 });
-  return page.getByText("No questions available").isVisible();
+  return (
+    (await page.getByText("No questions available").isVisible()) ||
+    (await page.getByText("Great start!").isVisible())
+  );
 }
 
 // Selects the first available answer regardless of question type.

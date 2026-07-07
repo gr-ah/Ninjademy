@@ -1,6 +1,11 @@
+import { isBillingEnabled } from "@/lib/entitlements";
+import { PricingRates } from "@/components/legal/pricing-rates";
+
 // Boilerplate assembled from confirmed business facts and current product
 // behavior — not legal advice. Have a lawyer review before relying on this.
 export default function TermsPage() {
+  const billingEnabled = isBillingEnabled();
+
   return (
     <article className="flex flex-col gap-6 py-10">
       <div>
@@ -38,8 +43,11 @@ export default function TermsPage() {
         (&quot;Paddle&quot;), our authorized reseller. Paddle acts as the Merchant of
         Record for all purchases, which means Paddle handles payment processing,
         invoicing, sales tax/VAT, and is the seller you are contracting with for
-        the purchase itself. See our <a href="/refund-policy" className="underline">Refund Policy</a> for
+        the purchase itself. Ninjademy Pro is offered as a recurring monthly or
+        annual subscription that renews automatically until canceled. See our{" "}
+        <a href="/refund-policy" className="underline">Refund Policy</a> for
         cancellation and refund terms.
+        {billingEnabled && <PricingRates />}
       </Section>
 
       <Section title="5. Acceptable Use">
@@ -91,7 +99,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <section>
       <h2 className="text-sm font-medium mb-2">{title}</h2>
-      <p className="text-sm text-fg-muted">{children}</p>
+      <div className="text-sm text-fg-muted">{children}</div>
     </section>
   );
 }

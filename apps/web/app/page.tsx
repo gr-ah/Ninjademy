@@ -716,6 +716,9 @@ export default function LandingPage() {
       >
         <span>© 2025 Ninjademy</span>
         <nav aria-label="Legal" style={{ display: "flex", gap: 20 }}>
+          <a href="/about" style={{ color: "var(--color-kid-text-tertiary)" }}>
+            About
+          </a>
           <a href="/terms" style={{ color: "var(--color-kid-text-tertiary)" }}>
             Terms
           </a>

@@ -4,6 +4,7 @@ test.describe("Legal pages", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const [path, heading] of [
+    ["/about", "About Us"],
     ["/terms", "Terms and Conditions"],
     ["/privacy", "Privacy Policy"],
     ["/refund-policy", "Refund Policy"],
@@ -15,8 +16,9 @@ test.describe("Legal pages", () => {
     });
   }
 
-  test("landing page footer links to all three legal pages", async ({ page }) => {
+  test("landing page footer links to all legal pages", async ({ page }) => {
     await page.goto("/");
+    await expect(page.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
     await expect(page.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
     await expect(page.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
     await expect(page.getByRole("link", { name: "Refund Policy" })).toHaveAttribute("href", "/refund-policy");

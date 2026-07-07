@@ -67,7 +67,12 @@ export default async function PlayPage({
   if (!openSession?.id) {
     const entitlement = await getEntitlement(supabase, userId);
     if (!canAccessLevel(entitlement, subject as Subject, currentLevel)) {
-      const parentId = profile?.parent_id ?? userId;
+      // profile is the *authenticated* principal's own row (getProfile() resolves
+      // via getUser(), not the gameplay identity) — a direct child login has
+      // profile.parent_id set to their parent. In delegate mode, profile IS the
+      // parent (parent_id null there), so profile.id is the correct fallback —
+      // NOT userId, which is the child's gameplay id from resolveGameplayUser().
+      const parentId = profile?.parent_id ?? profile?.id ?? userId;
       return <PaywallScreen subject={subject as Subject} level={currentLevel} parentId={parentId} />;
     }
 

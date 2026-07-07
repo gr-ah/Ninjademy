@@ -1,0 +1,78 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { track } from "@vercel/analytics/react";
+import type { EntitlementStatus } from "@ninjademy/types";
+import { openCheckout, getPricePreviews } from "@/lib/paddle-client";
+
+interface BillingSectionProps {
+  parentId: string;
+  entitlementStatus: EntitlementStatus;
+  currentPeriodEndsAt: string | null;
+}
+
+const MONTHLY_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!;
+const ANNUAL_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL"]!;
+
+const STATUS_LABELS: Record<EntitlementStatus, string> = {
+  free: "Free plan",
+  trialing: "Free trial",
+  active: "Ninjademy Pro",
+  past_due: "Payment issue — Pro access ending soon",
+  canceled: "Canceled — Pro access ending soon",
+};
+
+// Anything other than an unconditionally active plan can still start a fresh
+// checkout — covers re-subscribing after cancellation and fixing past_due
+// until a customer portal / plan-management flow exists (later phase).
+function canSubscribe(status: EntitlementStatus): boolean {
+  return status !== "active" && status !== "trialing";
+}
+
+export function BillingSection({ parentId, entitlementStatus, currentPeriodEndsAt }: BillingSectionProps) {
+  const [prices, setPrices] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    // Display only — checkout itself is always priced server-side by Paddle.
+    getPricePreviews([MONTHLY_PRICE_ID, ANNUAL_PRICE_ID])
+      .then(setPrices)
+      .catch(() => {});
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <h2 className="text-sm font-medium text-fg-muted">Billing</h2>
+      <p className="text-sm">
+        {STATUS_LABELS[entitlementStatus]}
+        {currentPeriodEndsAt && entitlementStatus !== "free" && (
+          <span className="text-fg-muted">
+            {entitlementStatus === "active" ? " — renews " : " — access ends "}
+            {new Date(currentPeriodEndsAt).toLocaleDateString()}
+          </span>
+        )}
+      </p>
+      {canSubscribe(entitlementStatus) && (
+        <div className="flex gap-3 flex-wrap">
+          <button
+            onClick={() => {
+              track("upgrade_clicked", { source: "settings", plan: "monthly" });
+              void openCheckout(MONTHLY_PRICE_ID, parentId);
+            }}
+            className="px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400"
+          >
+            Monthly{prices[MONTHLY_PRICE_ID] ? ` — ${prices[MONTHLY_PRICE_ID]}/mo` : ""}
+          </button>
+          <button
+            onClick={() => {
+              track("upgrade_clicked", { source: "settings", plan: "annual" });
+              void openCheckout(ANNUAL_PRICE_ID, parentId);
+            }}
+            className="px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg text-sm font-medium hover:bg-border-strong transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400"
+          >
+            Annual{prices[ANNUAL_PRICE_ID] ? ` — ${prices[ANNUAL_PRICE_ID]}/yr` : ""}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

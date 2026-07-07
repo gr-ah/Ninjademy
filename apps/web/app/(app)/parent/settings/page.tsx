@@ -1,9 +1,11 @@
 import { getProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { getEntitlement } from "@/lib/queries/users";
 import { ParentSettingsForm } from "@/components/parent/parent-settings-form";
 import { PasscodeSetup } from "@/components/parent/passcode-setup";
 import { ReminderOptInToggle } from "@/components/parent/reminder-opt-in-toggle";
+import { BillingSection } from "@/components/parent/billing-section";
 import { DeleteAccountSection } from "@/components/parent/delete-account-section";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -13,11 +15,10 @@ export default async function ParentSettingsPage() {
   if (profile.role !== "parent") redirect("/parent/dashboard");
 
   const admin = createAdminClient();
-  const { data } = await admin
-    .from("users")
-    .select("passcode_hash")
-    .eq("id", profile.id)
-    .single();
+  const [{ data }, entitlement] = await Promise.all([
+    admin.from("users").select("passcode_hash").eq("id", profile.id).single(),
+    getEntitlement(admin, profile.id),
+  ]);
 
   const hasPasscode = !!data?.passcode_hash;
 
@@ -33,6 +34,12 @@ export default async function ParentSettingsPage() {
         <span className="text-sm font-medium">Appearance</span>
         <ThemeToggle showLabels />
       </div>
+      <hr style={{ borderColor: "var(--border)" }} />
+      <BillingSection
+        parentId={profile.id}
+        entitlementStatus={entitlement.entitlementStatus}
+        currentPeriodEndsAt={entitlement.currentPeriodEndsAt}
+      />
       <hr style={{ borderColor: "var(--border)" }} />
       <PasscodeSetup hasPasscode={hasPasscode} />
       <hr style={{ borderColor: "var(--border)" }} />

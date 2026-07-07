@@ -8,8 +8,8 @@ import { createAdminClient } from "@/lib/supabase-admin";
 
 const SECRET = "test-secret";
 
-function makeAdmin() {
-  const eq = vi.fn().mockResolvedValue({ error: null });
+function makeAdmin(eqResult: { error: { message: string } | null; count?: number } = { error: null }) {
+  const eq = vi.fn().mockResolvedValue(eqResult);
   const update = vi.fn(() => ({ eq }));
   const admin = { from: vi.fn(() => ({ update })) };
   return { admin, update, eq };
@@ -102,12 +102,15 @@ describe("POST /api/webhooks/paddle — event mapping", () => {
       event_type: "subscription.created",
       data: { id: "sub_1", customer_id: "cus_1", current_billing_period: { ends_at: "2026-08-01T00:00:00Z" }, custom_data: { userId: "parent-1" } },
     });
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({
-      entitlement_status: "active",
-      paddle_customer_id: "cus_1",
-      paddle_subscription_id: "sub_1",
-      current_period_ends_at: "2026-08-01T00:00:00Z",
-    }));
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entitlement_status: "active",
+        paddle_customer_id: "cus_1",
+        paddle_subscription_id: "sub_1",
+        current_period_ends_at: "2026-08-01T00:00:00Z",
+      }),
+      { count: "exact" }
+    );
     expect(eq).toHaveBeenCalledWith("id", "parent-1");
   });
 
@@ -136,7 +139,10 @@ describe("POST /api/webhooks/paddle — event mapping", () => {
     const { admin, update } = makeAdmin();
     vi.mocked(createAdminClient).mockReturnValue(admin as unknown as ReturnType<typeof createAdminClient>);
     await send({ event_type: "subscription.resumed", data: { id: "sub_1", customer_id: "cus_1", custom_data: { userId: "parent-1" } } });
-    expect(update).toHaveBeenCalledWith({ entitlement_status: "active", grace_period_ends_at: null });
+    expect(update).toHaveBeenCalledWith(
+      { entitlement_status: "active", grace_period_ends_at: null },
+      { count: "exact" }
+    );
   });
 
   it("ignores an unrecognized event type without touching the DB", async () => {
@@ -153,5 +159,23 @@ describe("POST /api/webhooks/paddle — event mapping", () => {
     const res = await send({ event_type: "subscription.activated", data: { id: "sub_1", customer_id: "cus_1" } });
     expect(res.status).toBe(200);
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it("logs a warning when the update matches no user row", async () => {
+    const { admin } = makeAdmin({ error: null, count: 0 });
+    vi.mocked(createAdminClient).mockReturnValue(admin as unknown as ReturnType<typeof createAdminClient>);
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await send({ event_type: "subscription.activated", data: { id: "sub_1", customer_id: "cus_1", custom_data: { userId: "ghost" } } });
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("no user row matched id ghost"));
+    warnSpy.mockRestore();
+  });
+
+  it("logs an error when the Supabase update itself fails", async () => {
+    const { admin } = makeAdmin({ error: { message: "permission denied" } });
+    vi.mocked(createAdminClient).mockReturnValue(admin as unknown as ReturnType<typeof createAdminClient>);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await send({ event_type: "subscription.activated", data: { id: "sub_1", customer_id: "cus_1", custom_data: { userId: "parent-1" } } });
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("update failed for user parent-1"), "permission denied");
+    errorSpy.mockRestore();
   });
 });

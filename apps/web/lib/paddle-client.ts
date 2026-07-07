@@ -21,6 +21,11 @@ export async function openCheckout(priceId: string, userId: string): Promise<voi
   paddle?.Checkout.open({
     items: [{ priceId, quantity: 1 }],
     customData: { userId },
+    // Explicit, rather than relying on the account's Default Checkout URL —
+    // keeps this working regardless of dashboard config, and correct across
+    // every deployment origin (prod, each Vercel preview) since it's computed
+    // at click time, not baked in at build time.
+    settings: { successUrl: `${window.location.origin}/parent/dashboard` },
   });
 }
 

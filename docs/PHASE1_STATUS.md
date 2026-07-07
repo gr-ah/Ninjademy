@@ -103,3 +103,12 @@ Show kids a ranked list of players sorted by total XP (or per-subject XP), visib
 - RLS note: leaderboard query must use a Supabase RPC or view scoped to non-sensitive columns only
 
 Student Level Reset shipped — see Evidence below. Remaining idea from that spec, not yet built: surfacing the reset event in the parent dashboard session history.
+
+### Multi-language support (i18n)
+
+Localize the app UI (web + mobile) into multiple human languages — distinct from the coding-subject multi-language plan (Python/TS/Go/etc. question banks), which is a content concern, not a UI one.
+
+- Scope: all user-facing strings across `apps/web` and `apps/mobile` — kid game UI, parent dashboard, auth/onboarding flows, transactional copy
+- Needs a locale-detection + switching strategy (e.g. `next-intl` for web, `expo-localization` for mobile) and a translation-key extraction pass over existing hardcoded strings
+- Open question: which languages to prioritize first — likely driven by where the user base concentrates
+- Not yet scoped in detail; flagging as a future initiative, not started

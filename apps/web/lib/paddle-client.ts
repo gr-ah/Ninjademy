@@ -9,6 +9,14 @@ function getPaddle(): Promise<Paddle | undefined> {
     paddlePromise = initializePaddle({
       token: process.env["NEXT_PUBLIC_PADDLE_CLIENT_TOKEN"]!,
       environment: process.env["NEXT_PUBLIC_PADDLE_ENV"] === "production" ? "production" : "sandbox",
+      // The overlay's own "payment successful" screen doesn't reliably
+      // navigate away on its own even with settings.successUrl set — drive
+      // the redirect ourselves so the overlay actually closes.
+      eventCallback: (event) => {
+        if (event.name === "checkout.completed") {
+          window.location.assign(`${window.location.origin}/parent/dashboard`);
+        }
+      },
     });
   }
   return paddlePromise;
@@ -21,6 +29,7 @@ export async function openCheckout(priceId: string, userId: string): Promise<voi
   paddle?.Checkout.open({
     items: [{ priceId, quantity: 1 }],
     customData: { userId },
+    settings: { successUrl: `${window.location.origin}/parent/dashboard` },
   });
 }
 

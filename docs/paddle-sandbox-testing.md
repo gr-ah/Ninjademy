@@ -26,6 +26,8 @@ Sandbox is a fully isolated Paddle environment — no real cards are ever charge
 - Subscribe to: `subscription.created`, `subscription.activated`, `subscription.updated`, `subscription.past_due`, `subscription.canceled`, `subscription.resumed`.
 - Copy the destination's signing secret.
 
+**Gotcha — Vercel Deployment Protection**: if the `ninjademy-web` project has Vercel Authentication (SSO) enabled, it intercepts *every* unauthenticated request to the deployment — including Paddle's webhook — before it reaches our route, redirecting to `vercel.com/sso-api` instead (visible as a `302` in Paddle's Notifications → Logs). Fix: Vercel → Project Settings → Deployment Protection → **Protection Bypass for Automation** → generate a secret, then append it to the webhook URL as a query param: `.../api/webhooks/paddle?x-vercel-protection-bypass=<secret>`. This doesn't require any code change — our signature verification runs against the raw POST body, which the query string doesn't touch.
+
 ## 6. Environment variables
 
 Set these in **Vercel → Project Settings → Environment Variables**, scoped to the environment tied to the `dev` branch, and mirror them in `apps/web/.env.local` for `npm run dev:web`:

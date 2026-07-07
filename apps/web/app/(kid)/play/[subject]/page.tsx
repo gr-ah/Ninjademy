@@ -67,7 +67,8 @@ export default async function PlayPage({
   if (!openSession?.id) {
     const entitlement = await getEntitlement(supabase, userId);
     if (!canAccessLevel(entitlement, subject as Subject, currentLevel)) {
-      return <PaywallScreen subject={subject as Subject} level={currentLevel} />;
+      const parentId = profile?.parent_id ?? userId;
+      return <PaywallScreen subject={subject as Subject} level={currentLevel} parentId={parentId} />;
     }
 
     const beltDifficulty = getBeltDifficulty(currentLevel);

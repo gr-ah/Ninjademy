@@ -52,6 +52,11 @@ async function signInAndSave(
     { id: userId, email, name: email.split("@")[0], role, birth_month: 1, birth_year: 1990 },
     { onConflict: "id" }
   );
+  // Reset (not ignoreDuplicates) — otherwise level/xp accumulate across every
+  // CI run forever and eventually cross the free entitlement cap, causing the
+  // paywall to appear mid-suite instead of a deterministic, always-playable
+  // level 1 state. This was the actual cause of intermittent session-flow
+  // failures once the shared account leveled past the cap.
   await supabase.from("subject_levels").upsert(
     ["math", "reading", "science", "writing", "coding"].map((subject) => ({
       user_id: userId,
@@ -59,7 +64,7 @@ async function signInAndSave(
       level: 1,
       xp: 0,
     })),
-    { onConflict: "user_id,subject", ignoreDuplicates: true }
+    { onConflict: "user_id,subject" }
   );
 
   // Close any open game sessions left from previous CI runs so session tests

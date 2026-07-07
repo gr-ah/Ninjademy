@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { POST } from "@/app/api/sessions/route";
 
 vi.mock("@/lib/api-auth", () => ({ authRequest: vi.fn() }));
@@ -45,6 +45,14 @@ beforeEach(() => {
   vi.mocked(selectAdaptiveQuestions).mockResolvedValue([dummyQuestion] as unknown as Awaited<ReturnType<typeof selectAdaptiveQuestions>>);
   vi.mocked(createSession).mockResolvedValue({ id: "sess-1" } as unknown as Awaited<ReturnType<typeof createSession>>);
   vi.mocked(insertSessionQuestions).mockResolvedValue(undefined as unknown as Awaited<ReturnType<typeof insertSessionQuestions>>);
+  // These tests exercise the paywall gate itself — enable the Production
+  // kill-switch (lib/entitlements.ts) so canAccessLevel behaves as it will
+  // once billing launches, rather than its disabled-by-default state.
+  vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "true");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 describe("POST /api/sessions — entitlement gate", () => {
@@ -81,6 +89,21 @@ describe("POST /api/sessions — entitlement gate", () => {
     vi.mocked(getSubjectLevel).mockResolvedValue({ level: 3, xp: 0 } as unknown as Awaited<ReturnType<typeof getSubjectLevel>>);
     vi.mocked(getEntitlement).mockResolvedValue({
       entitlementStatus: "active", trialEndsAt: null, gracePeriodEndsAt: null, currentPeriodEndsAt: null,
+    });
+
+    const res = await POST(postReq({ subject: "math" }));
+    const { data } = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(data.sessionId).toBe("sess-1");
+    expect(createSession).toHaveBeenCalled();
+  });
+
+  it("creates a session for a free user beyond the cap when billing is disabled (Production kill-switch)", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "");
+    vi.mocked(getSubjectLevel).mockResolvedValue({ level: 3, xp: 0 } as unknown as Awaited<ReturnType<typeof getSubjectLevel>>);
+    vi.mocked(getEntitlement).mockResolvedValue({
+      entitlementStatus: "free", trialEndsAt: null, gracePeriodEndsAt: null, currentPeriodEndsAt: null,
     });
 
     const res = await POST(postReq({ subject: "math" }));

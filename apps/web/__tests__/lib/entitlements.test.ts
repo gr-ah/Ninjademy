@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { hasProAccess, canAccessLevel, freeLevelCap, type EntitlementRow } from "@/lib/entitlements";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { hasProAccess, canAccessLevel, freeLevelCap, isBillingEnabled, type EntitlementRow } from "@/lib/entitlements";
 
 function entitlement(overrides: Partial<EntitlementRow> = {}): EntitlementRow {
   return {
@@ -51,21 +51,60 @@ describe("freeLevelCap", () => {
   });
 });
 
+describe("isBillingEnabled", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("defaults to disabled when unset", () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "");
+    expect(isBillingEnabled()).toBe(false);
+  });
+
+  it("is enabled only when exactly \"true\"", () => {
+    vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "true");
+    expect(isBillingEnabled()).toBe(true);
+    vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "false");
+    expect(isBillingEnabled()).toBe(false);
+  });
+});
+
 describe("canAccessLevel", () => {
   const free = entitlement({ entitlementStatus: "free" });
   const active = entitlement({ entitlementStatus: "active" });
 
-  it("allows any status at or below the free cap", () => {
-    expect(canAccessLevel(free, "math", 1, NOW)).toBe(true);
-    expect(canAccessLevel(free, "math", 2, NOW)).toBe(true);
+  describe("with billing enabled", () => {
+    beforeEach(() => {
+      vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "true");
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("allows any status at or below the free cap", () => {
+      expect(canAccessLevel(free, "math", 1, NOW)).toBe(true);
+      expect(canAccessLevel(free, "math", 2, NOW)).toBe(true);
+    });
+
+    it("denies a free user above the cap", () => {
+      expect(canAccessLevel(free, "math", 3, NOW)).toBe(false);
+    });
+
+    it("allows an active user above the cap", () => {
+      expect(canAccessLevel(active, "math", 3, NOW)).toBe(true);
+      expect(canAccessLevel(active, "math", 100, NOW)).toBe(true);
+    });
   });
 
-  it("denies a free user above the cap", () => {
-    expect(canAccessLevel(free, "math", 3, NOW)).toBe(false);
-  });
+  describe("with billing disabled (Production kill-switch, default)", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
 
-  it("allows an active user above the cap", () => {
-    expect(canAccessLevel(active, "math", 3, NOW)).toBe(true);
-    expect(canAccessLevel(active, "math", 100, NOW)).toBe(true);
+    it("allows a free user past the cap regardless of entitlement", () => {
+      vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "");
+      expect(canAccessLevel(free, "math", 3, NOW)).toBe(true);
+      expect(canAccessLevel(free, "math", 100, NOW)).toBe(true);
+    });
   });
 });

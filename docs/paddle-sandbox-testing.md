@@ -38,7 +38,10 @@ NEXT_PUBLIC_PADDLE_ENV=sandbox
 NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY=pri_...
 NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL=pri_...
 PADDLE_WEBHOOK_SECRET=ntfset_...
+NEXT_PUBLIC_BILLING_ENABLED=true
 ```
+
+**`NEXT_PUBLIC_BILLING_ENABLED` is required for any of this to work at all** — it's the Production kill-switch (`lib/entitlements.ts`, `isBillingEnabled()`). It defaults to disabled (both the level-cap gate and all checkout UI) so a real Production deploy never locks a customer behind a paywall before Paddle production is configured. Set it to exactly `true` in the `dev` environment (and locally) to test; leave it unset in Production until Paddle production is ready, then flip it on there too.
 
 ## 7. Test the loop end-to-end
 

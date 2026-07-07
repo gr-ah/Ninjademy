@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/lib/store";
 import { useTheme, type Colors } from "@/lib/theme";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { apiFetch, getAuthHeader, ApiError } from "@/lib/game-api";
 import { isMinor } from "@/lib/age";
+
+const API_URL = process.env["EXPO_PUBLIC_API_URL"] ?? "http://localhost:3000";
+
+const LEGAL_LINKS = [
+  { label: "Terms and Conditions", path: "/terms" },
+  { label: "Privacy Policy", path: "/privacy" },
+  { label: "Refund Policy", path: "/refund-policy" },
+] as const;
 
 export default function SettingsScreen() {
   const { colors } = useTheme();
@@ -96,6 +105,17 @@ export default function SettingsScreen() {
           trackColor={{ false: colors.border, true: colors.brand }}
         />
       </View>
+
+      <Text style={styles.heading}>Legal</Text>
+      {LEGAL_LINKS.map(({ label, path }) => (
+        <Pressable
+          key={path}
+          onPress={() => WebBrowser.openBrowserAsync(`${API_URL}${path}`)}
+          style={styles.row}
+        >
+          <Text style={styles.rowText}>{label}</Text>
+        </Pressable>
+      ))}
 
       <Pressable onPress={() => supabase.auth.signOut()} style={styles.signOut}>
         <Text style={styles.signOutText}>Sign out</Text>

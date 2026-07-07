@@ -73,6 +73,13 @@ export function BillingSection({ parentId, entitlementStatus, currentPeriodEndsA
           </button>
         </div>
       )}
+      {canSubscribe(entitlementStatus) && (
+        <p className="text-xs text-fg-faint">
+          <a href="/terms" className="underline">Terms</a>
+          {" · "}
+          <a href="/refund-policy" className="underline">Refund Policy</a>
+        </p>
+      )}
     </div>
   );
 }

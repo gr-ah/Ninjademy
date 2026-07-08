@@ -3,6 +3,7 @@ export default function AboutPage() {
     <article className="flex flex-col gap-6 py-10">
       <div>
         <h1 className="text-lg font-semibold">About Us</h1>
+        <p className="text-sm text-fg-faint mt-1">Based in Beautiful British Columbia, Canada</p>
       </div>
 
       <Section title="What Ninjademy Is">

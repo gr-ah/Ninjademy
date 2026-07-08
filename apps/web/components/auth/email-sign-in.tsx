@@ -42,6 +42,13 @@ export function EmailSignIn() {
           <span className="text-brand-400">{email}</span>.
         </p>
         <p className="text-xs text-fg-faint">The link expires in 1 hour.</p>
+        <button
+          type="button"
+          onClick={() => setStatus("idle")}
+          className="self-start text-xs text-fg-faint underline hover:text-fg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm mt-1"
+        >
+          Wrong email? Edit and resend
+        </button>
       </div>
     );
   }

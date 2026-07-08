@@ -1,10 +1,12 @@
-import { isBillingEnabled } from "@/lib/entitlements";
+import { isBillingEnabled, isProductionDeploy } from "@/lib/entitlements";
 import { PricingRates } from "@/components/legal/pricing-rates";
 
 // Boilerplate assembled from confirmed business facts and current product
 // behavior — not legal advice. Have a lawyer review before relying on this.
 export default function TermsPage() {
-  const billingEnabled = isBillingEnabled();
+  // Paddle production isn't wired up yet — only show live pricing where it's
+  // known to be backed by Paddle sandbox (Dev/Preview), never in Production.
+  const showPricingRates = isBillingEnabled() && !isProductionDeploy();
 
   return (
     <article className="flex flex-col gap-6 py-10">
@@ -47,7 +49,7 @@ export default function TermsPage() {
         annual subscription that renews automatically until canceled. See our{" "}
         <a href="/refund-policy" className="underline">Refund Policy</a> for
         cancellation and refund terms.
-        {billingEnabled && <PricingRates />}
+        {showPricingRates && <PricingRates />}
       </Section>
 
       <Section title="5. Acceptable Use">

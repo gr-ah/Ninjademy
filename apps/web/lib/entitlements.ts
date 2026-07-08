@@ -31,6 +31,17 @@ export function isBillingEnabled(): boolean {
   return process.env["NEXT_PUBLIC_BILLING_ENABLED"] === "true";
 }
 
+// True only in a real Vercel Production deployment (Preview/Development,
+// including the dev branch's own Vercel environment, return false). Used to
+// hard-block Paddle sandbox-only UI — the customer portal link and live
+// pricing display — in Production regardless of what NEXT_PUBLIC_PADDLE_*
+// vars happen to be set there, since Paddle production isn't wired up yet.
+// VERCEL_ENV is injected automatically server-side; no dashboard opt-in
+// needed (unlike its NEXT_PUBLIC_ client-exposed counterpart).
+export function isProductionDeploy(): boolean {
+  return process.env["VERCEL_ENV"] === "production";
+}
+
 // Does the user currently hold a paid-equivalent entitlement?
 export function hasProAccess(entitlement: EntitlementRow, now = new Date()): boolean {
   switch (entitlement.entitlementStatus) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { initializePaddle, type Paddle } from "@paddle/paddle-js";
+import { initializePaddle, type Paddle, type CurrencyCode } from "@paddle/paddle-js";
 
 let paddlePromise: Promise<Paddle | undefined> | null = null;
 
@@ -33,13 +33,21 @@ export async function openCheckout(priceId: string, userId: string): Promise<voi
   });
 }
 
-// Localized, currency-formatted price per priceId (e.g. "$9.99"), for display
-// only — checkout itself is always priced server-side by Paddle at open time.
-export async function getPricePreviews(priceIds: string[]): Promise<Record<string, string>> {
+// Currency-formatted price per priceId (e.g. "$9.99"), for display only —
+// checkout itself is always priced server-side by Paddle at open time.
+// Omit currencyCode to let Paddle localize to the visitor's detected
+// currency (checkout flows); pass one (e.g. "USD") where the price needs to
+// read as a fixed, deterministic figure regardless of visitor geo (legal
+// pages stating rates).
+export async function getPricePreviews(
+  priceIds: string[],
+  currencyCode?: CurrencyCode
+): Promise<Record<string, string>> {
   const paddle = await getPaddle();
   if (!paddle) return {};
   const result = await paddle.PricePreview({
     items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
+    ...(currencyCode ? { currencyCode } : {}),
   });
   const previews: Record<string, string> = {};
   for (const item of result.data.details.lineItems) {

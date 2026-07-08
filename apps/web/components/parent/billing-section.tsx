@@ -9,13 +9,15 @@ interface BillingSectionProps {
   parentId: string;
   entitlementStatus: EntitlementStatus;
   currentPeriodEndsAt: string | null;
+  // Resolved server-side (settings/page.tsx) rather than read from
+  // process.env here — the server can hard-disable this in a true Production
+  // deploy (VERCEL_ENV) regardless of what NEXT_PUBLIC_PADDLE_CUSTOMER_PORTAL_URL
+  // happens to be set to, since it currently only ever points at Paddle sandbox.
+  customerPortalUrl: string | undefined;
 }
 
 const MONTHLY_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!;
 const ANNUAL_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL"]!;
-// Unset in Production until the live Paddle customer portal link is ready —
-// the button below only renders once this is configured.
-const CUSTOMER_PORTAL_URL = process.env["NEXT_PUBLIC_PADDLE_CUSTOMER_PORTAL_URL"];
 
 const STATUS_LABELS: Record<EntitlementStatus, string> = {
   free: "Free plan",
@@ -37,7 +39,12 @@ function canManageSubscription(status: EntitlementStatus): boolean {
   return status !== "free";
 }
 
-export function BillingSection({ parentId, entitlementStatus, currentPeriodEndsAt }: BillingSectionProps) {
+export function BillingSection({
+  parentId,
+  entitlementStatus,
+  currentPeriodEndsAt,
+  customerPortalUrl,
+}: BillingSectionProps) {
   const [prices, setPrices] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -81,10 +88,10 @@ export function BillingSection({ parentId, entitlementStatus, currentPeriodEndsA
           </button>
         </div>
       )}
-      {canManageSubscription(entitlementStatus) && CUSTOMER_PORTAL_URL && (
+      {canManageSubscription(entitlementStatus) && customerPortalUrl && (
         <div>
           <a
-            href={CUSTOMER_PORTAL_URL}
+            href={customerPortalUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track("manage_subscription_clicked", { source: "settings" })}

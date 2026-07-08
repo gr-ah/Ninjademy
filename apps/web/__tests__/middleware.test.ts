@@ -100,6 +100,19 @@ it("treats getUser() network errors as unauthenticated", async () => {
   expect(res.headers.get("location")).toBe("http://localhost/");
 });
 
+it("survives createServerClient() itself throwing (e.g. a missing/malformed Supabase env var) instead of crashing the whole request", async () => {
+  vi.mocked(createServerClient).mockImplementation(() => {
+    throw new Error("Invalid supabaseUrl");
+  });
+
+  const publicRes = await middleware(req("/"));
+  expect(publicRes.status).toBe(200);
+
+  const protectedRes = await middleware(req("/dashboard"));
+  expect(protectedRes.status).toBe(307);
+  expect(protectedRes.headers.get("location")).toBe("http://localhost/");
+});
+
 // ── cookie forwarding ──────────────────────────────────────────────────────
 
 it("forwards cookies refreshed during getUser() onto the redirect response", async () => {

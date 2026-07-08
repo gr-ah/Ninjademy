@@ -72,4 +72,17 @@ describe("EmailSignIn", () => {
     await screen.findByText("Rate limited");
     expect(screen.getByRole("textbox")).toBeInTheDocument();
   });
+
+  it("returns to the editable form with the typo'd email prefilled after clicking edit", async () => {
+    render(<EmailSignIn />);
+    await userEvent.type(screen.getByRole("textbox"), "typo@tset.com");
+    await userEvent.click(screen.getByRole("button", { name: /send link/i }));
+    await screen.findByText(/check your inbox/i);
+
+    await userEvent.click(screen.getByRole("button", { name: /wrong email/i }));
+
+    const input = screen.getByRole("textbox");
+    expect(input).toBeInTheDocument();
+    expect(input).toHaveValue("typo@tset.com");
+  });
 });

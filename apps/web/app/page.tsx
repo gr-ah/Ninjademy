@@ -725,6 +725,9 @@ export default function LandingPage() {
           <a href="/refund-policy" style={{ color: "var(--color-kid-text-tertiary)" }}>
             Refund Policy
           </a>
+          <a href="/about" style={{ color: "var(--color-kid-text-tertiary)" }}>
+            About
+          </a>
         </nav>
         <span>Built for curious kids everywhere 🥋</span>
       </footer>

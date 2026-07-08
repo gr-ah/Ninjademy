@@ -59,7 +59,7 @@ describe("unauthenticated user", () => {
     expect(res.status).toBe(200);
   });
 
-  it.each(["/terms", "/privacy", "/refund-policy"])(
+  it.each(["/about", "/terms", "/privacy", "/refund-policy"])(
     "allows %s through",
     async (pathname) => {
       const res = await middleware(req(pathname));

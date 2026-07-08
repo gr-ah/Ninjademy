@@ -136,6 +136,26 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
             )}
           </button>
         </div>
+
+        {/* Full nav (not Link) so the dashboard re-reads entitlements after cancelling */}
+        <a
+          href="/dashboard"
+          onClick={() => track("paywall_dismissed", { subject, level })}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          style={{
+            display: "inline-block",
+            marginTop: 20,
+            fontFamily: "var(--font-kid)",
+            fontSize: 14,
+            fontWeight: 700,
+            color: "var(--color-kid-text-secondary, #b7b2dc)",
+            textDecoration: "none",
+            borderRadius: "var(--kid-radius-pill)",
+            padding: "8px 16px",
+          }}
+        >
+          Cancel and return to dashboard
+        </a>
       </div>
     </div>
   );

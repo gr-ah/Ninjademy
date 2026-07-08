@@ -5,27 +5,30 @@ import { DELEGATE_COOKIE } from "@/lib/delegate";
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(
-    process.env["NEXT_PUBLIC_SUPABASE_URL"]!,
-    process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]!,
-    {
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {
-          cookiesToSet.forEach(({ name, value }) =>
-            request.cookies.set(name, value)
-          );
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
-
+  // Client creation and the auth call are both inside this try/catch — a
+  // missing/malformed NEXT_PUBLIC_SUPABASE_* env var makes createServerClient
+  // throw synchronously, which previously crashed middleware (and therefore
+  // every request, site-wide) instead of just leaving the visitor signed out.
   let user = null;
   try {
+    const supabase = createServerClient(
+      process.env["NEXT_PUBLIC_SUPABASE_URL"]!,
+      process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]!,
+      {
+        cookies: {
+          getAll: () => request.cookies.getAll(),
+          setAll: (cookiesToSet: { name: string; value: string; options: CookieOptions }[]) => {
+            cookiesToSet.forEach(({ name, value }) =>
+              request.cookies.set(name, value)
+            );
+            response = NextResponse.next({ request });
+            cookiesToSet.forEach(({ name, value, options }) =>
+              response.cookies.set(name, value, options)
+            );
+          },
+        },
+      }
+    );
     ({ data: { user } } = await supabase.auth.getUser());
   } catch {
     // Network error or misconfigured env — treat as unauthenticated rather than 500.

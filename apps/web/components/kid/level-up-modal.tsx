@@ -105,8 +105,8 @@ export function LevelUpModal({ subject, newLevel, xpEarned, onContinue }: LevelU
         {/* Rank card — brand coral chip pattern per design spec */}
         <div
           style={{
-            background: "rgba(255,111,97,.08)",
-            border: "1px solid rgba(255,111,97,.2)",
+            background: "rgba(241,173,116,.08)",
+            border: "1px solid rgba(241,173,116,.2)",
             borderRadius: "var(--kid-radius-tile)",
             padding: "14px 20px",
             marginBottom: 20,

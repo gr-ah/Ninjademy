@@ -20,12 +20,12 @@ export function AnswerTile({ selected = false, correct = false, children, style,
   let color = "var(--color-kid-text-tile, #c9c4ea)";
 
   if (correct) {
-    background = "var(--color-kid-action, #16a34a)";
-    border = "2px solid var(--color-brand-400, #4ade80)";
+    background = "var(--color-kid-action, #db3b2a)";
+    border = "2px solid var(--color-brand-400, #ff6f61)";
     color = "#fff";
   } else if (selected) {
-    background = "rgba(74, 222, 128, 0.08)";
-    border = "2px solid var(--color-brand-400, #4ade80)";
+    background = "rgba(255, 111, 97, 0.08)";
+    border = "2px solid var(--color-brand-400, #ff6f61)";
     color = "var(--color-kid-text, #f6f4ff)";
   }
 

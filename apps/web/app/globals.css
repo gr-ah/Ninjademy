@@ -5,16 +5,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-brand-50: #f0fdf4;
-  --color-brand-100: #dcfce7;
-  --color-brand-200: #bbf7d0;
-  --color-brand-300: #86efac;
-  --color-brand-400: #4ade80;
-  --color-brand-500: #22c55e;
-  --color-brand-600: #16a34a;
-  --color-brand-700: #15803d;
-  --color-brand-800: #166534;
-  --color-brand-900: #14532d;
+  /* Coral Blush — primary brand ramp (base #FF6F61 sits at 400, matching the
+     original scale's convention of using 400 as the vivid inline/accent shade) */
+  --color-brand-50: #fff3f1;
+  --color-brand-100: #ffe2dd;
+  --color-brand-200: #ffc7be;
+  --color-brand-300: #ffa192;
+  --color-brand-400: #ff6f61;
+  --color-brand-500: #f5503f;
+  --color-brand-600: #db3b2a;
+  --color-brand-700: #b32e20;
+  --color-brand-800: #8a2519;
+  --color-brand-900: #671d13;
   --color-accent: #f59e0b;
   --color-accent-bright: #fbbf24;
   --color-accent-dark: #b45309;
@@ -44,8 +46,8 @@
   --color-kid-text-tile: var(--kid-text-tile);
 
   /* Kid Zone action */
-  --color-kid-action: #16a34a;
-  --color-kid-action-hover: #15803d;
+  --color-kid-action: #db3b2a;
+  --color-kid-action-hover: #b32e20;
 
   /* Subject tile fills */
   --color-subject-math: #4ade80;

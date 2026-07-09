@@ -8,7 +8,6 @@ import { PasscodeSetup } from "@/components/parent/passcode-setup";
 import { ReminderOptInToggle } from "@/components/parent/reminder-opt-in-toggle";
 import { BillingSection } from "@/components/parent/billing-section";
 import { DeleteAccountSection } from "@/components/parent/delete-account-section";
-import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function ParentSettingsPage() {
   const profile = await getProfile();
@@ -34,11 +33,6 @@ export default async function ParentSettingsPage() {
     >
       <h1 className="text-lg font-semibold">Account settings</h1>
       <ParentSettingsForm currentName={profile.name ?? ""} currentEmail={profile.email ?? ""} />
-      <hr style={{ borderColor: "var(--border)" }} />
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">Appearance</span>
-        <ThemeToggle showLabels />
-      </div>
       {entitlement && (
         <>
           <hr style={{ borderColor: "var(--border)" }} />

@@ -111,7 +111,7 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
               track("upgrade_clicked", { subject, level, plan: "annual" });
               void openCheckout(ANNUAL_PRICE_ID, parentId);
             }}
-            className="bg-transparent hover:bg-[rgba(74,222,128,0.12)] active:bg-[rgba(74,222,128,0.2)] active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="bg-transparent hover:bg-[rgba(255,111,97,0.12)] active:bg-[rgba(255,111,97,0.2)] active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             style={{
               display: "flex",
               flexDirection: "column",

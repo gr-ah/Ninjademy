@@ -5,7 +5,7 @@ type Tone = "neutral" | "amber" | "brand" | "accent";
 const TONES: Record<Tone, { bg: string; color: string }> = {
   neutral: { bg: "rgba(183,178,220,.12)", color: "var(--color-kid-text-secondary)" },
   amber:   { bg: "rgba(245,158,11,.14)",  color: "var(--color-accent-bright)" },
-  brand:   { bg: "rgba(255,111,97,.14)",  color: "var(--color-brand-400)" },
+  brand:   { bg: "rgba(241,173,116,.14)", color: "var(--color-brand-400)" },
   accent:  { bg: "rgba(251,113,133,.14)", color: "var(--color-subject-writing)" },
 };
 

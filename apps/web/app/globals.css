@@ -5,18 +5,21 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Coral Blush — primary brand ramp (base #FF6F61 sits at 400, matching the
-     original scale's convention of using 400 as the vivid inline/accent shade) */
-  --color-brand-50: #fff3f1;
-  --color-brand-100: #ffe2dd;
-  --color-brand-200: #ffc7be;
-  --color-brand-300: #ffa192;
-  --color-brand-400: #ff6f61;
-  --color-brand-500: #f5503f;
-  --color-brand-600: #db3b2a;
-  --color-brand-700: #b32e20;
-  --color-brand-800: #8a2519;
-  --color-brand-900: #671d13;
+  /* Mochi Peach — primary brand ramp, hue anchored on the mascot's fur
+     (#E8924A, see design/brand/mochi-*.svg) at 500. Previous "Coral Blush"
+     ramp sat at hue ~6° (functionally red); this one holds hue ~27°
+     (peach/orange) end to end so it reads distinct from red/error states
+     at every step, and the darkest steps read as brown, not red. */
+  --color-brand-50: #fff7f0;
+  --color-brand-100: #ffecdb;
+  --color-brand-200: #fddbbe;
+  --color-brand-300: #f9c59a;
+  --color-brand-400: #f1ad74;
+  --color-brand-500: #e8924a;
+  --color-brand-600: #d97521;
+  --color-brand-700: #a95d1e;
+  --color-brand-800: #7a461a;
+  --color-brand-900: #523014;
   --color-accent: #f59e0b;
   --color-accent-bright: #fbbf24;
   --color-accent-dark: #b45309;
@@ -45,9 +48,9 @@
   --color-kid-text-tertiary: var(--kid-text-tertiary);
   --color-kid-text-tile: var(--kid-text-tile);
 
-  /* Kid Zone action */
-  --color-kid-action: #db3b2a;
-  --color-kid-action-hover: #b32e20;
+  /* Kid Zone action — brand-700/800, kept dark enough for AA contrast (4.9:1) against white text */
+  --color-kid-action: #a95d1e;
+  --color-kid-action-hover: #7a461a;
 
   /* Subject tile fills */
   --color-subject-math: #4ade80;

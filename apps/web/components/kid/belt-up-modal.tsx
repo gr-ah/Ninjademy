@@ -125,11 +125,11 @@ export function BeltUpModal({ beltName, subject, newLevel, xpEarned, onContinue 
           />
         </div>
 
-        {/* Brand green rank card — shows the first rank to earn in the new belt */}
+        {/* Brand coral rank card — shows the first rank to earn in the new belt */}
         <div
           style={{
-            background: "rgba(74,222,128,.08)",
-            border: "1px solid rgba(74,222,128,.2)",
+            background: "rgba(255,111,97,.08)",
+            border: "1px solid rgba(255,111,97,.2)",
             borderRadius: "var(--kid-radius-tile)",
             padding: "10px 16px",
             marginBottom: 20,

@@ -13,7 +13,7 @@ function rowStyle(isMe: boolean): React.CSSProperties {
     justifyContent: "space-between",
     padding: "10px 14px",
     borderRadius: "var(--kid-radius-card)",
-    background: isMe ? "rgba(34,197,94,.14)" : "var(--color-kid-surface)",
+    background: isMe ? "rgba(255,111,97,.14)" : "var(--color-kid-surface)",
     border: isMe ? "1px solid var(--color-brand-400)" : "1px solid var(--kid-border-strong)",
   };
 }

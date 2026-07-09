@@ -99,13 +99,13 @@ export default function LandingPage() {
             display: "inline-flex",
             alignItems: "center",
             gap: 8,
-            background: "rgba(34,197,94,0.08)",
-            border: "1px solid rgba(34,197,94,0.25)",
+            background: "rgba(255,111,97,0.08)",
+            border: "1px solid rgba(255,111,97,0.25)",
             borderRadius: 999,
             padding: "6px 16px",
             fontSize: 12,
             fontWeight: 700,
-            color: "#4ade80",
+            color: "#ff6f61",
             marginBottom: 28,
           }}
         >
@@ -114,7 +114,7 @@ export default function LandingPage() {
               width: 7,
               height: 7,
               borderRadius: "50%",
-              background: "#4ade80",
+              background: "#ff6f61",
               display: "inline-block",
               animation: "landingPulse 1.5s ease-in-out infinite",
             }}
@@ -161,13 +161,13 @@ export default function LandingPage() {
             href="#sign-in"
             style={{
               textDecoration: "none",
-              background: "#22c55e",
+              background: "#ff6f61",
               color: "#fff",
               fontWeight: 900,
               fontSize: 17,
               padding: "18px 36px",
               borderRadius: 999,
-              boxShadow: "0 4px 32px rgba(34,197,94,0.45)",
+              boxShadow: "0 4px 32px rgba(255,111,97,0.45)",
               letterSpacing: "-0.01em",
             }}
           >
@@ -293,7 +293,7 @@ export default function LandingPage() {
                 borderRight: i < 2 ? "1px solid var(--kid-border)" : "none",
               }}
             >
-              <div style={{ fontSize: 48, fontWeight: 900, lineHeight: 1, color: "#4ade80", marginBottom: 4 }}>
+              <div style={{ fontSize: 48, fontWeight: 900, lineHeight: 1, color: "#ff6f61", marginBottom: 4 }}>
                 {stat.num}
               </div>
               <div style={{ fontSize: 13, color: "var(--color-kid-text-secondary)", fontWeight: 700 }}>{stat.label}</div>
@@ -314,7 +314,7 @@ export default function LandingPage() {
             fontWeight: 700,
             letterSpacing: "0.12em",
             textTransform: "uppercase",
-            color: "#4ade80",
+            color: "#ff6f61",
             marginBottom: 12,
           }}
         >
@@ -363,8 +363,8 @@ export default function LandingPage() {
               <span
                 style={{
                   display: "inline-block",
-                  background: "rgba(34,197,94,0.1)",
-                  color: "#4ade80",
+                  background: "rgba(255,111,97,0.1)",
+                  color: "#ff6f61",
                   fontSize: 11,
                   fontWeight: 700,
                   padding: "3px 10px",
@@ -397,7 +397,7 @@ export default function LandingPage() {
               fontWeight: 700,
               letterSpacing: "0.12em",
               textTransform: "uppercase",
-              color: "#4ade80",
+              color: "#ff6f61",
               marginBottom: 12,
             }}
           >
@@ -598,7 +598,7 @@ export default function LandingPage() {
             }}
           >
             <span style={{ display: "block", color: "var(--color-kid-text)" }}>Questions that</span>
-            <span style={{ display: "block", color: "#4ade80" }}>grow with them.</span>
+            <span style={{ display: "block", color: "#ff6f61" }}>grow with them.</span>
           </h2>
           <p style={{ fontSize: 18, color: "var(--color-kid-text-secondary)", lineHeight: 1.65, marginBottom: 48, maxWidth: 520 }}>
             Every session adapts in real time — harder when they&apos;re flying, easier when they need it. Progress is always visible, always meaningful.
@@ -617,7 +617,7 @@ export default function LandingPage() {
                     width: 36,
                     height: 36,
                     borderRadius: "50%",
-                    background: "#14532d",
+                    background: "#671d13",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -626,7 +626,7 @@ export default function LandingPage() {
                   }}
                 >
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="M3 8.5l3.5 3.5 6.5-7.5" stroke="#4ade80" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M3 8.5l3.5 3.5 6.5-7.5" stroke="#ff6f61" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </div>
                 <div>
@@ -657,7 +657,7 @@ export default function LandingPage() {
             width: 600,
             height: 300,
             borderRadius: "50%",
-            background: "radial-gradient(ellipse, rgba(34,197,94,0.12) 0%, transparent 70%)",
+            background: "radial-gradient(ellipse, rgba(255,111,97,0.12) 0%, transparent 70%)",
             left: "50%",
             top: "50%",
             transform: "translate(-50%, -50%)",

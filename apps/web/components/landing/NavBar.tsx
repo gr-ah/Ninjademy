@@ -64,7 +64,7 @@ export function NavBar() {
           gap: 10,
           fontSize: 20,
           fontWeight: 900,
-          color: "#4ade80",
+          color: "#ff6f61",
         }}
       >
         <MochiSvg size={26} />
@@ -111,13 +111,13 @@ export function NavBar() {
           tabIndex={showCta ? 0 : -1}
           style={{
             textDecoration: "none",
-            background: "#22c55e",
+            background: "#ff6f61",
             color: "#fff",
             fontSize: 14,
             fontWeight: 800,
             padding: "10px 22px",
             borderRadius: 999,
-            boxShadow: "0 0 20px rgba(34,197,94,0.4)",
+            boxShadow: "0 0 20px rgba(255,111,97,0.4)",
             opacity: showCta ? 1 : 0,
             transform: showCta ? "translateX(0) scale(1)" : "translateX(8px) scale(0.95)",
             transition: "opacity 0.3s ease, transform 0.3s ease",

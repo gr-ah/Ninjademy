@@ -82,7 +82,7 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
               track("upgrade_clicked", { subject, level, plan: "monthly" });
               void openCheckout(MONTHLY_PRICE_ID, parentId);
             }}
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="bg-[var(--color-kid-action)] hover:bg-[var(--color-kid-action-hover)] active:bg-[var(--color-kid-action-hover)] active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             style={{
               display: "flex",
               flexDirection: "column",
@@ -93,10 +93,10 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
               padding: "10px 28px",
               minHeight: 56,
               borderRadius: "var(--kid-radius-pill)",
-              background: "var(--color-kid-action)",
               color: "#fff",
               border: "none",
               cursor: "pointer",
+              WebkitTapHighlightColor: "transparent",
             }}
           >
             <span style={{ fontSize: 16, fontWeight: 700 }}>Monthly</span>
@@ -111,7 +111,7 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
               track("upgrade_clicked", { subject, level, plan: "annual" });
               void openCheckout(ANNUAL_PRICE_ID, parentId);
             }}
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="bg-transparent hover:bg-[rgba(255,111,97,0.12)] active:bg-[rgba(255,111,97,0.2)] active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             style={{
               display: "flex",
               flexDirection: "column",
@@ -122,10 +122,10 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
               padding: "10px 28px",
               minHeight: 56,
               borderRadius: "var(--kid-radius-pill)",
-              background: "transparent",
               color: "var(--color-kid-action)",
               border: "2px solid var(--color-kid-action)",
               cursor: "pointer",
+              WebkitTapHighlightColor: "transparent",
             }}
           >
             <span style={{ fontSize: 16, fontWeight: 700 }}>Annual</span>
@@ -146,12 +146,12 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
             display: "inline-block",
             marginTop: 20,
             fontFamily: "var(--font-kid)",
-            fontSize: 14,
-            fontWeight: 700,
+            fontSize: 12,
+            fontWeight: 400,
             color: "var(--color-kid-text-secondary, #b7b2dc)",
             textDecoration: "none",
             borderRadius: "var(--kid-radius-pill)",
-            padding: "8px 16px",
+            padding: "6px 12px",
           }}
         >
           Cancel and return to dashboard

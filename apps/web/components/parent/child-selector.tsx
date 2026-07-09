@@ -26,10 +26,10 @@ export function ChildSelector({ children, selectedChildId }: Props) {
         <button
           key={child.id}
           onClick={() => select(child.id)}
-          className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
+          className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
             child.id === selectedChildId
               ? "bg-brand-400 text-neutral-950"
-              : "border border-border-strong text-fg-muted hover:border-fg-faint hover:text-fg"
+              : "border border-[color:var(--kid-border-strong)] text-kid-text-tertiary hover:text-kid-text"
           }`}
         >
           {child.name}

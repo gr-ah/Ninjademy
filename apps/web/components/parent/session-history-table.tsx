@@ -25,11 +25,11 @@ function renderRow(entry: ActivityEntry) {
   if (entry.type === "session") {
     const s = entry.data;
     return (
-      <tr key={`session-${s.id}`} className="border-b border-border">
-        <td className="py-2 capitalize text-fg-muted">{s.subject}</td>
-        <td className="py-2 text-fg-faint">{formatDate(s.startedAt)}</td>
-        <td className="py-2 text-right text-fg-faint">{formatDuration(s.durationSeconds)}</td>
-        <td className="py-2 text-right text-fg-faint">{s.questionCount}</td>
+      <tr key={`session-${s.id}`} className="border-b border-[color:var(--kid-border)]">
+        <td className="py-2 capitalize text-kid-text-secondary">{s.subject}</td>
+        <td className="py-2 text-kid-text-tertiary">{formatDate(s.startedAt)}</td>
+        <td className="py-2 text-right text-kid-text-tertiary">{formatDuration(s.durationSeconds)}</td>
+        <td className="py-2 text-right text-kid-text-tertiary">{s.questionCount}</td>
         <td className="py-2 text-right">
           <span className={s.accuracy >= 0.7 ? "text-brand-400" : s.accuracy >= 0.5 ? "text-accent" : "text-error"}>
             {Math.round(s.accuracy * 100)}%
@@ -41,10 +41,10 @@ function renderRow(entry: ActivityEntry) {
 
   const r = entry.data;
   return (
-    <tr key={`reset-${r.id}`} className="border-b border-border">
-      <td className="py-2 text-fg-faint" colSpan={5}>
+    <tr key={`reset-${r.id}`} className="border-b border-[color:var(--kid-border)]">
+      <td className="py-2 text-kid-text-tertiary" colSpan={5}>
         <span className="capitalize">{r.subject}</span> reset: level {r.previousLevel} → {r.targetLevel}{" "}
-        <span className="text-fg-faint/70">· {formatDate(r.resetAt)}</span>
+        <span className="text-kid-text-tertiary/70">· {formatDate(r.resetAt)}</span>
       </td>
     </tr>
   );
@@ -53,7 +53,7 @@ function renderRow(entry: ActivityEntry) {
 export function SessionHistoryTable({ sessions, resets = [], page, hasMore, childId }: Props) {
   if (!sessions.length) {
     return (
-      <p className="text-sm text-fg-faint">No completed sessions in the last 30 days.</p>
+      <p className="text-sm text-kid-text-tertiary">No completed sessions in the last 30 days.</p>
     );
   }
 
@@ -67,7 +67,7 @@ export function SessionHistoryTable({ sessions, resets = [], page, hasMore, chil
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-xs text-fg-faint border-b border-border">
+            <tr className="text-xs text-kid-text-tertiary border-b border-[color:var(--kid-border)]">
               <th className="text-left pb-2 font-normal">Subject</th>
               <th className="text-left pb-2 font-normal">Date</th>
               <th className="text-right pb-2 font-normal">Duration</th>
@@ -78,11 +78,11 @@ export function SessionHistoryTable({ sessions, resets = [], page, hasMore, chil
           <tbody>{entries.map(renderRow)}</tbody>
         </table>
       </div>
-      <div className="flex gap-3 text-xs text-fg-faint">
+      <div className="flex gap-3 text-xs text-kid-text-tertiary">
         {page > 1 && (
           <Link
             href={`?childId=${childId}&page=${page - 1}`}
-            className="hover:text-fg-muted transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="hover:text-kid-text-secondary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             ← Prev
           </Link>
@@ -90,7 +90,7 @@ export function SessionHistoryTable({ sessions, resets = [], page, hasMore, chil
         {hasMore && (
           <Link
             href={`?childId=${childId}&page=${page + 1}`}
-            className="hover:text-fg-muted transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="hover:text-kid-text-secondary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Next →
           </Link>

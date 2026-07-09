@@ -432,8 +432,8 @@ export function SessionPlayer({
         <div
           role="alert"
           style={{
-            background: lastResult.correct ? "rgba(241,173,116,.12)" : "rgba(183,178,220,.10)",
-            border: `1px solid ${lastResult.correct ? "rgba(241,173,116,.3)" : "var(--kid-border)"}`,
+            background: lastResult.correct ? "rgba(34,197,94,.12)" : "rgba(183,178,220,.10)",
+            border: `1px solid ${lastResult.correct ? "rgba(74,222,128,.3)" : "var(--kid-border)"}`,
             borderRadius: "var(--kid-radius-tile)",
             padding: "12px 16px",
             textAlign: "center",
@@ -442,7 +442,7 @@ export function SessionPlayer({
             gap: 4,
           }}
         >
-          <p style={{ fontWeight: 800, fontSize: 14, color: lastResult.correct ? "var(--color-brand-400)" : "var(--color-kid-text-secondary)", margin: 0 }}>
+          <p style={{ fontWeight: 800, fontSize: 14, color: lastResult.correct ? "#4ade80" : "var(--color-kid-text-secondary)", margin: 0 }}>
             {lastResult.correct ? "Correct!" : "Incorrect"}
           </p>
           {lastResult.xpEarned > 0 && (
@@ -632,7 +632,7 @@ function Summary({
             padding: "14px 32px",
             minHeight: 56,
             borderRadius: "var(--kid-radius-pill)",
-            background: "var(--color-kid-action, #a95d1e)",
+            background: "var(--color-kid-action, #16a34a)",
             color: "#fff",
             textDecoration: "none",
             width: "100%",

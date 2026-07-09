@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@ninjademy/types"],
@@ -39,4 +40,16 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// authToken/org/project are unset until Sentry is provisioned — the plugin
+// just skips source-map upload with a console notice rather than failing
+// the build, same fail-open pattern as the rest of this config.
+export default withSentryConfig(nextConfig, {
+  ...(process.env["SENTRY_ORG"] ? { org: process.env["SENTRY_ORG"] } : {}),
+  ...(process.env["SENTRY_PROJECT"] ? { project: process.env["SENTRY_PROJECT"] } : {}),
+  ...(process.env["SENTRY_AUTH_TOKEN"] ? { authToken: process.env["SENTRY_AUTH_TOKEN"] } : {}),
+  silent: true,
+  webpack: {
+    treeshake: { removeDebugLogging: true },
+    automaticVercelMonitors: false,
+  },
+});

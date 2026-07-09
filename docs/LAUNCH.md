@@ -50,7 +50,7 @@ _Verified 2026-07-05 via `gh run view <release-run-id> --json jobs` on the v1.0.
 ## 5. Observability & ops
 
 - ⬜ Confirm prod logging access: Vercel (app) + Supabase (API/Auth/Postgres/Edge) per CLAUDE.md (👤 needs dashboard access)
-- ⬜ Error monitoring on web + mobile — codebase currently has none (checked `package.json` for both apps: no Sentry/Bugsnag/Datadog/LogRocket). Only `@vercel/analytics` + `@vercel/speed-insights` exist today, which cover web vitals/page views, not error tracking. Adding a monitoring SDK is a new dependency and needs approval before picking one (👤 decision)
+- 🟡 Error monitoring — `@sentry/nextjs` wired into `apps/web` (client/server/edge instrumentation + `global-error.tsx`), fails open (no-op) until `NEXT_PUBLIC_SENTRY_DSN` is set. Still needed: create the Sentry project and set `NEXT_PUBLIC_SENTRY_DSN` (+ optionally `SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` for source-map upload) in Vercel prod env (👤). Mobile deferred — `apps/mobile` has no error monitoring yet, lower priority while EAS production builds stay disabled
 - 🟡 Rollout: **decided 2026-07-09 — soft launch, comms-only** (no invite-code/waitlist gate). Rollback: Vercel instant rollback + additive-only schema means no down-migrations needed. Full plan in `docs/ROLLOUT_PLAN.md`. Still open: audience size/list, launch window duration, rollback authority (👤)
 
 ## 6. Go / No-Go

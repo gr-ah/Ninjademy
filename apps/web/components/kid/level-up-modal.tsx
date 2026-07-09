@@ -102,11 +102,11 @@ export function LevelUpModal({ subject, newLevel, xpEarned, onContinue }: LevelU
           {belt.name} · Level {levelWithin}/{LEVELS_PER_BELT}
         </p>
 
-        {/* Rank card — brand coral chip pattern per design spec */}
+        {/* Rank card — brand green chip pattern per design spec */}
         <div
           style={{
-            background: "rgba(241,173,116,.08)",
-            border: "1px solid rgba(241,173,116,.2)",
+            background: "rgba(74,222,128,.08)",
+            border: "1px solid rgba(74,222,128,.2)",
             borderRadius: "var(--kid-radius-tile)",
             padding: "14px 20px",
             marginBottom: 20,

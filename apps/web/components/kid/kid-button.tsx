@@ -25,7 +25,7 @@ export function KidButton({ children, size = "md", style, ...rest }: KidButtonPr
         padding,
         minHeight: 56,
         borderRadius: "var(--kid-radius-pill)",
-        background: "var(--color-kid-action, #a95d1e)",
+        background: "var(--color-kid-action, #16a34a)",
         color: "#fff",
         border: "none",
         cursor: "pointer",
@@ -33,10 +33,10 @@ export function KidButton({ children, size = "md", style, ...rest }: KidButtonPr
         ...style,
       }}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.background = "var(--color-kid-action-hover, #7a461a)";
+        (e.currentTarget as HTMLButtonElement).style.background = "var(--color-kid-action-hover, #15803d)";
       }}
       onMouseLeave={(e) => {
-        (e.currentTarget as HTMLButtonElement).style.background = "var(--color-kid-action, #a95d1e)";
+        (e.currentTarget as HTMLButtonElement).style.background = "var(--color-kid-action, #16a34a)";
       }}
       {...rest}
     >

@@ -19,7 +19,7 @@ function formatDay(iso: string): string {
 export function AccuracyChartInner({ data }: { data: DailyAccuracyPoint[] }) {
   if (!data.length) {
     return (
-      <div className="h-48 flex items-center justify-center text-sm text-fg-faint">
+      <div className="h-48 flex items-center justify-center text-sm text-kid-text-tertiary">
         No session data yet.
       </div>
     );
@@ -48,24 +48,24 @@ export function AccuracyChartInner({ data }: { data: DailyAccuracyPoint[] }) {
       <LineChart data={pivoted} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
         <XAxis
           dataKey="day"
-          tick={{ fontSize: 11, fill: "var(--fg-faint)" }}
+          tick={{ fontSize: 11, fill: "var(--kid-text-tertiary)" }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
           domain={[0, 100]}
-          tick={{ fontSize: 11, fill: "var(--fg-faint)" }}
+          tick={{ fontSize: 11, fill: "var(--kid-text-tertiary)" }}
           axisLine={false}
           tickLine={false}
           tickFormatter={(v) => `${v}%`}
         />
         <Tooltip
-          contentStyle={{ backgroundColor: "var(--surface-raised)", border: "1px solid var(--border-strong)", borderRadius: 6, fontSize: 12 }}
+          contentStyle={{ backgroundColor: "var(--kid-surface-raised)", border: "1px solid var(--kid-border-strong)", borderRadius: 12, fontSize: 12 }}
           formatter={(value) => [`${value}%`]}
-          labelStyle={{ color: "var(--fg-muted)" }}
+          labelStyle={{ color: "var(--kid-text-secondary)" }}
         />
         <Legend
-          wrapperStyle={{ fontSize: 11, paddingTop: 8 }}
+          wrapperStyle={{ fontSize: 11, paddingTop: 8, color: "var(--kid-text-tertiary)" }}
           formatter={(value) => SUBJECT_CONFIG[value as keyof typeof SUBJECT_CONFIG]?.label ?? value}
         />
         {activeSubjects.map((subject) => (

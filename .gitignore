@@ -18,3 +18,5 @@ supabase/.temp
 .vscode
 .agents
 .claude/skills
+.vercel
+.env*

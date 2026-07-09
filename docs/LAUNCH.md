@@ -50,7 +50,7 @@ _Verified 2026-07-05 via `gh run view <release-run-id> --json jobs` on the v1.0.
 ## 5. Observability & ops
 
 - ⬜ Confirm prod logging access: Vercel (app) + Supabase (API/Auth/Postgres/Edge) per CLAUDE.md (👤 needs dashboard access)
-- 🟡 Error monitoring — `@sentry/nextjs` wired into `apps/web` (client/server/edge instrumentation + `global-error.tsx`), fails open (no-op) until `NEXT_PUBLIC_SENTRY_DSN` is set. Still needed: create the Sentry project and set `NEXT_PUBLIC_SENTRY_DSN` (+ optionally `SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` for source-map upload) in Vercel prod env (👤). Mobile deferred — `apps/mobile` has no error monitoring yet, lower priority while EAS production builds stay disabled
+- 🟡 Error monitoring — `@sentry/nextjs` wired into `apps/web` (client/server/edge instrumentation + `global-error.tsx`), fails open (no-op) until `NEXT_PUBLIC_SENTRY_DSN` is set. `NEXT_PUBLIC_SENTRY_DSN` is now set on the **ninjademy-web** Vercel project (Preview + Development environments) pointing at the `ninjademy-dev-javascript-nextjs` Sentry project — live on the next `dev` deploy. Still needed: a separate Sentry project + DSN for **ninjademy-prod** (👤, do not reuse the dev DSN in production), plus optionally `SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` for source-map upload. Mobile deferred — `apps/mobile` has no error monitoring yet, lower priority while EAS production builds stay disabled
 - 🟡 Rollout: **decided 2026-07-09 — soft launch, comms-only** (no invite-code/waitlist gate). Rollback: Vercel instant rollback + additive-only schema means no down-migrations needed. Full plan in `docs/ROLLOUT_PLAN.md`. Still open: audience size/list, launch window duration, rollback authority (👤)
 
 ## 6. Go / No-Go

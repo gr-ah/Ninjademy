@@ -50,8 +50,11 @@ test.describe("Subject detail page (authenticated)", () => {
 
   test("tapping a belt node shows its curriculum blurb", async ({ page }) => {
     await page.goto("/subject/math");
-    await page.getByRole("button", { name: /White Belt/ }).click();
-    await expect(page.getByText(/Grade K/)).toBeVisible();
+    // The test account is reset to level 1 (White Belt) every CI run, so White
+    // Belt is already auto-expanded on load — tapping it again would collapse
+    // it. Tap Yellow Belt (locked, not current) to verify tap-to-expand works.
+    await page.getByRole("button", { name: /Yellow Belt/ }).click();
+    await expect(page.getByText(/Grade G1/)).toBeVisible();
   });
 
   test("the training CTA navigates into /play/<subject>", async ({ page }) => {

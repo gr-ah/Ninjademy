@@ -124,7 +124,7 @@ describe("SessionPlayer", () => {
     expect(whiteBeltEls.length).toBeGreaterThan(0);
   });
 
-  it("the continue button advances to the next question", async () => {
+  it("Next button advances to the next question", async () => {
     vi.mocked(global.fetch).mockResolvedValueOnce(mockAnswerResponse() as Response);
     render(<SessionPlayer {...defaultProps} />);
 
@@ -132,8 +132,8 @@ describe("SessionPlayer", () => {
     await userEvent.click(screen.getByRole("radio", { name: "A" }));
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
 
-    await screen.findByRole("button", { name: "Continue to question 2 of 5" });
-    await userEvent.click(screen.getByRole("button", { name: "Continue to question 2 of 5" }));
+    await screen.findByRole("button", { name: "Next" });
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
     await screen.findByText("What is 3+3?");
   });
@@ -200,8 +200,8 @@ describe("SessionPlayer", () => {
 
     await userEvent.click(screen.getByRole("radio", { name: "A" }));
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
-    await screen.findByRole("button", { name: "Continue to question 2 of 5" });
-    await userEvent.click(screen.getByRole("button", { name: "Continue to question 2 of 5" }));
+    await screen.findByRole("button", { name: "Next" });
+    await userEvent.click(screen.getByRole("button", { name: "Next" }));
 
     await screen.findByText("What is 3+3?");
     // Not left open from the previous question (Submit was hidden while it

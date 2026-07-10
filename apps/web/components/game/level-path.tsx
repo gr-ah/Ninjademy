@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { CHUNK_SIZE } from "@/lib/belts";
 
 interface LevelPathProps {
@@ -5,54 +8,114 @@ interface LevelPathProps {
   firstAttemptsAnswered: number;
 }
 
-// Replaces the old flat progress bar with a chunked node path — one circle
-// per CHUNK_SIZE questions, matching the boss-question cadence. Purely a
-// derived view of firstAttemptsAnswered; no new state to track.
+type QuestionStatus = "done" | "current" | "locked";
+
+function statusFor(question: number, firstAttemptsAnswered: number): QuestionStatus {
+  return question <= firstAttemptsAnswered ? "done" : question === firstAttemptsAnswered + 1 ? "current" : "locked";
+}
+
+// One node per question, clustered in groups of CHUNK_SIZE for scannability —
+// tapping any node (including locked ones) previews its status below; it
+// never reveals a future prompt/answer, only done/current/locked.
 export function LevelPath({ questionsPerLevel, firstAttemptsAnswered }: LevelPathProps) {
-  const nodeCount = Math.ceil(questionsPerLevel / CHUNK_SIZE);
-  const currentChunk = Math.min(Math.floor(firstAttemptsAnswered / CHUNK_SIZE), nodeCount - 1);
-  const withinChunk = Math.min(firstAttemptsAnswered - currentChunk * CHUNK_SIZE, CHUNK_SIZE);
+  const current = Math.min(firstAttemptsAnswered + 1, questionsPerLevel);
+  const [selected, setSelected] = useState(current);
+
+  // Re-follow the current question whenever it changes (i.e. on advance) —
+  // a manually-previewed node shouldn't stay pinned across questions.
+  useEffect(() => {
+    setSelected(current);
+  }, [current]);
+
+  const status = statusFor(selected, firstAttemptsAnswered);
+  const clusterCount = Math.ceil(questionsPerLevel / CHUNK_SIZE);
 
   return (
-    <div style={{ display: "flex", gap: 6 }} role="progressbar" aria-label="Progress toward leveling up" aria-valuenow={firstAttemptsAnswered} aria-valuemin={0} aria-valuemax={questionsPerLevel}>
-      {Array.from({ length: nodeCount }, (_, i) => {
-        const status = i < currentChunk ? "done" : i === currentChunk ? "current" : "locked";
-        return (
-          <div
-            key={i}
-            style={{
-              position: "relative",
-              width: 18,
-              height: 18,
-              borderRadius: "50%",
-              background:
-                status === "done" ? "var(--color-brand-400)" : status === "current" ? "var(--kid-border)" : "var(--kid-border)",
-              opacity: status === "locked" ? 0.5 : 1,
-              overflow: "hidden",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            {status === "done" && (
-              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#0a2e17" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-            )}
-            {status === "current" && (
-              <div
-                style={{
-                  width: `${Math.max((withinChunk / CHUNK_SIZE) * 100, 12)}%`,
-                  height: "100%",
-                  borderRadius: "50%",
-                  background: "var(--color-brand-400)",
-                  transition: "width .3s ease",
-                }}
-              />
-            )}
-          </div>
-        );
-      })}
+    <div>
+      <div style={{ display: "flex", gap: 14, overflowX: "auto", padding: "16px 2px 6px" }}>
+        {Array.from({ length: clusterCount }, (_, c) => {
+          const start = c * CHUNK_SIZE + 1;
+          const end = Math.min(start + CHUNK_SIZE - 1, questionsPerLevel);
+          const items = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+          return (
+            <div
+              key={c}
+              style={{
+                display: "flex",
+                alignItems: "flex-end",
+                gap: 5,
+                paddingRight: c < clusterCount - 1 ? 10 : 0,
+                borderRight: c < clusterCount - 1 ? "1px dashed var(--kid-border-strong)" : "none",
+              }}
+            >
+              {items.map((q) => {
+                const st = statusFor(q, firstAttemptsAnswered);
+                return (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => setSelected(q)}
+                    aria-label={`Question ${q}${st === "locked" ? ", locked" : st === "current" ? ", current" : ", completed"}`}
+                    aria-pressed={selected === q}
+                    className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                    style={{
+                      flexShrink: 0,
+                      width: 24,
+                      height: 24,
+                      borderRadius: "50%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: 9.5,
+                      fontWeight: 800,
+                      background:
+                        st === "done"
+                          ? "rgba(74,222,128,.16)"
+                          : st === "current"
+                            ? "var(--color-accent-bright)"
+                            : "var(--color-kid-surface-raised)",
+                      color:
+                        st === "done"
+                          ? "var(--color-brand-400)"
+                          : st === "current"
+                            ? "#3a2604"
+                            : "var(--color-kid-text-tertiary)",
+                      opacity: st === "locked" ? 0.4 : 1,
+                      border: selected === q ? "2px solid var(--color-accent-bright)" : "2px solid transparent",
+                      cursor: "pointer",
+                      transform: q % 2 === 1 ? "translateY(-5px)" : undefined,
+                      transition: "transform .12s ease",
+                    }}
+                  >
+                    {q}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+
+      <div
+        style={{
+          marginTop: 12,
+          background: "var(--color-kid-surface)",
+          border: "1px solid var(--kid-border-strong)",
+          borderRadius: "var(--kid-radius-tile)",
+          padding: "10px 14px",
+        }}
+      >
+        <p style={{ fontWeight: 800, fontSize: 13, color: "var(--color-kid-text)", margin: "0 0 3px" }}>
+          Question {selected}
+        </p>
+        <p style={{ fontSize: 11, color: "var(--color-kid-text-secondary)", margin: 0 }}>
+          {status === "locked"
+            ? `🔒 Locked — answer question ${selected - 1} to unlock`
+            : status === "current"
+              ? "You're here"
+              : "Completed"}
+        </p>
+      </div>
     </div>
   );
 }

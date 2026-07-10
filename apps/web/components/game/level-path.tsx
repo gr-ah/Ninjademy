@@ -2,40 +2,55 @@
 
 import { useEffect, useState } from "react";
 import { CHUNK_SIZE } from "@/lib/belts";
+import { streakMultiplier, STREAK_TIER_1 } from "@/lib/streak";
 
 interface LevelPathProps {
   questionsPerLevel: number;
   firstAttemptsAnswered: number;
+  streak: number;
 }
 
 type QuestionStatus = "done" | "current" | "locked";
+
+const PAGE_SIZE = 10;
 
 function statusFor(question: number, firstAttemptsAnswered: number): QuestionStatus {
   return question <= firstAttemptsAnswered ? "done" : question === firstAttemptsAnswered + 1 ? "current" : "locked";
 }
 
-// One node per question, clustered in groups of CHUNK_SIZE for scannability —
-// tapping any node (including locked ones) previews its status below; it
-// never reveals a future prompt/answer, only done/current/locked.
-export function LevelPath({ questionsPerLevel, firstAttemptsAnswered }: LevelPathProps) {
+// Paged in windows of PAGE_SIZE (clustered in groups of CHUNK_SIZE within a
+// page) so node size never has to shrink to fit — tapping any node, including
+// locked ones, previews its status below without ever revealing a future
+// prompt/answer.
+export function LevelPath({ questionsPerLevel, firstAttemptsAnswered, streak }: LevelPathProps) {
   const current = Math.min(firstAttemptsAnswered + 1, questionsPerLevel);
+  const totalPages = Math.ceil(questionsPerLevel / PAGE_SIZE);
+  const currentPage = Math.floor((current - 1) / PAGE_SIZE);
+  const [page, setPage] = useState(currentPage);
   const [selected, setSelected] = useState(current);
 
-  // Re-follow the current question whenever it changes (i.e. on advance) —
-  // a manually-previewed node shouldn't stay pinned across questions.
+  // Re-follow the current question's page whenever it changes (i.e. on
+  // advance) — a manually-paged/previewed node shouldn't stay pinned once
+  // the student moves to a new question.
   useEffect(() => {
+    setPage(currentPage);
     setSelected(current);
-  }, [current]);
+  }, [current, currentPage]);
 
   const status = statusFor(selected, firstAttemptsAnswered);
-  const clusterCount = Math.ceil(questionsPerLevel / CHUNK_SIZE);
+  const pageStart = page * PAGE_SIZE;
+  const pageEnd = Math.min(pageStart + PAGE_SIZE, questionsPerLevel);
+  const clusterCount = Math.ceil((pageEnd - pageStart) / CHUNK_SIZE);
+
+  const showStreak = streak >= STREAK_TIER_1;
+  const showPager = totalPages > 1;
 
   return (
     <div>
-      <div style={{ display: "flex", gap: 14, overflowX: "auto", padding: "16px 2px 6px" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 14, padding: "16px 2px 6px" }}>
         {Array.from({ length: clusterCount }, (_, c) => {
-          const start = c * CHUNK_SIZE + 1;
-          const end = Math.min(start + CHUNK_SIZE - 1, questionsPerLevel);
+          const start = pageStart + c * CHUNK_SIZE + 1;
+          const end = Math.min(start + CHUNK_SIZE - 1, pageEnd);
           const items = Array.from({ length: end - start + 1 }, (_, i) => start + i);
           return (
             <div
@@ -95,6 +110,92 @@ export function LevelPath({ questionsPerLevel, firstAttemptsAnswered }: LevelPat
           );
         })}
       </div>
+
+      {(showStreak || showPager) && (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
+          {showStreak && (
+            <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                flexShrink: 0,
+                background: "rgba(245,158,11,.14)",
+                border: "1px solid rgba(245,158,11,.28)",
+                borderRadius: 999,
+                padding: "3px 10px",
+                fontSize: 11,
+                fontWeight: 700,
+                color: "#fbbf24",
+                whiteSpace: "nowrap",
+              }}
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 2c0 6-6 8-6 14a6 6 0 0 0 12 0c0-6-6-8-6-14z" />
+                <path d="M12 12c0 3-2 4-2 7a2 2 0 0 0 4 0c0-3-2-4-2-7z" />
+              </svg>
+              {streak} streak{` · ${streakMultiplier(streak)}×`}
+            </div>
+          )}
+          {showPager && (
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => setPage((p) => p - 1)}
+                disabled={page === 0}
+                aria-label="Previous 10 questions"
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: "50%",
+                  background: "var(--color-kid-surface-raised)",
+                  border: "1px solid var(--kid-border-strong)",
+                  color: "var(--color-kid-text-secondary)",
+                  fontSize: 11,
+                  cursor: page === 0 ? "default" : "pointer",
+                  opacity: page === 0 ? 0.3 : 1,
+                }}
+              >
+                ‹
+              </button>
+              <div style={{ display: "flex", gap: 5 }} aria-hidden="true">
+                {Array.from({ length: totalPages }, (_, p) => (
+                  <div
+                    key={p}
+                    style={{
+                      width: 6,
+                      height: 6,
+                      borderRadius: "50%",
+                      background: p === page ? "var(--color-brand-400)" : "var(--kid-border-strong)",
+                    }}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPage((p) => p + 1)}
+                disabled={page === totalPages - 1}
+                aria-label="Next 10 questions"
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                style={{
+                  width: 22,
+                  height: 22,
+                  borderRadius: "50%",
+                  background: "var(--color-kid-surface-raised)",
+                  border: "1px solid var(--kid-border-strong)",
+                  color: "var(--color-kid-text-secondary)",
+                  fontSize: 11,
+                  cursor: page === totalPages - 1 ? "default" : "pointer",
+                  opacity: page === totalPages - 1 ? 0.3 : 1,
+                }}
+              >
+                ›
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <div
         style={{

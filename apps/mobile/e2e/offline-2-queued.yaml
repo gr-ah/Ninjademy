@@ -13,7 +13,7 @@ appId: com.ninjademy.app
 # display query also fails offline, but it falls back gracefully (no cached
 # level/session data blocks the CTA) rather than hanging on a spinner.
 - extendedWaitUntil:
-    visible: "Your path to Black Belt"
+    visible: "Start training|Continue training"
     timeout: 15000
 - tapOn: "Start training|Continue training"
 # Offline: createSession fails → cached batch resumes from MMKV.

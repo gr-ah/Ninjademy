@@ -547,36 +547,16 @@ export function SessionPlayer({
       {!scribbleOpen && (
         <>
           {/* CTA row */}
-          <div style={{ display: "flex", gap: 10, marginTop: "auto", alignItems: "center", justifyContent: phase === "feedback" ? "space-between" : "flex-start" }}>
+          <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
             {phase === "question" && (
               <KidButton onClick={handleSubmit} disabled={!selectedAnswer || submitting} style={{ flex: 1 }}>
                 {submitting ? "Checking…" : "Submit"}
               </KidButton>
             )}
             {phase === "feedback" && (
-              <button
-                onClick={handleNext}
-                disabled={finishing}
-                aria-label={finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : `Continue to question ${currentIndex + 2} of ${queue.length}`}
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: "50%",
-                  background: "var(--color-kid-action, #16a34a)",
-                  border: "none",
-                  color: "#fff",
-                  cursor: finishing ? "default" : "pointer",
-                  opacity: finishing ? 0.6 : 1,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M9 6l6 6-6 6" />
-                </svg>
-              </button>
+              <KidButton onClick={handleNext} disabled={finishing} style={{ flex: 1 }}>
+                {finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : "Next"}
+              </KidButton>
             )}
             <button
               onClick={handleQuit}

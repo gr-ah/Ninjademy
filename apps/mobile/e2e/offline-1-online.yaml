@@ -10,7 +10,7 @@ appId: com.ninjademy.app
 - tapOn: "MATH Lv.*"
 # Subject cards now open the subject detail screen (Belt Path) first.
 - extendedWaitUntil:
-    visible: "Your path to Black Belt"
+    visible: "Start training|Continue training"
     timeout: 15000
 - tapOn: "Start training|Continue training"
 # Session created over the network → batch cached. Wait out createSession.

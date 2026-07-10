@@ -430,12 +430,10 @@ export default function GameScreen() {
         </Pressable>
       )}
       {phase === "feedback" && (
-        <Pressable
-          onPress={handleNext}
-          accessibilityLabel={currentIndex + 1 >= queue.length ? "See results" : `Continue to question ${currentIndex + 2} of ${queue.length}`}
-          style={[styles.continueBtn, { backgroundColor: config.color }]}
-        >
-          <Text style={[styles.continueBtnText, { color: colors.onBrand }]}>›</Text>
+        <Pressable onPress={handleNext} style={[styles.btn, { backgroundColor: config.color }]}>
+          <Text style={[styles.btnText, { color: colors.onBrand }]}>
+            {currentIndex + 1 >= queue.length ? "See results" : "Next"}
+          </Text>
         </Pressable>
       )}
       <Pressable onPress={handleQuit} style={styles.btnOutline}>
@@ -580,14 +578,6 @@ const makeStyles = (colors: Colors) =>
   },
   btnText: { fontSize: 14, fontWeight: "600" },
   btnDisabled: { opacity: 0.4 },
-  continueBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  continueBtnText: { fontSize: 26, fontWeight: "800", lineHeight: 26 },
   btnOutline: {
     paddingHorizontal: 20,
     paddingVertical: 12,

@@ -71,12 +71,12 @@ test.describe("Play page (authenticated)", () => {
     ).toBeVisible({ timeout: 20000 });
   });
 
-  test("feedback shows the continue control after answering", async ({ page }) => {
+  test("feedback shows Next button after answering", async ({ page }) => {
     await page.goto("/play/math");
     if (await waitForPlayPage(page)) test.skip();
     await submitAnswer(page);
     await expect(
-      page.getByRole("button", { name: /^(Continue to question \d+ of \d+|See results)$/ })
+      page.getByRole("button", { name: /^(Next|See results)$/ })
     ).toBeVisible({ timeout: 20000 });
   });
 

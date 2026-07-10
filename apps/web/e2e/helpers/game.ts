@@ -36,17 +36,20 @@ export async function selectAnswer(page: Page): Promise<void> {
 }
 
 // Drives a session to completion by clicking through all questions.
-// Handles all three game phases:
+// Handles all four game phases:
 //   question  → Submit button visible
-//   feedback  → Next / See results visible; or "Finishing…" while the
-//               end-session Supabase fetch runs after the last question
+//   feedback  → the continue circle (aria-label "Continue to question N of M"
+//               or "See results"); or "Finishing…" while the end-session
+//               Supabase fetch runs after the last question
+//   powerup   → shown before every CHUNK_SIZE-th question ("boss question") —
+//               picks Double XP to proceed
 //   summary   → "Session complete" text visible
 //
 // Anchored patterns (/^…$/) are required to avoid matching the Next.js Dev
 // Tools overlay button whose aria-label "Open Next.js Dev Tools" contains
 // the word "Next", causing a strict-mode violation when Submit is also visible.
-const NEXT_OR_SEE_RESULTS = /^(Next|See results)$/;
-const NEXT_OR_SEE_RESULTS_OR_FINISHING = /^(Next|See results|Finishing…)$/;
+const NEXT_OR_SEE_RESULTS = /^(Continue to question \d+ of \d+|See results)$/;
+const NEXT_OR_SEE_RESULTS_OR_FINISHING = /^(Continue to question \d+ of \d+|See results|Finishing…)$/;
 
 // The /answer route rejects submissions faster than MIN_ANSWER_MS (1500 ms) with
 // a 429 "Answer submitted too fast". On fast CI runners the helper would submit
@@ -70,10 +73,19 @@ export async function completeSession(page: Page): Promise<void> {
     await expect(
       page.getByRole("button", { name: "Submit" })
         .or(page.getByRole("button", { name: NEXT_OR_SEE_RESULTS_OR_FINISHING }))
+        .or(page.getByRole("button", { name: /Double XP/ }))
         .or(page.getByText("Session complete"))
     ).toBeVisible({ timeout: 60000 });
 
     if (await page.getByText("Session complete").isVisible()) return;
+
+    // Boss question — a CHUNK_SIZE-th (every 5th) first attempt in the level.
+    // Always pick Double XP so every run takes the same deterministic path.
+    const doubleXpBtn = page.getByRole("button", { name: /Double XP/ });
+    if (await doubleXpBtn.isVisible()) {
+      await doubleXpBtn.click();
+      continue;
+    }
 
     if (!(await page.getByRole("button", { name: "Submit" }).isVisible())) {
       // Feedback phase — advance if Next/See results is available.

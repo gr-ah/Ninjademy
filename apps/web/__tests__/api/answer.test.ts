@@ -305,6 +305,34 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(data.correct).toBe(true);
   });
 
+  it("double_xp power-up doubles XP on a boss question (5th first attempt)", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({ sessionAnsweredCount: 15 }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4", powerUp: "double_xp" }), routeParams);
+    const { data } = await res.json();
+    expect(data.xpEarned).toBe(20); // 10 base × 2
+  });
+
+  it("double_xp power-up is ignored on a non-boss question", async () => {
+    // default sessionAnsweredCount (19) is not a multiple of CHUNK_SIZE
+    const res = await POST(postReq({ questionId: "q-1", answer: "4", powerUp: "double_xp" }), routeParams);
+    const { data } = await res.json();
+    expect(data.xpEarned).toBe(10);
+  });
+
+  it("double_xp stacks with the streak multiplier on a boss question", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        sessionAnsweredCount: 15,
+        streakRows: Array(5).fill({ correct: true }), // 1.5× streak multiplier
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4", powerUp: "double_xp" }), routeParams);
+    const { data } = await res.json();
+    expect(data.xpEarned).toBe(30); // 10 × 1.5 × 2
+  });
+
   it("returns 500 when recording the answer fails", async () => {
     vi.mocked(createClient).mockResolvedValue(
       makeSupabase({ recordUpdate: { error: { message: "constraint violation" } } }) as unknown as Awaited<ReturnType<typeof createClient>>

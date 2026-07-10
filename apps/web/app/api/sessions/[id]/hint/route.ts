@@ -2,9 +2,11 @@ import { NextResponse, after } from "next/server";
 import type { ApiResponse } from "@ninjademy/types";
 import { authGameplayRequest } from "@/lib/api-auth";
 import { getSession } from "@/lib/queries/sessions";
-import { getFullQuestion } from "@/lib/queries/answers";
+import { getFullQuestion, countAnsweredInSession } from "@/lib/queries/answers";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
 import { createAdminClient } from "@/lib/supabase-admin";
+import { normalizeAnswer } from "@/lib/normalize-answer";
+import { CHUNK_SIZE } from "@/lib/belts";
 
 export async function POST(
   request: Request,
@@ -21,9 +23,9 @@ export async function POST(
   }
   const { userId, supabase } = auth;
 
-  let body: { questionId?: string };
+  let body: { questionId?: string; type?: "hint" | "eliminate" };
   try {
-    body = await request.json() as { questionId?: string };
+    body = await request.json() as { questionId?: string; type?: "hint" | "eliminate" };
   } catch {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Invalid JSON" },
@@ -31,7 +33,7 @@ export async function POST(
     );
   }
 
-  const { questionId } = body;
+  const { questionId, type = "hint" } = body;
   if (!questionId) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Missing questionId" },
@@ -53,6 +55,21 @@ export async function POST(
       { data: null, error: "Question not found" },
       { status: 404 }
     );
+  }
+
+  // "Skip one wrong answer" power-up — only ever offered client-side before a
+  // boss question, but re-verified here since this reveals partial answer
+  // info: re-derive boss-eligibility server-side rather than trusting the client.
+  if (type === "eliminate") {
+    const answeredSoFar = await countAnsweredInSession(supabase, sessionId);
+    const bossEligible = answeredSoFar % CHUNK_SIZE === CHUNK_SIZE - 1;
+    const wrongOption = bossEligible
+      ? (question.options ?? []).find((opt) => normalizeAnswer(opt) !== normalizeAnswer(question.answer)) ?? null
+      : null;
+    return NextResponse.json<ApiResponse<{ eliminateOption: string | null }>>({
+      data: { eliminateOption: wrongOption },
+      error: null,
+    });
   }
 
   if (question.hint) {

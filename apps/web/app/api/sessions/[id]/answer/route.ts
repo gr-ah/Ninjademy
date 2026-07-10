@@ -7,7 +7,7 @@ import { getSession } from "@/lib/queries/sessions";
 import { getQuestion, getAnswerRecord, recordAnswer, countAnsweredInSession, countCorrectInSession, getCurrentStreak } from "@/lib/queries/answers";
 import { streakMultiplier } from "@/lib/streak";
 import { getSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
-import { getQuestionsPerLevel, PASS_THRESHOLD, getBeltIndexForLevel } from "@/lib/belts";
+import { getQuestionsPerLevel, PASS_THRESHOLD, getBeltIndexForLevel, CHUNK_SIZE } from "@/lib/belts";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { normalizeAnswer } from "@/lib/normalize-answer";
@@ -50,9 +50,9 @@ export async function POST(
     );
   }
 
-  let body: { questionId?: string; answer?: string };
+  let body: { questionId?: string; answer?: string; powerUp?: "double_xp" | "skip_wrong" };
   try {
-    body = await request.json() as { questionId?: string; answer?: string };
+    body = await request.json() as { questionId?: string; answer?: string; powerUp?: "double_xp" | "skip_wrong" };
   } catch {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Invalid JSON" },
@@ -60,7 +60,7 @@ export async function POST(
     );
   }
 
-  const { questionId, answer } = body;
+  const { questionId, answer, powerUp } = body;
   if (!questionId || answer === undefined || answer === null) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Missing questionId or answer" },
@@ -147,7 +147,12 @@ export async function POST(
     correct ? getCurrentStreak(supabase, sessionId) : Promise.resolve(0),
   ]);
 
-  let xpEarned = correct ? Math.round(XP_PER_CORRECT * streakMultiplier(streak)) : 0;
+  // "Double XP" power-up — only ever offered client-side before a boss question
+  // (every CHUNK_SIZE-th first attempt), but re-derived here rather than trusted
+  // from the client so a claimed power-up on a non-boss question is a no-op.
+  const bossEligible = firstAttemptsAnswered % CHUNK_SIZE === 0;
+  const powerUpMultiplier = bossEligible && powerUp === "double_xp" ? 2 : 1;
+  let xpEarned = correct ? Math.round(XP_PER_CORRECT * streakMultiplier(streak) * powerUpMultiplier) : 0;
   let newXp = currentXp + xpEarned;
   let newLevel = currentLevel;
   let leveledUp = false;

@@ -50,9 +50,10 @@ export async function middleware(request: NextRequest) {
   const isAuthRoute = pathname === "/";
   const isApi = pathname.startsWith("/api/");
 
-  // A parent in delegate mode should be allowed through kid routes (/dashboard, /play/*).
+  // A parent in delegate mode should be allowed through kid routes (/dashboard, /play/*, /subject/*).
   // The delegate cookie is verified server-side in each page — middleware just grants access.
-  const isKidRoute = pathname === "/dashboard" || pathname.startsWith("/play/");
+  const isKidRoute =
+    pathname === "/dashboard" || pathname.startsWith("/play/") || pathname.startsWith("/subject/");
   const inDelegateMode = isKidRoute && !!request.cookies.get(DELEGATE_COOKIE)?.value;
 
   if (!isAuth && !isPublic && !isApi) {

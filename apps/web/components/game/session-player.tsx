@@ -6,11 +6,13 @@ import Image from "next/image";
 import type { Subject } from "@ninjademy/types";
 import type { ApiResponse } from "@ninjademy/types";
 import { QuestionCard } from "./question-card";
+import { LevelPath } from "./level-path";
+import { PowerUpPicker, type PowerUp } from "./power-up-picker";
 import { ScribblePad } from "./scribble-pad";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
 import { streakMultiplier, STREAK_TIER_1 } from "@/lib/streak";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, getQuestionsPerLevel } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, getQuestionsPerLevel, CHUNK_SIZE } from "@/lib/belts";
 import { KidButton } from "@/components/kid/kid-button";
 import { StatChip } from "@/components/kid/stat-chip";
 import { BeltUpModal } from "@/components/kid/belt-up-modal";
@@ -29,7 +31,7 @@ interface AnswerResult {
   levelComplete: boolean;
 }
 
-type Phase = "question" | "feedback" | "summary";
+type Phase = "question" | "feedback" | "powerup" | "summary";
 
 const STREAK_CHEERS = [
   "5 in a row! You're on fire! 🔥",
@@ -70,7 +72,12 @@ export function SessionPlayer({
 
   const { queue, currentIndex, sessionXP, markAnswered, requeueCurrent, advance } = useSessionStore();
 
-  const [phase, setPhase] = useState<Phase>("question");
+  // A resumed session can land exactly on a boss-question boundary — show the
+  // picker before the very first question in that case too, not just after
+  // subsequent answers via handleNext.
+  const [phase, setPhase] = useState<Phase>(
+    initialFirstAttemptsAnswered % CHUNK_SIZE === CHUNK_SIZE - 1 ? "powerup" : "question"
+  );
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -88,6 +95,9 @@ export function SessionPlayer({
   const [streak, setStreak] = useState(0);
   const [streakCheer, setStreakCheer] = useState<string | null>(null);
   const [scribbleOpen, setScribbleOpen] = useState(false);
+  const [powerUp, setPowerUp] = useState<PowerUp | null>(null);
+  const [eliminatedOption, setEliminatedOption] = useState<string | null>(null);
+  const [loadingPowerUp, setLoadingPowerUp] = useState(false);
   // Lazy-mounts the pad on first open (so its canvas sizes against real,
   // visible dimensions) and stays mounted — hidden via CSS, not unmounted —
   // across Done/reopen so strokes persist. Reset per question below.
@@ -104,8 +114,6 @@ export function SessionPlayer({
   const belt = getBeltForLevel(currentLevel);
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
   const ninjaRank = getNinjaRank(subject, currentLevel);
-  // Brand green fill per design spec: green = progress within belt, amber = XP/reward only
-  const levelProgressPct = Math.min(Math.round((firstAttemptsAnswered / getQuestionsPerLevel(currentLevel)) * 100), 100);
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;
@@ -120,7 +128,11 @@ export function SessionPlayer({
       const res = await fetch(`/api/sessions/${sessionId}/answer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ questionId: questionSnapshot.id, answer: selectedAnswer }),
+        body: JSON.stringify({
+          questionId: questionSnapshot.id,
+          answer: selectedAnswer,
+          ...(powerUp ? { powerUp } : {}),
+        }),
         signal: controller.signal,
       });
       const json = await res.json() as ApiResponse<AnswerResult>;
@@ -199,8 +211,34 @@ export function SessionPlayer({
       setHint(null);
       setLoadingHint(false);
       setScribbleOpen(false);
-      setPhase("question");
+      setPowerUp(null);
+      setEliminatedOption(null);
+      // Boss question: the upcoming (not-yet-answered) question would be the
+      // CHUNK_SIZE-th first attempt in this level — offer a power-up first.
+      const isBossUpcoming = firstAttemptsAnswered % CHUNK_SIZE === CHUNK_SIZE - 1;
+      setPhase(isBossUpcoming ? "powerup" : "question");
     }
+  };
+
+  const handlePowerUpSelect = async (selected: PowerUp) => {
+    setPowerUp(selected);
+    if (selected === "skip_wrong") {
+      setLoadingPowerUp(true);
+      try {
+        const res = await fetch(`/api/sessions/${sessionId}/hint`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ questionId: question.id, type: "eliminate" }),
+        });
+        const json = await res.json() as ApiResponse<{ eliminateOption: string | null }>;
+        if (json.data?.eliminateOption) setEliminatedOption(json.data.eliminateOption);
+      } catch {
+        // non-critical — question still shows all options
+      } finally {
+        setLoadingPowerUp(false);
+      }
+    }
+    setPhase("question");
   };
 
   const handleQuit = async () => {
@@ -229,8 +267,35 @@ export function SessionPlayer({
     );
   }
 
+  if (phase === "powerup") {
+    return (
+      <div
+        className="dojo-bg-tatami"
+        style={{
+          minHeight: "100vh",
+          "--dojo-subject": `var(--color-subject-${subject})`,
+          "--dojo-belt": belt.hex,
+        } as CSSProperties}
+      >
+        <div style={{ maxWidth: 480, margin: "0 auto", padding: "56px 16px 32px", display: "flex", flexDirection: "column", gap: 16 }}>
+          <PowerUpPicker
+            allowSkipWrong={question.type === "multiple-choice"}
+            loading={loadingPowerUp}
+            onSelect={handlePowerUpSelect}
+          />
+        </div>
+      </div>
+    );
+  }
+
   const displayQuestion = phase === "feedback" ? submittedQuestion : question;
   const correctAnswer = phase === "feedback" && lastResult?.correct ? selectedAnswer : null;
+  // "Skip one wrong answer" power-up — the server never reveals which option is
+  // correct, only one that's wrong, so this only ever narrows the choices.
+  const questionForDisplay =
+    eliminatedOption && displayQuestion?.options
+      ? { ...displayQuestion, options: displayQuestion.options.filter((o) => o !== eliminatedOption) }
+      : displayQuestion;
 
   return (
     <div
@@ -308,18 +373,11 @@ export function SessionPlayer({
             {streak} streak{` · ${streakMultiplier(streak)}×`}
           </div>
         )}
-        {/* Brand green fill — green = progress within belt per design spec.
+        {/* Node path — green = progress within belt per design spec.
             No numeric label here: the "Q x of y" counter above and the streak
-            badge already convey position/mastery, so this bar is visual-only. */}
-        <div
-          style={{ width: 80, height: 5, borderRadius: 3, background: "var(--kid-border)", overflow: "hidden", marginLeft: "auto" }}
-          role="progressbar"
-          aria-label="Progress toward leveling up"
-          aria-valuenow={levelProgressPct}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <div style={{ height: "100%", borderRadius: 3, background: "var(--color-brand-400)", width: `${levelProgressPct}%`, transition: "width .4s ease" }} />
+            badge already convey position/mastery. */}
+        <div style={{ marginLeft: "auto" }}>
+          <LevelPath questionsPerLevel={getQuestionsPerLevel(currentLevel)} firstAttemptsAnswered={firstAttemptsAnswered} />
         </div>
       </div>
 
@@ -358,7 +416,7 @@ export function SessionPlayer({
         <>
           {/* Answer tiles */}
           <QuestionCard
-            question={(phase === "feedback" ? submittedQuestion : question) ?? question}
+            question={questionForDisplay ?? question}
             selectedAnswer={selectedAnswer}
             onSelect={setSelectedAnswer}
             disabled={phase === "feedback" || submitting}
@@ -489,16 +547,36 @@ export function SessionPlayer({
       {!scribbleOpen && (
         <>
           {/* CTA row */}
-          <div style={{ display: "flex", gap: 10, marginTop: "auto" }}>
+          <div style={{ display: "flex", gap: 10, marginTop: "auto", alignItems: "center", justifyContent: phase === "feedback" ? "space-between" : "flex-start" }}>
             {phase === "question" && (
               <KidButton onClick={handleSubmit} disabled={!selectedAnswer || submitting} style={{ flex: 1 }}>
                 {submitting ? "Checking…" : "Submit"}
               </KidButton>
             )}
             {phase === "feedback" && (
-              <KidButton onClick={handleNext} disabled={finishing} style={{ flex: 1 }}>
-                {finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : "Next"}
-              </KidButton>
+              <button
+                onClick={handleNext}
+                disabled={finishing}
+                aria-label={finishing ? "Finishing…" : currentIndex + 1 >= queue.length ? "See results" : `Continue to question ${currentIndex + 2} of ${queue.length}`}
+                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: "50%",
+                  background: "var(--color-kid-action, #16a34a)",
+                  border: "none",
+                  color: "#fff",
+                  cursor: finishing ? "default" : "pointer",
+                  opacity: finishing ? 0.6 : 1,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M9 6l6 6-6 6" />
+                </svg>
+              </button>
             )}
             <button
               onClick={handleQuit}

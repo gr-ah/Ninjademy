@@ -24,7 +24,7 @@ export function SubjectTile({ subject, beltName, levelWithinBelt, levelsPerBelt,
 
   return (
     <Link
-      href={`/play/${subject}`}
+      href={`/subject/${subject}`}
       style={{
         display: "flex",
         flexDirection: "column",

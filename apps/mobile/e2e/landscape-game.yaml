@@ -9,6 +9,12 @@ appId: com.ninjademy.app
 - tapOn: "MATH.*"
 - waitForAnimationToEnd
 
+# Subject cards now open the subject detail screen (Belt Path) first, not the
+# game screen directly — tap the training CTA to actually start/resume a session.
+- assertVisible: "Your path to Black Belt"
+- tapOn: "Start training|Continue training"
+- waitForAnimationToEnd
+
 # Game structural elements present in landscape
 - assertVisible: "Submit"
 - assertVisible: "Quit"
@@ -33,9 +39,18 @@ appId: com.ninjademy.app
             - assertVisible: "Incorrect"
       - runFlow:
           when:
-            visible: "Next"
+            visible: "Continue to question.*|See results"
           commands:
-            - tapOn: "Next"
+            - tapOn: "Continue to question.*|See results"
+            - waitForAnimationToEnd
+            # Every 5th first attempt in a level is a "boss question" — the
+            # power-up picker shows before it (see CHUNK_SIZE, lib/belts.ts).
+            - runFlow:
+                when:
+                  visible: "Boss question!"
+                commands:
+                  - tapOn: "Double XP"
+                  - waitForAnimationToEnd
             - assertVisible: "Submit"
 
 # Fill-in question in landscape

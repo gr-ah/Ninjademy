@@ -98,7 +98,7 @@ export default function DashboardScreen() {
             return (
               <View key={subject} style={styles.cardWrap}>
                 <Pressable
-                  onPress={() => router.push({ pathname: "/(game)/[subject]", params: { subject } })}
+                  onPress={() => router.push({ pathname: "/(app)/subject/[subject]", params: { subject } })}
                   style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
                 >
                   <Text style={[styles.subjectLabel, { color: config.color }]}>{config.label.toUpperCase()}</Text>

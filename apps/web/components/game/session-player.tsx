@@ -11,7 +11,6 @@ import { PowerUpPicker, type PowerUp } from "./power-up-picker";
 import { ScribblePad } from "./scribble-pad";
 import type { ClientQuestion } from "@/lib/questions";
 import { useSessionStore } from "@/lib/store/session-store";
-import { streakMultiplier, STREAK_TIER_1 } from "@/lib/streak";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getNinjaRank, getQuestionsPerLevel, CHUNK_SIZE } from "@/lib/belts";
 import { KidButton } from "@/components/kid/kid-button";
 import { StatChip } from "@/components/kid/stat-chip";
@@ -348,38 +347,14 @@ export function SessionPlayer({
         </span>
       </div>
 
-      {/* Top bar — row 2: streak badge (amber chip per spec) + level progress bar (brand green per spec) */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        {streak >= STREAK_TIER_1 && (
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              background: "rgba(245,158,11,.14)",
-              border: "1px solid rgba(245,158,11,.28)",
-              borderRadius: 999,
-              padding: "3px 10px",
-              fontSize: 11,
-              fontWeight: 700,
-              color: "#fbbf24",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 2c0 6-6 8-6 14a6 6 0 0 0 12 0c0-6-6-8-6-14z" />
-              <path d="M12 12c0 3-2 4-2 7a2 2 0 0 0 4 0c0-3-2-4-2-7z" />
-            </svg>
-            {streak} streak{` · ${streakMultiplier(streak)}×`}
-          </div>
-        )}
-        {/* Node path — green = progress within belt per design spec.
-            No numeric label here: the "Q x of y" counter above and the streak
-            badge already convey position/mastery. */}
-        <div style={{ marginLeft: "auto" }}>
-          <LevelPath questionsPerLevel={getQuestionsPerLevel(currentLevel)} firstAttemptsAnswered={firstAttemptsAnswered} />
-        </div>
-      </div>
+      {/* Node path — paged carousel of questions, with the streak badge
+          alongside its pager controls. Green = progress within belt,
+          amber = streak/reward, per design spec. */}
+      <LevelPath
+        questionsPerLevel={getQuestionsPerLevel(currentLevel)}
+        firstAttemptsAnswered={firstAttemptsAnswered}
+        streak={streak}
+      />
 
       {/* Question card */}
       <div

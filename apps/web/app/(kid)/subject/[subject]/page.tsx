@@ -7,6 +7,7 @@ import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
 import { getOpenSession } from "@/lib/queries/sessions";
 import { BeltPath } from "@/components/kid/belt-path";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function SubjectDetailPage({
   params,
@@ -37,7 +38,11 @@ export default async function SubjectDetailPage({
       className="dojo-bg-tatami"
       style={{ minHeight: "100vh", "--dojo-subject": `var(--color-subject-${subject})` } as React.CSSProperties}
     >
-      <div style={{ maxWidth: 480, margin: "0 auto", padding: "56px 16px 32px" }}>
+      <div style={{ maxWidth: 480, margin: "0 auto", padding: "56px 16px 32px", position: "relative" }}>
+        <div style={{ position: "absolute", top: 16, right: 16, zIndex: 1 }}>
+          <ThemeToggle variant="kid" />
+        </div>
+
         <Link
           href="/dashboard"
           className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"

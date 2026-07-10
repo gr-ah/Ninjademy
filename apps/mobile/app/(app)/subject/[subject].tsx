@@ -51,7 +51,6 @@ export default function SubjectDetailScreen() {
         </Pressable>
 
         <Text style={styles.title}>{config.label}</Text>
-        <Text style={styles.subtitle}>Your path to Black Belt</Text>
 
         {loading ? (
           <ActivityIndicator color={colors.brand} style={{ marginTop: 24 }} />
@@ -75,8 +74,7 @@ const makeStyles = (c: Colors) =>
   StyleSheet.create({
     container: { padding: 16, paddingTop: 24, gap: 4 },
     back: { fontSize: 13, fontWeight: "700", color: c.kidTextSecondary, marginBottom: 12 },
-    title: { fontWeight: "800", fontSize: 24, color: c.kidText },
-    subtitle: { fontSize: 13, color: c.kidTextSecondary, marginBottom: 20 },
+    title: { fontWeight: "800", fontSize: 24, color: c.kidText, marginBottom: 20 },
     cta: {
       marginTop: 24,
       minHeight: 56,

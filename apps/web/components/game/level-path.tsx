@@ -47,7 +47,7 @@ export function LevelPath({ questionsPerLevel, firstAttemptsAnswered, streak }: 
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 14, padding: "16px 2px 6px" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 14, padding: "16px 2px 6px" }}>
         {Array.from({ length: clusterCount }, (_, c) => {
           const start = pageStart + c * CHUNK_SIZE + 1;
           const end = Math.min(start + CHUNK_SIZE - 1, pageEnd);
@@ -112,88 +112,93 @@ export function LevelPath({ questionsPerLevel, firstAttemptsAnswered, streak }: 
       </div>
 
       {(showStreak || showPager) && (
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 4 }}>
-          {showStreak && (
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                flexShrink: 0,
-                background: "rgba(245,158,11,.14)",
-                border: "1px solid rgba(245,158,11,.28)",
-                borderRadius: 999,
-                padding: "3px 10px",
-                fontSize: 11,
-                fontWeight: 700,
-                color: "#fbbf24",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 2c0 6-6 8-6 14a6 6 0 0 0 12 0c0-6-6-8-6-14z" />
-                <path d="M12 12c0 3-2 4-2 7a2 2 0 0 0 4 0c0-3-2-4-2-7z" />
-              </svg>
-              {streak} streak{` · ${streakMultiplier(streak)}×`}
-            </div>
-          )}
-          {showPager && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <button
-                type="button"
-                onClick={() => setPage((p) => p - 1)}
-                disabled={page === 0}
-                aria-label="Previous 10 questions"
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", marginTop: 4 }}>
+          <div style={{ justifySelf: "start" }}>
+            {showStreak && (
+              <div
                 style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: "50%",
-                  background: "var(--color-kid-surface-raised)",
-                  border: "1px solid var(--kid-border-strong)",
-                  color: "var(--color-kid-text-secondary)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  flexShrink: 0,
+                  background: "rgba(245,158,11,.14)",
+                  border: "1px solid rgba(245,158,11,.28)",
+                  borderRadius: 999,
+                  padding: "3px 10px",
                   fontSize: 11,
-                  cursor: page === 0 ? "default" : "pointer",
-                  opacity: page === 0 ? 0.3 : 1,
+                  fontWeight: 700,
+                  color: "#fbbf24",
+                  whiteSpace: "nowrap",
                 }}
               >
-                ‹
-              </button>
-              <div style={{ display: "flex", gap: 5 }} aria-hidden="true">
-                {Array.from({ length: totalPages }, (_, p) => (
-                  <div
-                    key={p}
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: "50%",
-                      background: p === page ? "var(--color-brand-400)" : "var(--kid-border-strong)",
-                    }}
-                  />
-                ))}
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 2c0 6-6 8-6 14a6 6 0 0 0 12 0c0-6-6-8-6-14z" />
+                  <path d="M12 12c0 3-2 4-2 7a2 2 0 0 0 4 0c0-3-2-4-2-7z" />
+                </svg>
+                {streak} streak{` · ${streakMultiplier(streak)}×`}
               </div>
-              <button
-                type="button"
-                onClick={() => setPage((p) => p + 1)}
-                disabled={page === totalPages - 1}
-                aria-label="Next 10 questions"
-                className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-                style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: "50%",
-                  background: "var(--color-kid-surface-raised)",
-                  border: "1px solid var(--kid-border-strong)",
-                  color: "var(--color-kid-text-secondary)",
-                  fontSize: 11,
-                  cursor: page === totalPages - 1 ? "default" : "pointer",
-                  opacity: page === totalPages - 1 ? 0.3 : 1,
-                }}
-              >
-                ›
-              </button>
-            </div>
-          )}
+            )}
+          </div>
+          <div style={{ justifySelf: "center" }}>
+            {showPager && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => p - 1)}
+                  disabled={page === 0}
+                  aria-label="Previous 10 questions"
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: "50%",
+                    background: "var(--color-kid-surface-raised)",
+                    border: "1px solid var(--kid-border-strong)",
+                    color: "var(--color-kid-text-secondary)",
+                    fontSize: 11,
+                    cursor: page === 0 ? "default" : "pointer",
+                    opacity: page === 0 ? 0.3 : 1,
+                  }}
+                >
+                  ‹
+                </button>
+                <div style={{ display: "flex", gap: 5 }} aria-hidden="true">
+                  {Array.from({ length: totalPages }, (_, p) => (
+                    <div
+                      key={p}
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: "50%",
+                        background: p === page ? "var(--color-brand-400)" : "var(--kid-border-strong)",
+                      }}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPage((p) => p + 1)}
+                  disabled={page === totalPages - 1}
+                  aria-label="Next 10 questions"
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                  style={{
+                    width: 22,
+                    height: 22,
+                    borderRadius: "50%",
+                    background: "var(--color-kid-surface-raised)",
+                    border: "1px solid var(--kid-border-strong)",
+                    color: "var(--color-kid-text-secondary)",
+                    fontSize: 11,
+                    cursor: page === totalPages - 1 ? "default" : "pointer",
+                    opacity: page === totalPages - 1 ? 0.3 : 1,
+                  }}
+                >
+                  ›
+                </button>
+              </div>
+            )}
+          </div>
+          <div />
         </div>
       )}
 

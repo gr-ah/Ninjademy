@@ -44,6 +44,12 @@ describe("unauthenticated user", () => {
     expect(res.headers.get("location")).toBe("http://localhost/");
   });
 
+  it("redirects /subject/math to /", async () => {
+    const res = await middleware(req("/subject/math"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost/");
+  });
+
   it("allows / through", async () => {
     const res = await middleware(req("/"));
     expect(res.status).toBe(200);
@@ -84,6 +90,11 @@ describe("authenticated user", () => {
 
   it("allows /play/math through", async () => {
     const res = await middleware(req("/play/math"));
+    expect(res.status).toBe(200);
+  });
+
+  it("allows /subject/math through", async () => {
+    const res = await middleware(req("/subject/math"));
     expect(res.status).toBe(200);
   });
 });

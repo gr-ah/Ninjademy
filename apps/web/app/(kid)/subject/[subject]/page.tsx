@@ -46,11 +46,8 @@ export default async function SubjectDetailPage({
           ‹ Back to dojo
         </Link>
 
-        <p style={{ fontWeight: 800, fontSize: 24, color: "var(--color-kid-text)", margin: "12px 0 4px" }}>
+        <p style={{ fontWeight: 800, fontSize: 24, color: "var(--color-kid-text)", margin: "12px 0 20px" }}>
           {label}
-        </p>
-        <p style={{ fontSize: 13, color: "var(--color-kid-text-secondary)", marginBottom: 20 }}>
-          Your path to Black Belt
         </p>
 
         <BeltPath subject={subject as Subject} currentLevel={currentLevel} />

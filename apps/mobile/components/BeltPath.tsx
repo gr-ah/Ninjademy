@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { Subject } from "@ninjademy/types";
-import { BELTS, getBeltIndexForLevel, getBeltDifficulty, readableTextOn } from "@/lib/belts";
-import { getCurriculumTier } from "@/lib/curriculum";
+import { getBeltForLevel, getBeltDifficulty } from "@/lib/belts";
+import { CURRICULUM } from "@/lib/curriculum";
 import { useTheme, type Colors } from "@/lib/theme";
 
 interface BeltPathProps {
@@ -10,101 +10,116 @@ interface BeltPathProps {
   currentLevel: number;
 }
 
-// Belt color is scoped to these node circles only, per DESIGN-kidzone.md §5 —
-// it must never bleed into the surrounding screen's background or CTA.
+type TierStatus = "completed" | "current" | "locked";
+
+function statusFor(tier: number, currentTier: number): TierStatus {
+  return tier < currentTier ? "completed" : tier === currentTier ? "current" : "locked";
+}
+
+// Belt color is scoped to the banner's accent border only, per DESIGN-kidzone.md §5 —
+// it must never bleed into node fills, the background, or the CTA.
 export function BeltPath({ subject, currentLevel }: BeltPathProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const currentIndex = getBeltIndexForLevel(currentLevel);
-  const [expanded, setExpanded] = useState<number | null>(currentIndex);
+  const belt = getBeltForLevel(currentLevel);
+  const currentTier = getBeltDifficulty(currentLevel);
+  const tiers = CURRICULUM[subject];
+  const [selected, setSelected] = useState(currentTier);
+
+  const selectedTier = tiers[selected - 1]!;
+  const selectedStatus = statusFor(selected, currentTier);
 
   return (
     <View>
+      <View style={[styles.banner, { borderLeftColor: belt.hex }]}>
+        <Text style={styles.beltName}>{belt.name}</Text>
+        <Text style={styles.beltDesc}>{belt.description}</Text>
+      </View>
+
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-        {BELTS.map((belt, index) => {
-          const status = index < currentIndex ? "earned" : index === currentIndex ? "current" : "locked";
-          const iconColor = readableTextOn(belt.hex);
+        {tiers.map((tier) => {
+          const status = statusFor(tier.tier, currentTier);
           return (
             <Pressable
-              key={belt.name}
-              onPress={() => setExpanded(expanded === index ? null : index)}
-              accessibilityLabel={`${belt.name}${status === "earned" ? ", earned" : status === "current" ? ", your current belt" : ", locked"}`}
-              style={styles.node}
+              key={tier.tier}
+              onPress={() => setSelected(tier.tier)}
+              accessibilityLabel={`Tier ${tier.tier}, Grade ${tier.grade}${
+                status === "locked" ? ", locked" : status === "current" ? ", current" : ", completed"
+              }`}
+              style={[
+                styles.node,
+                status === "completed" && styles.nodeCompleted,
+                status === "current" && { backgroundColor: colors.levelUp },
+                status === "locked" && styles.nodeLocked,
+                selected === tier.tier && { borderColor: colors.levelUp },
+                tier.tier % 2 === 1 && styles.nodeStaggered,
+              ]}
             >
-              <View
+              <Text
                 style={[
-                  styles.circle,
-                  { backgroundColor: belt.hex, opacity: status === "locked" ? 0.35 : 1 },
-                  status === "current" && { borderWidth: 3, borderColor: colors.levelUp },
+                  styles.nodeText,
+                  status === "completed" && { color: "#4ade80" },
+                  status === "current" && { color: "#3a2604" },
                 ]}
               >
-                {status === "earned" && <Text style={[styles.glyph, { color: iconColor }]}>✓</Text>}
-                {status === "locked" && <Text style={[styles.glyph, { color: iconColor }]}>🔒</Text>}
-              </View>
-              <Text style={[styles.label, status === "current" && { color: colors.levelUp }]}>
-                {status === "current" ? "You" : belt.name.replace(" Belt", "")}
+                {tier.tier}
               </Text>
             </Pressable>
           );
         })}
       </ScrollView>
 
-      {expanded !== null && (
-        <BeltInfo
-          subject={subject}
-          beltIndex={expanded}
-          level={expanded === currentIndex ? currentLevel : expanded * 10 + 1}
-          colors={colors}
-        />
-      )}
+      <View style={styles.card}>
+        <Text style={styles.cardGrade}>Grade {selectedTier.grade}</Text>
+        <Text style={styles.cardTopics}>{selectedTier.topics}</Text>
+        <Text style={styles.cardNote}>
+          {selectedStatus === "locked"
+            ? "🔒 Locked — reach this level to unlock"
+            : selectedStatus === "current"
+              ? "You are here"
+              : "Completed"}
+        </Text>
+      </View>
     </View>
   );
 }
-
-function BeltInfo({
-  subject,
-  beltIndex,
-  level,
-  colors,
-}: {
-  subject: Subject;
-  beltIndex: number;
-  level: number;
-  colors: Colors;
-}) {
-  const belt = BELTS[beltIndex]!;
-  const tier = getBeltDifficulty(level);
-  const curriculum = getCurriculumTier(subject, tier);
-
-  return (
-    <View style={[styles2.info, { backgroundColor: colors.kidSurface, borderColor: colors.kidBorder }]}>
-      <Text style={[styles2.title, { color: colors.kidText }]}>
-        {belt.name} · Grade {curriculum.grade}
-      </Text>
-      <Text style={[styles2.topics, { color: colors.kidTextSecondary }]}>{curriculum.topics}</Text>
-      <Text style={[styles2.description, { color: colors.textMuted }]}>{belt.description}</Text>
-    </View>
-  );
-}
-
-const styles2 = StyleSheet.create({
-  info: { borderWidth: 1, borderRadius: 14, padding: 14 },
-  title: { fontWeight: "800", fontSize: 14, marginBottom: 2 },
-  topics: { fontSize: 12, marginBottom: 6 },
-  description: { fontSize: 11 },
-});
 
 const makeStyles = (c: Colors) =>
   StyleSheet.create({
-    row: { gap: 10, paddingVertical: 4, paddingHorizontal: 2 },
-    node: { alignItems: "center", gap: 4 },
-    circle: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
+    banner: {
+      borderLeftWidth: 4,
+      backgroundColor: c.kidSurface,
+      borderTopRightRadius: 12,
+      borderBottomRightRadius: 12,
+      padding: 12,
+      marginBottom: 20,
+    },
+    beltName: { fontWeight: "800", fontSize: 15, color: c.kidText },
+    beltDesc: { fontSize: 11.5, color: c.kidTextSecondary, marginTop: 2 },
+    row: { alignItems: "flex-end", gap: 6, paddingVertical: 20, paddingHorizontal: 2 },
+    node: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       alignItems: "center",
       justifyContent: "center",
+      backgroundColor: "#2e2a60",
+      borderWidth: 2,
+      borderColor: "transparent",
     },
-    glyph: { fontSize: 18, fontWeight: "800" },
-    label: { fontSize: 10, fontWeight: "700", color: c.textMuted },
+    nodeStaggered: { transform: [{ translateY: -8 }] },
+    nodeCompleted: { backgroundColor: "rgba(74,222,128,.16)" },
+    nodeLocked: { opacity: 0.4 },
+    nodeText: { fontSize: 11, fontWeight: "800", color: c.textMuted },
+    card: {
+      marginTop: 14,
+      backgroundColor: c.kidSurface,
+      borderWidth: 1,
+      borderColor: c.borderStrong,
+      borderRadius: 14,
+      padding: 14,
+    },
+    cardGrade: { fontWeight: "800", fontSize: 14, color: c.kidText, marginBottom: 4 },
+    cardTopics: { fontSize: 12, color: c.kidTextSecondary, marginBottom: 8 },
+    cardNote: { fontSize: 11, color: c.textMuted },
   });

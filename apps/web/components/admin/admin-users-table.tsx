@@ -2,12 +2,14 @@
 
 import { useTransition, useRef, useState } from "react";
 import type { AdminUserRow } from "@ninjademy/types";
-import { setUserPaused, deleteUser } from "@/app/(app)/admin/actions";
+import { setUserPaused, setUserRole, deleteUser } from "@/app/(app)/admin/actions";
 
 interface Props {
   users: AdminUserRow[];
   currentUserId: string;
 }
+
+const ASSIGNABLE_ROLES: AdminUserRow["role"][] = ["student", "parent", "admin"];
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -15,6 +17,7 @@ function formatDate(iso: string): string {
 
 function UserRow({ user, isSelf }: { user: AdminUserRow; isSelf: boolean }) {
   const [pausePending, startPauseTransition] = useTransition();
+  const [rolePending, startRoleTransition] = useTransition();
   const [deletePending, startDeleteTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -23,6 +26,14 @@ function UserRow({ user, isSelf }: { user: AdminUserRow; isSelf: boolean }) {
     setError(null);
     startPauseTransition(async () => {
       const { error } = await setUserPaused(user.id, !user.paused);
+      if (error) setError(error);
+    });
+  };
+
+  const changeRole = (role: string) => {
+    setError(null);
+    startRoleTransition(async () => {
+      const { error } = await setUserRole(user.id, role);
       if (error) setError(error);
     });
   };
@@ -41,7 +52,20 @@ function UserRow({ user, isSelf }: { user: AdminUserRow; isSelf: boolean }) {
       <tr className="border-b border-[color:var(--kid-border)]">
         <td className="py-2 text-kid-text-secondary">{user.email}</td>
         <td className="py-2 text-kid-text-tertiary">{user.name ?? user.username ?? "—"}</td>
-        <td className="py-2 capitalize text-kid-text-tertiary">{user.role}</td>
+        <td className="py-2">
+          <select
+            value={user.role}
+            onChange={(e) => changeRole(e.target.value)}
+            disabled={rolePending || isSelf}
+            className="capitalize bg-kid-surface-sunken text-kid-text-tertiary text-xs rounded-full px-2.5 py-1 border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
+          >
+            {ASSIGNABLE_ROLES.map((role) => (
+              <option key={role} value={role} className="capitalize">
+                {role}
+              </option>
+            ))}
+          </select>
+        </td>
         <td className="py-2">
           <button
             onClick={togglePause}

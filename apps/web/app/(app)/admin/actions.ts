@@ -18,6 +18,23 @@ export async function setUserPaused(
   return { error: null };
 }
 
+const ASSIGNABLE_ROLES = ["student", "parent", "admin"] as const;
+
+export async function setUserRole(
+  userId: string,
+  role: string
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "admin") return { error: "Unauthorized" };
+  if (userId === profile.id) return { error: "You can't change your own role from here." };
+  if (!(ASSIGNABLE_ROLES as readonly string[]).includes(role)) return { error: "Invalid role" };
+  const admin = createAdminClient();
+  const { error } = await admin.from("users").update({ role }).eq("id", userId);
+  if (error) return { error: error.message };
+  revalidatePath("/admin");
+  return { error: null };
+}
+
 export async function deleteUser(userId: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "admin") return { error: "Unauthorized" };

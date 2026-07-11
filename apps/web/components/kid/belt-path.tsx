@@ -111,7 +111,7 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
         </p>
         <p style={{ fontSize: 11, color: "var(--color-kid-text-tertiary)", margin: 0 }}>
           {selectedStatus === "locked"
-            ? "🔒 Locked — reach this level to unlock"
+            ? `🔒 Locked — finish ${belt.name} to unlock`
             : selectedStatus === "current"
               ? "You are here"
               : "Completed"}

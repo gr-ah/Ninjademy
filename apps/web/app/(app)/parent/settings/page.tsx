@@ -2,7 +2,7 @@ import { getProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getEntitlement } from "@/lib/queries/users";
-import { isBillingEnabled, isProductionDeploy } from "@/lib/entitlements";
+import { isBillingEnabled } from "@/lib/entitlements";
 import { ParentSettingsForm } from "@/components/parent/parent-settings-form";
 import { PasscodeSetup } from "@/components/parent/passcode-setup";
 import { ReminderOptInToggle } from "@/components/parent/reminder-opt-in-toggle";
@@ -15,9 +15,7 @@ export default async function ParentSettingsPage() {
   if (profile.role !== "parent") redirect("/parent/dashboard");
 
   const billingEnabled = isBillingEnabled();
-  const customerPortalUrl = isProductionDeploy()
-    ? undefined
-    : process.env["NEXT_PUBLIC_PADDLE_CUSTOMER_PORTAL_URL"];
+  const customerPortalUrl = process.env["NEXT_PUBLIC_PADDLE_CUSTOMER_PORTAL_URL"];
   const admin = createAdminClient();
   const [{ data }, entitlement] = await Promise.all([
     admin.from("users").select("passcode_hash").eq("id", profile.id).single(),

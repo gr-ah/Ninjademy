@@ -97,7 +97,8 @@ All hook scripts in `hooks/` must include a timestamp in every log entry.
 
 ## CI / Deployments
 
-- **EAS (Android/iOS) builds are temporarily disabled** — not ready for mobile app deployments yet. Re-enable by deleting the `if: false` line from `eas-build-preview` in `.github/workflows/deploy-dev.yml` and `eas-build-prod` in `.github/workflows/release.yml`. Web, Supabase migrations, and edge-function deploys are unaffected.
+- **EAS preview builds (dev) are enabled** — `eas-build-preview` in `.github/workflows/deploy-dev.yml` runs on every push to `dev` (Android + iOS simulator, internal distribution — no store credentials needed).
+- **EAS production builds are still temporarily disabled** — not ready for mobile app store deployments yet. Re-enable by deleting the `if: false` line from `eas-build-prod` in `.github/workflows/release.yml`. Web, Supabase migrations, and edge-function deploys are unaffected either way.
 
 ## Git Workflow
 

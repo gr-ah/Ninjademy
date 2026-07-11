@@ -74,16 +74,19 @@ export async function createSession(subject: Subject): Promise<SessionData> {
   });
 }
 
+export type PowerUp = "double_xp" | "skip_wrong";
+
 export async function submitAnswer(
   sessionId: string,
   questionId: string,
-  answer: string
+  answer: string,
+  powerUp?: PowerUp
 ): Promise<AnswerResult> {
   const authorization = await getAuthHeader();
   return apiFetch<AnswerResult>(`/api/sessions/${sessionId}/answer`, {
     method: "POST",
     headers: { "Content-Type": "application/json", authorization },
-    body: JSON.stringify({ questionId, answer }),
+    body: JSON.stringify({ questionId, answer, ...(powerUp ? { powerUp } : {}) }),
   });
 }
 
@@ -95,6 +98,18 @@ export async function getHint(sessionId: string, questionId: string): Promise<st
     body: JSON.stringify({ questionId }),
   });
   return result.hint;
+}
+
+// "Skip one wrong answer" power-up — the server never reveals which option is
+// correct, only one that's wrong (and only on a real boss question).
+export async function getEliminateOption(sessionId: string, questionId: string): Promise<string | null> {
+  const authorization = await getAuthHeader();
+  const result = await apiFetch<{ eliminateOption: string | null }>(`/api/sessions/${sessionId}/hint`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", authorization },
+    body: JSON.stringify({ questionId, type: "eliminate" }),
+  });
+  return result.eliminateOption;
 }
 
 export interface ResetSubjectLevelResult {

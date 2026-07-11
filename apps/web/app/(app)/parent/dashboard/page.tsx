@@ -45,11 +45,11 @@ export default async function ParentDashboardPage({
   if (!children.length) {
     return (
       <div
-        className="flex flex-col gap-3 rounded-xl p-8 max-w-sm"
-        style={{ background: "var(--overlay)", border: "1px solid var(--border)" }}
+        className="flex flex-col gap-3 p-8 max-w-sm"
+        style={{ background: "var(--color-kid-surface)", border: "1px solid var(--kid-border)", borderRadius: 20 }}
       >
-        <h1 className="text-lg font-semibold">No children yet</h1>
-        <p className="text-sm text-fg-muted">Add a child account to start monitoring their progress.</p>
+        <h1 className="text-lg font-semibold text-kid-text">No children yet</h1>
+        <p className="text-sm text-kid-text-secondary">Add a child account to start monitoring their progress.</p>
         <Link
           href="/parent/children/new"
           className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
@@ -116,18 +116,18 @@ export default async function ParentDashboardPage({
   }));
 
   const card = {
-    background: "var(--overlay)",
-    border: "1px solid var(--border)",
-    borderRadius: 16,
-    padding: 20,
+    background: "var(--color-kid-surface)",
+    border: "1px solid var(--kid-border)",
+    borderRadius: 20,
+    padding: 24,
   } as const;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {/* Child selector + actions */}
       <div
-        className="flex items-center justify-between rounded-xl px-4 py-3"
-        style={{ background: "var(--overlay)", border: "1px solid var(--border)" }}
+        className="flex items-center justify-between px-5 py-4"
+        style={{ background: "var(--color-kid-surface)", border: "1px solid var(--kid-border)", borderRadius: 20 }}
       >
         <React.Suspense fallback={<div className="h-8" />}>
           <ChildSelector children={children} selectedChildId={childId} />
@@ -136,7 +136,7 @@ export default async function ParentDashboardPage({
           <SwitchToChildButton childId={childId} childName={selectedChild.name} />
           <Link
             href={`/parent/children/${childId}`}
-            className="text-xs text-fg-faint hover:text-fg-muted transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="text-xs text-kid-text-tertiary hover:text-kid-text-secondary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Edit
           </Link>
@@ -149,18 +149,18 @@ export default async function ParentDashboardPage({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Left column */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <section style={card}>
-            <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">
+            <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">
               {selectedChild.name}&apos;s Progress
             </h2>
             <SubjectLevelGrid levels={levelRows ?? []} />
           </section>
 
           <section style={card}>
-            <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">Controls</h2>
+            <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Controls</h2>
             <PrivacyControls
               childId={childId}
               paused={selectedChild.paused}
@@ -170,16 +170,16 @@ export default async function ParentDashboardPage({
         </div>
 
         {/* Right column */}
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
           <section style={card}>
-            <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">
+            <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">
               Daily Accuracy
             </h2>
             <AccuracyChart data={chartData} />
           </section>
 
           <section style={card}>
-            <h2 className="text-xs uppercase tracking-widest text-fg-faint mb-3">
+            <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">
               Session History (last 30 days)
             </h2>
             <SessionHistoryTable

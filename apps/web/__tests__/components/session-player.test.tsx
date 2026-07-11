@@ -212,6 +212,31 @@ describe("SessionPlayer", () => {
     expect(screen.getByRole("button", { name: "Done" })).toBeInTheDocument();
   });
 
+  it("shows the power-up picker before a boss question, and Double XP is sent on submit", async () => {
+    // initialFirstAttemptsAnswered=4 lands exactly on a boss boundary (the
+    // 5th first attempt is next) — the picker should show immediately.
+    vi.mocked(global.fetch).mockResolvedValueOnce(mockAnswerResponse() as Response);
+    render(<SessionPlayer {...defaultProps} initialFirstAttemptsAnswered={4} />);
+
+    await screen.findByText("Boss question!");
+    await userEvent.click(screen.getByRole("button", { name: /Double XP/ }));
+
+    await screen.findByText("What is 2+2?");
+    await userEvent.click(screen.getByRole("radio", { name: "A" }));
+    await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+    await screen.findByText("Correct!");
+    const [, init] = vi.mocked(global.fetch).mock.calls[0]!;
+    const sentBody = JSON.parse(init!.body as string);
+    expect(sentBody.powerUp).toBe("double_xp");
+  });
+
+  it("does not show the power-up picker on a non-boss question", async () => {
+    render(<SessionPlayer {...defaultProps} initialFirstAttemptsAnswered={0} />);
+    await screen.findByText("What is 2+2?");
+    expect(screen.queryByText("Boss question!")).not.toBeInTheDocument();
+  });
+
   it("shows summary screen after answering the last question", async () => {
     const singleQuestion = [makeQ("q-only", "What is 1+1?")];
     vi.mocked(global.fetch)

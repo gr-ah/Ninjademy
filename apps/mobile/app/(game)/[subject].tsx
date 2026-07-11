@@ -10,20 +10,28 @@ import {
   submitAnswer,
   endSession,
   getHint,
+  getEliminateOption,
   NetworkError,
   ApiError,
   type AnswerResult,
+  type PowerUp,
 } from "@/lib/game-api";
 import { saveBatch, loadBatch, clearBatch, getQueue } from "@/lib/offline-queue";
 import { queueAnswer, syncOfflineQueue } from "@/lib/sync";
 import { QuestionCard } from "@/components/game/QuestionCard";
 import { ScribblePad } from "@/components/game/ScribblePad";
 import { useTheme, type Colors } from "@/lib/theme";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getQuestionsPerLevel } from "@/lib/belts";
+import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, getQuestionsPerLevel, CHUNK_SIZE } from "@/lib/belts";
 import { DojoBackground } from "@/components/DojoBackground";
 import { BeltIcon } from "@/components/BeltIcon";
+import { LevelPath } from "@/components/LevelPath";
+import { PowerUpPicker } from "@/components/PowerUpPicker";
 
-type Phase = "loading" | "question" | "feedback" | "summary";
+type Phase = "loading" | "question" | "feedback" | "powerup" | "summary";
+
+function isBossUpcoming(firstAttemptsAnswered: number): boolean {
+  return firstAttemptsAnswered % CHUNK_SIZE === CHUNK_SIZE - 1;
+}
 type ResultEntry = AnswerResult | { queued: true };
 
 function isQueued(r: ResultEntry): r is { queued: true } {
@@ -66,6 +74,9 @@ export default function GameScreen() {
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
   const [scribbleOpen, setScribbleOpen] = useState(false);
+  const [powerUp, setPowerUp] = useState<PowerUp | null>(null);
+  const [eliminatedOption, setEliminatedOption] = useState<string | null>(null);
+  const [loadingPowerUp, setLoadingPowerUp] = useState(false);
   const sessionIdRef = useRef<string>("");
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
@@ -87,7 +98,8 @@ export default function GameScreen() {
         initSession(data.sessionId, data.questions, data.currentXp);
         setCurrentLevel(data.currentLevel);
         setFirstAttemptsAnswered(data.firstAttemptsAnswered);
-        setPhase("question");
+        // A resumed session can land exactly on a boss-question boundary.
+        setPhase(isBossUpcoming(data.firstAttemptsAnswered) ? "powerup" : "question");
       })
       .catch((err: Error) => {
         if (isCancelled()) return;
@@ -109,7 +121,7 @@ export default function GameScreen() {
               initSession(batch.sessionId, remaining, batch.currentXp);
               setCurrentLevel(batch.currentLevel);
               setFirstAttemptsAnswered(batch.firstAttemptsAnswered);
-              setPhase("question");
+              setPhase(isBossUpcoming(batch.firstAttemptsAnswered) ? "powerup" : "question");
               return;
             }
           }
@@ -132,7 +144,7 @@ export default function GameScreen() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const result = await submitAnswer(sessionIdRef.current, questionSnapshot.id, selectedAnswer);
+      const result = await submitAnswer(sessionIdRef.current, questionSnapshot.id, selectedAnswer, powerUp ?? undefined);
       markAnswered(result.correct, result.xpEarned);
       if (!result.correct) requeueCurrent();
       setLastResult(result);
@@ -194,8 +206,26 @@ export default function GameScreen() {
       setHint(null);
       setLoadingHint(false);
       setScribbleOpen(false);
-      setPhase("question");
+      setPowerUp(null);
+      setEliminatedOption(null);
+      setPhase(isBossUpcoming(firstAttemptsAnswered) ? "powerup" : "question");
     }
+  };
+
+  const handlePowerUpSelect = async (selected: PowerUp) => {
+    setPowerUp(selected);
+    if (selected === "skip_wrong" && question) {
+      setLoadingPowerUp(true);
+      try {
+        const eliminateOption = await getEliminateOption(sessionIdRef.current, question.id);
+        if (eliminateOption) setEliminatedOption(eliminateOption);
+      } catch {
+        // non-critical — question still shows all options
+      } finally {
+        setLoadingPowerUp(false);
+      }
+    }
+    setPhase("question");
   };
 
   const handleQuit = async () => {
@@ -301,8 +331,27 @@ export default function GameScreen() {
 
   if (!question) return null;
 
-  const displayQuestion = phase === "feedback" ? submittedQuestion ?? question : question;
-  const progressPct = queue.length > 0 ? (currentIndex / queue.length) * 100 : 0;
+  if (phase === "powerup") {
+    return (
+      <DojoBackground subjectHex={config.color} beltHex={getBeltForLevel(currentLevel).hex} bg={colors.kidBg}>
+        <View style={styles.center}>
+          <PowerUpPicker
+            allowSkipWrong={question.type === "multiple-choice"}
+            loading={loadingPowerUp}
+            onSelect={handlePowerUpSelect}
+          />
+        </View>
+      </DojoBackground>
+    );
+  }
+
+  const rawDisplayQuestion = phase === "feedback" ? submittedQuestion ?? question : question;
+  // "Skip one wrong answer" power-up — the server never reveals which option
+  // is correct, only one that's wrong, so this only ever narrows the choices.
+  const displayQuestion =
+    eliminatedOption && rawDisplayQuestion.options
+      ? { ...rawDisplayQuestion, options: rawDisplayQuestion.options.filter((o) => o !== eliminatedOption) }
+      : rawDisplayQuestion;
   const belt = getBeltForLevel(currentLevel);
   const levelWithinBelt = getLevelWithinBelt(currentLevel);
 
@@ -403,9 +452,7 @@ export default function GameScreen() {
             <Text style={styles.progressText}>{currentIndex + 1} / {queue.length}</Text>
             <Text style={[styles.progressText, { color: config.color }]}>{sessionXP} XP</Text>
           </View>
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progressPct}%` as `${number}%`, backgroundColor: config.color }]} />
-          </View>
+          <LevelPath questionsPerLevel={getQuestionsPerLevel(currentLevel)} firstAttemptsAnswered={firstAttemptsAnswered} />
           <Text style={styles.beltText}>
             {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT}
           </Text>
@@ -446,9 +493,7 @@ export default function GameScreen() {
         </Text>
         <Text style={[styles.progressText, { color: config.color }]}>{sessionXP} XP</Text>
       </View>
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${progressPct}%` as `${number}%`, backgroundColor: config.color }]} />
-      </View>
+      <LevelPath questionsPerLevel={getQuestionsPerLevel(currentLevel)} firstAttemptsAnswered={firstAttemptsAnswered} />
       <Text style={styles.beltText}>
         {belt.name} · Lv {levelWithinBelt}/{LEVELS_PER_BELT} · {firstAttemptsAnswered}/{getQuestionsPerLevel(currentLevel)} answered
       </Text>
@@ -515,8 +560,6 @@ const makeStyles = (colors: Colors) =>
   prompt: { fontSize: 16, color: colors.text, lineHeight: 24 },
   progressRow: { flexDirection: "row", justifyContent: "space-between" },
   progressText: { fontSize: 12, color: colors.textFaint },
-  progressTrack: { height: 4, backgroundColor: colors.border, borderRadius: 2 },
-  progressFill: { height: 4, borderRadius: 2 },
   beltText: { fontSize: 11, color: colors.textFaint },
   banner: {
     borderWidth: 1,

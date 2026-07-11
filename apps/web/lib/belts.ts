@@ -64,6 +64,11 @@ export const TOTAL_LEVELS = BELTS.length * LEVELS_PER_BELT; // 100
 export const QUESTIONS_PER_LEVEL = 20;
 export const PASS_THRESHOLD = 0.8; // 16 of 20 (or 8 of 10 — see getQuestionsPerLevel)
 
+// Groups questions into path nodes and sets the "boss question" cadence
+// (every CHUNK_SIZE-th first-attempt answer) — shared by LevelPath and the
+// answer route's boss-eligibility check so both agree on the same cadence.
+export const CHUNK_SIZE = 5;
+
 // White Belt levels 1–2 are a shorter on-ramp so new users hit their first
 // level-up faster; every other level uses the standard QUESTIONS_PER_LEVEL.
 const SHORT_LEVELS = new Set([1, 2]);
@@ -95,9 +100,17 @@ export function getLevelWithinBelt(level: number): number {
   return ((level - 1) % LEVELS_PER_BELT) + 1;
 }
 
-/** Maps a user level (1–100) to a question difficulty tier (1–10). */
+// Maps a user level (1–100) to a curriculum difficulty tier (1–11). The
+// question bank has 11 tiers (docs/NinjademyProjectK7ExplorationReport.md
+// §3-4) but there are only 10 belts, so Black Belt (the last belt) is split
+// across two tiers: its first half (within-belt 1–5) serves tier 10, its
+// second half (within-belt 6–10) serves tier 11 — otherwise tier 11 content
+// would only ever be reachable as the minor "+1 preview" band, never as the
+// primary difficulty for any level.
 export function getBeltDifficulty(level: number): number {
-  return Math.min(Math.ceil(level / LEVELS_PER_BELT), BELTS.length);
+  const beltIndex = getBeltIndexForLevel(level);
+  if (beltIndex < BELTS.length - 1) return beltIndex + 1;
+  return getLevelWithinBelt(level) <= 5 ? 10 : 11;
 }
 
 // 10 rank titles per subject, indexed by level-within-belt (0 = level 1, 9 = level 10).

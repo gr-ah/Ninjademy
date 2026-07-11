@@ -23,18 +23,18 @@ Optional debt carried from the design-audit milestone:
 
 - ✅ Vercel project linked to the repo (`apps/web`, Turborepo root) — confirmed live: `Release → Production` has deployed successfully for v1.0.26–v1.0.30 via `VERCEL_TOKEN_PROD`/`VERCEL_PROJECT_ID_PROD`
 - ✅ Production env vars set — prod deploys build and serve correctly, which requires these to be present
-- ⬜ Verify `middleware.ts` auth (sign-in/redirect) against the production Supabase project
-- ⬜ Confirm OAuth redirect URLs (Google + Apple) include the production domain
-- ⬜ Smoke-test prod: sign in → dashboard → play a session → parent dashboard
+- 🟡 `middleware.ts` code-reviewed 2026-07-09: reads Supabase URL/key from env (no hardcoded project), auth check is wrapped in try/catch so a misconfigured env fails open to signed-out rather than 500. Logic is correct at the code level — still needs a live sign-in against the production Supabase project to confirm the env vars themselves are wired correctly (👤 needs prod credentials)
+- 🟡 OAuth code-reviewed 2026-07-09: `oauth-buttons.tsx` builds `redirectTo` from `window.location.origin`, so no hardcoded domain to fix in code. Still ⬜: confirm the production domain is in the redirect allow-list in the Supabase Auth dashboard and in the Google/Apple OAuth console configs (👤 needs dashboard access)
+- ⬜ Smoke-test prod: sign in → dashboard → play a session → parent dashboard (👤 needs prod credentials)
 
 ## 3. Database & functions — Supabase (prod)
 
 - ✅ Production Supabase project provisioned — confirmed via successful `migrate-prod` jobs against `SUPABASE_PROJECT_ID_PROD`
 - ✅ `supabase/migrations/` run against prod on every release (`migrate-prod` job, release.yml) — schema tracks dev automatically
-- ⬜ Verify RLS enabled on every table (`users`, `subject_levels`, `questions`, `game_sessions`, `session_questions`)
-- ⬜ Seed the `questions` table for all five subjects at launch levels
-- ✅ Edge Functions `weekly-report`, `streak-reminder` deploy on every release (`deploy-functions-prod` job) — confirm `RESEND_API_KEY` is set in Edge Function settings
-- 🟡 Crons: 24h idle-session auto-close is scheduled via migration (`008_idle_session_cron.sql`), so it's live in prod. Weekly-report/streak-reminder scheduling isn't in a migration — unconfirmed whether they're scheduled in prod
+- ✅ RLS enabled on every table — `001_initial_schema.sql` runs `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` for all 5 (`users`, `subject_levels`, `questions`, `game_sessions`, `session_questions`) plus owner-scoped policies; `009_parent_dashboard.sql` adds parent-can-read/update-children policies on top. Applies to prod automatically via `migrate-prod`
+- ✅ `questions` table seeded for all five subjects — counted directly from `supabase/migrations/*.sql`: math/reading/science/writing/coding each have questions at levels 1–11, minimum 162 questions per level across all subjects (~9,800 rows total)
+- ✅ Edge Functions `weekly-report`, `streak-reminder`, **and `daily-reminder`** deploy on every release (`deploy-functions-prod` job runs `supabase functions deploy` with no function filter, so it picks up all three) — confirm `RESEND_API_KEY` is set in Edge Function settings
+- 🟡 Crons: 24h idle-session auto-close is scheduled via migration (`008_idle_session_cron.sql`), so it's live in prod. `weekly-report`, `streak-reminder`, and `daily-reminder` are each designed to be scheduled via **Supabase Dashboard → Edge Functions → Schedules** (per the schedule comment at the top of each function's `index.ts`), not a migration — this is intentional, not a gap, but it means it can't be confirmed from the repo. Needs a human check that all three schedules exist in the prod dashboard (👤)
 
 _Verified 2026-07-05 via `gh run view <release-run-id> --json jobs` on the v1.0.30 release run — all jobs above show `success`._
 
@@ -49,9 +49,9 @@ _Verified 2026-07-05 via `gh run view <release-run-id> --json jobs` on the v1.0.
 
 ## 5. Observability & ops
 
-- ⬜ Confirm prod logging access: Vercel (app) + Supabase (API/Auth/Postgres/Edge) per CLAUDE.md
-- ⬜ Error monitoring on web + mobile
-- 👤 Decide rollout (soft launch vs full) and a rollback plan
+- ⬜ Confirm prod logging access: Vercel (app) + Supabase (API/Auth/Postgres/Edge) per CLAUDE.md (👤 needs dashboard access)
+- 🟡 Error monitoring — `@sentry/nextjs` wired into `apps/web` (client/server/edge instrumentation + `global-error.tsx`), fails open (no-op) until `NEXT_PUBLIC_SENTRY_DSN` is set. `NEXT_PUBLIC_SENTRY_DSN` is now set on the **ninjademy-web** Vercel project (Preview + Development environments) pointing at the `ninjademy-dev-javascript-nextjs` Sentry project — live on the next `dev` deploy. Still needed: a separate Sentry project + DSN for **ninjademy-prod** (👤, do not reuse the dev DSN in production), plus optionally `SENTRY_ORG`/`SENTRY_PROJECT`/`SENTRY_AUTH_TOKEN` for source-map upload. Mobile deferred — `apps/mobile` has no error monitoring yet, lower priority while EAS production builds stay disabled
+- 🟡 Rollout: **decided 2026-07-09 — soft launch, comms-only** (no invite-code/waitlist gate). Rollback: Vercel instant rollback + additive-only schema means no down-migrations needed. Full plan in `docs/ROLLOUT_PLAN.md`. Still open: audience size/list, launch window duration, rollback authority (👤)
 
 ## 6. Go / No-Go
 

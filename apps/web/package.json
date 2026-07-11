@@ -16,6 +16,7 @@
     "@anthropic-ai/sdk": "^0.104.2",
     "@ninjademy/types": "*",
     "@paddle/paddle-js": "^1.6.4",
+    "@sentry/nextjs": "^10.64.0",
     "@supabase/ssr": "^0.6.0",
     "@supabase/supabase-js": "^2.49.0",
     "@upstash/ratelimit": "^2.0.8",

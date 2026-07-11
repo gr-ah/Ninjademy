@@ -9,6 +9,13 @@ appId: com.ninjademy.app
     clearState: false
 - assertVisible: "Your Subjects"
 - tapOn: "MATH Lv.*"
+# Subject cards now open the subject detail screen first. That screen's own
+# display query also fails offline, but it falls back gracefully (no cached
+# level/session data blocks the CTA) rather than hanging on a spinner.
+- extendedWaitUntil:
+    visible: "Start training|Continue training"
+    timeout: 15000
+- tapOn: "Start training|Continue training"
 # Offline: createSession fails → cached batch resumes from MMKV.
 - extendedWaitUntil:
     visible: "Submit"

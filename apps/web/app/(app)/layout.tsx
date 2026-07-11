@@ -14,14 +14,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div
-      className="min-h-screen text-fg"
-      style={{ background: "var(--bg)", position: "relative" }}
+      className="min-h-screen text-kid-text"
+      style={{ background: "var(--color-kid-bg)", position: "relative" }}
     >
       <StarField />
       <div style={{ position: "relative", zIndex: 1 }}>
         <header
           className="flex items-center justify-between px-6 py-3"
-          style={{ borderBottom: "1px solid var(--border)" }}
+          style={{ borderBottom: "1px solid var(--kid-border-strong)" }}
         >
           <Link
             href="/dashboard"
@@ -30,19 +30,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             Ninjademy
           </Link>
           <div className="flex items-center gap-4">
-            <ThemeToggle />
-            <span className="text-xs text-fg-faint">{user.email}</span>
+            <ThemeToggle variant="kid" />
+            <span className="text-xs text-kid-text-tertiary">{user.email}</span>
             <form action={signOut}>
               <button
                 type="submit"
-                className="text-xs text-fg-faint hover:text-fg-muted transition-colors"
+                className="text-xs text-kid-text-tertiary hover:text-kid-text-secondary transition-colors"
               >
                 Sign out
               </button>
             </form>
           </div>
         </header>
-        <main className="p-6">{children}</main>
+        <main className="p-8">{children}</main>
       </div>
     </div>
   );

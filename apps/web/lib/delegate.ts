@@ -27,6 +27,7 @@ export interface EffectiveProfile {
 // Shared by every kid-facing page: resolves which profile's data to show.
 // A parent with no delegate cookie is redirected to /parent/dashboard; a
 // delegate cookie pointing at a child that isn't theirs redirects there too.
+// An admin is redirected to /admin — they have no kid-facing use case either.
 export async function getEffectiveProfile(profile: UserProfile): Promise<EffectiveProfile> {
   const jar = await cookies();
   const delegateChildId = jar.get(DELEGATE_COOKIE)?.value ?? null;
@@ -51,5 +52,6 @@ export async function getEffectiveProfile(profile: UserProfile): Promise<Effecti
   }
 
   if (profile.role === "parent") redirect("/parent/dashboard");
+  if (profile.role === "admin") redirect("/admin");
   return { effectiveProfile: profile, delegateChildId: null };
 }

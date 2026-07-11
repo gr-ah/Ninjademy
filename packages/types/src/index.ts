@@ -97,6 +97,18 @@ export interface SessionSummary {
   accuracy: number;
 }
 
+// Admin user management
+export interface AdminUserRow {
+  id: string;
+  email: string;
+  name: string | null;
+  username?: string | null;
+  role: "student" | "parent" | "admin";
+  paused: boolean;
+  parentId: string | null;
+  createdAt: string;
+}
+
 export interface SubjectLevelReset {
   id: string;
   subject: Subject;

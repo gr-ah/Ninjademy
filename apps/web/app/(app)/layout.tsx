@@ -10,7 +10,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const user = await getUser();
 
   if (!user) redirect("/");
-  if (needsOnboarding(await getProfile())) redirect("/onboarding");
+  const profile = await getProfile();
+  if (needsOnboarding(profile)) redirect("/onboarding");
+  if (profile?.paused) redirect("/account-disabled");
 
   return (
     <div

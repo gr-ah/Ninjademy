@@ -9,10 +9,7 @@ interface BillingSectionProps {
   parentId: string;
   entitlementStatus: EntitlementStatus;
   currentPeriodEndsAt: string | null;
-  // Resolved server-side (settings/page.tsx) rather than read from
-  // process.env here — the server can hard-disable this in a true Production
-  // deploy (VERCEL_ENV) regardless of what NEXT_PUBLIC_PADDLE_CUSTOMER_PORTAL_URL
-  // happens to be set to, since it currently only ever points at Paddle sandbox.
+  // Resolved server-side (settings/page.tsx) from NEXT_PUBLIC_PADDLE_CUSTOMER_PORTAL_URL.
   customerPortalUrl: string | undefined;
 }
 

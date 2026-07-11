@@ -47,7 +47,7 @@ export function LevelPath({ questionsPerLevel, firstAttemptsAnswered, streak }: 
 
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 14, padding: "16px 2px 6px" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 14, padding: "22px 2px 12px" }}>
         {Array.from({ length: clusterCount }, (_, c) => {
           const start = pageStart + c * CHUNK_SIZE + 1;
           const end = Math.min(start + CHUNK_SIZE - 1, pageEnd);
@@ -58,8 +58,9 @@ export function LevelPath({ questionsPerLevel, firstAttemptsAnswered, streak }: 
               style={{
                 display: "flex",
                 alignItems: "flex-end",
-                gap: 5,
-                paddingRight: c < clusterCount - 1 ? 10 : 0,
+                justifyContent: "space-between",
+                flex: 1,
+                paddingRight: c < clusterCount - 1 ? 14 : 0,
                 borderRight: c < clusterCount - 1 ? "1px dashed var(--kid-border-strong)" : "none",
               }}
             >
@@ -75,13 +76,13 @@ export function LevelPath({ questionsPerLevel, firstAttemptsAnswered, streak }: 
                     className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
                     style={{
                       flexShrink: 0,
-                      width: 24,
-                      height: 24,
+                      width: 34,
+                      height: 34,
                       borderRadius: "50%",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      fontSize: 9.5,
+                      fontSize: 13,
                       fontWeight: 800,
                       background:
                         st === "done"
@@ -98,7 +99,7 @@ export function LevelPath({ questionsPerLevel, firstAttemptsAnswered, streak }: 
                       opacity: st === "locked" ? 0.4 : 1,
                       border: selected === q ? "2px solid var(--color-accent-bright)" : "2px solid transparent",
                       cursor: "pointer",
-                      transform: q % 2 === 1 ? "translateY(-5px)" : undefined,
+                      transform: q % 2 === 1 ? "translateY(-9px)" : undefined,
                       transition: "transform .12s ease",
                     }}
                   >

@@ -714,7 +714,7 @@ export default function LandingPage() {
           color: "var(--color-kid-text-tertiary)",
         }}
       >
-        <span>© 2025 Ninjademy</span>
+        <span>© {new Date().getFullYear()} Ninjademy</span>
         <nav aria-label="Legal" style={{ display: "flex", gap: 20 }}>
           <a href="/terms" style={{ color: "var(--color-kid-text-tertiary)" }}>
             Terms

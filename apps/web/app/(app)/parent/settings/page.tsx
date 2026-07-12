@@ -24,38 +24,51 @@ export default async function ParentSettingsPage() {
 
   const hasPasscode = !!data?.passcode_hash;
 
+  const card = {
+    background: "var(--color-kid-surface)",
+    border: "1px solid var(--kid-border)",
+    borderRadius: 20,
+    padding: 24,
+  } as const;
+
   return (
-    <div
-      className="max-w-md flex flex-col gap-6 rounded-xl p-6"
-      style={{ background: "var(--overlay)", border: "1px solid var(--border)" }}
-    >
-      <h1 className="text-lg font-semibold">Account settings</h1>
-      <ParentSettingsForm currentName={profile.name ?? ""} currentEmail={profile.email ?? ""} />
+    <div className="max-w-md flex flex-col gap-5">
+      <section style={card}>
+        <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Account</h2>
+        <ParentSettingsForm currentName={profile.name ?? ""} currentEmail={profile.email ?? ""} />
+      </section>
+
       {entitlement && (
-        <>
-          <hr style={{ borderColor: "var(--border)" }} />
+        <section style={card}>
+          <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Billing</h2>
           <BillingSection
             parentId={profile.id}
             entitlementStatus={entitlement.entitlementStatus}
             currentPeriodEndsAt={entitlement.currentPeriodEndsAt}
             customerPortalUrl={customerPortalUrl}
           />
-        </>
+        </section>
       )}
-      <hr style={{ borderColor: "var(--border)" }} />
-      <PasscodeSetup hasPasscode={hasPasscode} />
-      <hr style={{ borderColor: "var(--border)" }} />
-      <ReminderOptInToggle currentOptIn={profile.daily_reminder_opt_in} />
-      <hr style={{ borderColor: "var(--border)" }} />
-      <DeleteAccountSection />
-      <hr style={{ borderColor: "var(--border)" }} />
-      <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">Legal</span>
-        <div className="flex gap-4 text-sm text-fg-muted">
-          <a href="/terms" className="underline">Terms</a>
-          <a href="/privacy" className="underline">Privacy Policy</a>
-          <a href="/refund-policy" className="underline">Refund Policy</a>
-        </div>
+
+      <section style={card}>
+        <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Passcode</h2>
+        <PasscodeSetup hasPasscode={hasPasscode} />
+      </section>
+
+      <section style={card}>
+        <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Notifications</h2>
+        <ReminderOptInToggle currentOptIn={profile.daily_reminder_opt_in} />
+      </section>
+
+      <section style={card}>
+        <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Danger zone</h2>
+        <DeleteAccountSection />
+      </section>
+
+      <div className="flex gap-4 text-xs text-kid-text-tertiary px-1">
+        <a href="/terms" className="underline hover:text-kid-text transition-colors">Terms</a>
+        <a href="/privacy" className="underline hover:text-kid-text transition-colors">Privacy Policy</a>
+        <a href="/refund-policy" className="underline hover:text-kid-text transition-colors">Refund Policy</a>
       </div>
     </div>
   );

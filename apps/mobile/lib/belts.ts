@@ -48,12 +48,12 @@ export const BELTS: Belt[] = [
   {
     name: "Black Stripe Belt",
     description: "Final rank before black belt — mastery of all forms, ~2 years of training.",
-    hex: "#1a1a2e",
+    hex: "#1a1a1a",
   },
   {
     name: "Black Belt",
     description: "Culmination of dedication and training — 1st Degree Black Belt.",
-    hex: "#374151",
+    hex: "#000000",
   },
 ];
 

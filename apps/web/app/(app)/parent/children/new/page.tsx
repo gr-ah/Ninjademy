@@ -7,14 +7,15 @@ export default async function NewChildPage({
 }) {
   const { name, consent } = await searchParams;
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-lg font-semibold">Add child account</h1>
-        <p className="mt-1 text-sm text-fg-muted">
-          Your child will use this username and password to sign in.
-        </p>
-      </div>
+    <section
+      className="max-w-md"
+      style={{ background: "var(--color-kid-surface)", border: "1px solid var(--kid-border)", borderRadius: 20, padding: 24 }}
+    >
+      <h1 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-1">Add child account</h1>
+      <p className="text-xs text-kid-text-tertiary mb-4">
+        Your child will use this username and password to sign in.
+      </p>
       <CreateChildForm initialName={name} consentToken={consent} />
-    </div>
+    </section>
   );
 }

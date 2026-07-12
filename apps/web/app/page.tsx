@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { StarField } from "@/components/landing/StarField";
 import { NavBar } from "@/components/landing/NavBar";
+import { PaddleInit } from "@/components/landing/PaddleInit";
 import { AuthPanel } from "@/components/auth/auth-panel";
 import { AuthErrorBanner } from "@/components/auth/auth-error-banner";
 
@@ -74,6 +75,7 @@ export default function LandingPage() {
       }}
     >
       <StarField />
+      <PaddleInit />
 
       {/* ── NAV ── */}
       <NavBar />

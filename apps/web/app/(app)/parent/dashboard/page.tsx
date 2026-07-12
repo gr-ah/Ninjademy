@@ -156,7 +156,7 @@ export default async function ParentDashboardPage({
             <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">
               {selectedChild.name}&apos;s Progress
             </h2>
-            <SubjectLevelGrid levels={levelRows ?? []} />
+            <SubjectLevelGrid levels={levelRows ?? []} childId={childId} childName={selectedChild.name} />
           </section>
 
           <section style={card}>

@@ -16,12 +16,6 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
-function initials(user: AdminUserRow): string {
-  const source = user.name ?? user.email;
-  const parts = source.split(/[\s@.]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
-}
-
 function subscriptionBadgeClass(status: AdminUserRow["entitlementStatus"]): string {
   switch (status) {
     case "active":
@@ -174,7 +168,7 @@ function FamilyListRow({
   isActive: boolean;
   onSelect: () => void;
 }) {
-  const { root, children } = family;
+  const { root } = family;
   return (
     <button
       onClick={onSelect}
@@ -183,15 +177,9 @@ function FamilyListRow({
         isActive ? "bg-kid-surface-sunken" : "hover:bg-kid-surface-sunken/60"
       }`}
     >
-      <span className="flex-none w-8 h-8 rounded-full bg-kid-surface-sunken text-kid-text-secondary text-xs font-extrabold flex items-center justify-center">
-        {initials(root)}
-      </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold text-kid-text truncate">{root.name ?? root.email}</span>
-        <span className="block text-xs text-kid-text-tertiary truncate">
-          {root.email}
-          {children.length > 0 && ` · ${children.length} ${children.length === 1 ? "child" : "children"}`}
-        </span>
+        <span className="block text-xs text-kid-text-tertiary truncate">{root.email}</span>
       </span>
       {root.role === "parent" && (
         <span className={`flex-none w-2 h-2 rounded-full ${subscriptionDotClass(root.entitlementStatus)}`} />
@@ -274,7 +262,7 @@ export function AdminUsersSplitView({ users, currentUserId }: Props) {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search parents…"
+          placeholder="Search name, email, subscription, status…"
           className="bg-kid-surface-sunken rounded-full px-3.5 py-2 text-sm text-kid-text placeholder:text-kid-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         />
         <div className="flex flex-col gap-1 max-h-[560px] overflow-y-auto">

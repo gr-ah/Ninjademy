@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { AdminUserRow } from "@ninjademy/types";
+import type { AdminUserRow, EntitlementStatus } from "@ninjademy/types";
 
 // Without generated Supabase DB types, any is required to accept all client variants
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -14,6 +14,8 @@ type UserRow = {
   paused: boolean | null;
   parent_id: string | null;
   created_at: string;
+  entitlement_status: EntitlementStatus | null;
+  current_period_ends_at: string | null;
 };
 
 // No admin RLS policy exists on `users` — callers must pass the service-role
@@ -22,7 +24,9 @@ type UserRow = {
 export async function getAllUsers(admin: DBClient): Promise<AdminUserRow[]> {
   const { data } = (await admin
     .from("users")
-    .select("id, email, name, username, role, paused, parent_id, created_at")
+    .select(
+      "id, email, name, username, role, paused, parent_id, created_at, entitlement_status, current_period_ends_at"
+    )
     .order("created_at", { ascending: false })) as { data: UserRow[] | null };
 
   return (data ?? []).map((u) => ({
@@ -34,5 +38,7 @@ export async function getAllUsers(admin: DBClient): Promise<AdminUserRow[]> {
     paused: u.paused ?? false,
     parentId: u.parent_id,
     createdAt: u.created_at,
+    entitlementStatus: u.entitlement_status ?? "free",
+    currentPeriodEndsAt: u.current_period_ends_at,
   }));
 }

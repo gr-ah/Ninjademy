@@ -111,6 +111,9 @@ export interface AdminUserRow {
   // for student/admin rows, always "free"/null there.
   entitlementStatus: EntitlementStatus;
   currentPeriodEndsAt: string | null;
+  paddleCustomerId: string | null;
+  // Highest subject_levels.level across all 5 subjects — null for parent/admin rows.
+  topLevel: number | null;
 }
 
 export interface SubjectLevelReset {

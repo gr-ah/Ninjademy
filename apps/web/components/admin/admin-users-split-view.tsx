@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, useTransition } from "react";
 import type { AdminUserRow } from "@ninjademy/types";
 import { setUserPaused, setUserRole, deleteUser } from "@/app/(app)/admin/actions";
 import { groupIntoFamilies, filterFamilies, ENTITLEMENT_LABELS, type FamilyGroup } from "@/lib/admin-families";
+import { getBeltForLevel, getLevelWithinBelt } from "@/lib/belts";
 
 interface Props {
   users: AdminUserRow[];
@@ -159,6 +160,89 @@ function AccountControls({ user, isSelf }: { user: AdminUserRow; isSelf: boolean
   );
 }
 
+function ChildRow({ child, isSelf }: { child: AdminUserRow; isSelf: boolean }) {
+  const c = useAccountControls(child);
+  const belt = getBeltForLevel(child.topLevel ?? 1);
+  const levelWithinBelt = getLevelWithinBelt(child.topLevel ?? 1);
+
+  return (
+    <tr className="border-b border-[color:var(--kid-border)] last:border-0">
+      <td className="py-3 pr-3">
+        <div className="flex items-center gap-2">
+          <span className="flex-none w-2 h-2 rounded-full" style={{ background: belt.hex }} />
+          <div className="min-w-0">
+            <p className="text-sm text-kid-text-secondary truncate">{child.name ?? child.username ?? child.email}</p>
+            <p className="text-xs text-kid-text-tertiary truncate">{child.username ?? child.email}</p>
+          </div>
+        </div>
+      </td>
+      <td className="py-3 pr-3 text-xs text-kid-text-tertiary whitespace-nowrap">
+        {belt.name} · Lvl {levelWithinBelt}
+      </td>
+      <td className="py-3 pr-3">
+        <select
+          value={child.role}
+          onChange={(e) => c.changeRole(e.target.value)}
+          disabled={c.rolePending || isSelf}
+          className="capitalize bg-kid-surface-sunken text-kid-text-tertiary text-xs rounded-full px-2.5 py-1 border-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
+        >
+          {ASSIGNABLE_ROLES.map((role) => (
+            <option key={role} value={role} className="capitalize">
+              {role}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td className="py-3 pr-3">
+        <button
+          onClick={c.togglePause}
+          disabled={c.pausePending || isSelf}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 ${
+            child.paused
+              ? "bg-error/14 text-error hover:bg-error/20"
+              : "bg-brand-400/14 text-brand-400 hover:bg-brand-400/20"
+          }`}
+        >
+          {c.pausePending ? "…" : child.paused ? "Paused" : "Active"}
+        </button>
+      </td>
+      <td className="py-3 text-right">
+        <button
+          onClick={() => c.dialogRef.current?.showModal()}
+          disabled={c.deletePending || isSelf}
+          className="px-3 py-1.5 rounded-full text-xs font-semibold text-error bg-error/14 hover:bg-error/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
+        >
+          {c.deletePending ? "…" : "Delete"}
+        </button>
+        {c.error && <p className="text-xs text-error mt-1">{c.error}</p>}
+
+        <dialog
+          ref={c.dialogRef}
+          className="rounded-2xl bg-kid-surface-raised text-kid-text p-5 max-w-xs w-full backdrop:bg-black/60"
+          style={{ border: "1px solid var(--kid-border-strong)" }}
+        >
+          <p className="text-sm font-medium mb-1">Delete {child.email}?</p>
+          <p className="text-xs text-kid-text-tertiary mb-4">This permanently deletes this account. This cannot be undone.</p>
+          <div className="flex gap-2 justify-end">
+            <button
+              onClick={() => c.dialogRef.current?.close()}
+              className="px-3 py-1.5 rounded-full bg-kid-surface-sunken text-xs text-kid-text-tertiary hover:text-kid-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={c.confirmDelete}
+              className="px-3 py-1.5 rounded-full bg-error text-white text-xs font-medium hover:bg-error/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            >
+              Delete
+            </button>
+          </div>
+        </dialog>
+      </td>
+    </tr>
+  );
+}
+
 function FamilyListRow({
   family,
   isActive,
@@ -212,6 +296,7 @@ function FamilyDetail({ family, currentUserId }: { family: FamilyGroup; currentU
               <span className="text-xs text-kid-text-tertiary">
                 {root.entitlementStatus === "active" ? "Renews " : "Access ends "}
                 {formatDate(root.currentPeriodEndsAt)}
+                {root.paddleCustomerId && ` · Paddle customer ${root.paddleCustomerId}`}
               </span>
             )}
           </div>
@@ -224,18 +309,23 @@ function FamilyDetail({ family, currentUserId }: { family: FamilyGroup; currentU
           {children.length === 0 ? (
             <p className="text-sm text-kid-text-tertiary">No children yet.</p>
           ) : (
-            <div className="flex flex-col divide-y divide-[color:var(--kid-border)]">
-              {children.map((child) => (
-                <div key={child.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div className="min-w-0">
-                    <p className="text-sm text-kid-text-secondary truncate">
-                      {child.name ?? child.username ?? child.email}
-                    </p>
-                    <p className="text-xs text-kid-text-tertiary truncate">{child.username ?? child.email}</p>
-                  </div>
-                  <AccountControls user={child} isSelf={child.id === currentUserId} />
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-xs text-kid-text-tertiary border-b border-[color:var(--kid-border)]">
+                    <th className="text-left pb-2 font-normal">Student</th>
+                    <th className="text-left pb-2 font-normal">Progress</th>
+                    <th className="text-left pb-2 font-normal">Role</th>
+                    <th className="text-left pb-2 font-normal">Status</th>
+                    <th className="text-right pb-2 font-normal">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {children.map((child) => (
+                    <ChildRow key={child.id} child={child} isSelf={child.id === currentUserId} />
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>

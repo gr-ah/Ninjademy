@@ -293,16 +293,57 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(sendLevelUpPush).not.toHaveBeenCalled();
   });
 
-  it("replay guard returns stored result with xpEarned 0", async () => {
+  it("replay guard returns the stored result with xpEarned 0 for an already-correct answer", async () => {
     vi.mocked(createClient).mockResolvedValue(
       makeSupabase({
+        // Submits a now-wrong answer to prove this is a genuine replay (stored
+        // result wins) and not just a coincidentally-correct re-grade.
         existingAnswer: { data: { answered_at: "2024-01-01T00:00:00Z", correct: true } },
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "wrong" }), routeParams);
+    const { data } = await res.json();
+    expect(data.xpEarned).toBe(0);
+    expect(data.correct).toBe(true);
+  });
+
+  it("a requeue-after-wrong retry is re-graded against the new submission, not replayed as Incorrect", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        existingAnswer: { data: { answered_at: "2024-01-01T00:00:00Z", correct: false } },
       }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
-    expect(data.xpEarned).toBe(0);
     expect(data.correct).toBe(true);
+    expect(data.xpEarned).toBe(0); // re-graded, but still no XP on a retry
+  });
+
+  it("a requeue-after-wrong retry that's wrong again stays Incorrect", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        existingAnswer: { data: { answered_at: "2024-01-01T00:00:00Z", correct: false } },
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "wrong" }), routeParams);
+    const { data } = await res.json();
+    expect(data.correct).toBe(false);
+    expect(data.xpEarned).toBe(0);
+  });
+
+  it("a corrected retry can still trigger level-up once it pushes the correct count over threshold", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        existingAnswer: { data: { answered_at: "2024-01-01T00:00:00Z", correct: false } },
+        sessionAnsweredCount: 20,
+        sessionCorrectCount: 16, // the retry's own row already counted correct here
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.correct).toBe(true);
+    expect(data.leveledUp).toBe(true);
+    expect(data.xpEarned).toBe(25); // no base XP on retry, only the level-up bonus
   });
 
   it("double_xp power-up doubles XP on a boss question (5th first attempt)", async () => {

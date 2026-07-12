@@ -107,6 +107,10 @@ export interface AdminUserRow {
   paused: boolean;
   parentId: string | null;
   createdAt: string;
+  // Billing lives on the parent's row (see lib/queries/users.ts) — meaningless
+  // for student/admin rows, always "free"/null there.
+  entitlementStatus: EntitlementStatus;
+  currentPeriodEndsAt: string | null;
 }
 
 export interface SubjectLevelReset {

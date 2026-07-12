@@ -2,7 +2,7 @@ import { getProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getAllUsers } from "@/lib/queries/admin";
-import { AdminUsersTable } from "@/components/admin/admin-users-table";
+import { AdminUsersSplitView } from "@/components/admin/admin-users-split-view";
 
 export default async function AdminUsersPage() {
   const profile = await getProfile();
@@ -19,7 +19,7 @@ export default async function AdminUsersPage() {
       <h1 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-4">
         Users ({users.length})
       </h1>
-      <AdminUsersTable users={users} currentUserId={profile.id} />
+      <AdminUsersSplitView users={users} currentUserId={profile.id} />
     </section>
   );
 }

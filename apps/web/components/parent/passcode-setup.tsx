@@ -16,7 +16,7 @@ export function PasscodeSetup({ hasPasscode }: Props) {
   const [isPending, startTransition] = useTransition();
 
   const inputClass =
-    "bg-surface border border-border-strong rounded-md px-3 py-2 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 w-full tracking-[0.5em] text-center";
+    "bg-kid-surface-sunken border-none rounded-full px-4 py-2.5 text-sm text-kid-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 w-full tracking-[0.5em] text-center";
 
   function reset() {
     setPin("");
@@ -50,24 +50,24 @@ export function PasscodeSetup({ hasPasscode }: Props) {
 
   if (mode === "idle") {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-fg-muted">Parent passcode</p>
-          <p className="text-xs text-fg-faint mt-0.5">
+          <p className="text-sm font-medium text-kid-text">Parent passcode</p>
+          <p className="text-xs text-kid-text-tertiary mt-0.5">
             {hasPasscode ? "4-digit PIN is set." : "No passcode set — settings are open."}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="flex gap-2">
           <button
             onClick={() => setMode(hasPasscode ? "change" : "set")}
-            className="px-3 py-1.5 rounded-md bg-surface-raised border border-border-strong text-fg text-xs font-medium hover:bg-border-strong transition-colors"
+            className="px-3 py-1.5 rounded-full bg-kid-surface-sunken text-kid-text text-xs font-semibold hover:bg-kid-surface-sunken/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             {hasPasscode ? "Change" : "Set passcode"}
           </button>
           {hasPasscode && (
             <button
               onClick={() => setMode("clear")}
-              className="px-3 py-1.5 rounded-md bg-surface-raised border border-border-strong text-red-400 text-xs font-medium hover:bg-border-strong transition-colors"
+              className="px-3 py-1.5 rounded-full text-error bg-error/14 hover:bg-error/20 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             >
               Remove
             </button>
@@ -80,19 +80,19 @@ export function PasscodeSetup({ hasPasscode }: Props) {
   if (mode === "clear") {
     return (
       <form onSubmit={handleClear} className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-fg-muted">Remove passcode</h2>
-        <p className="text-xs text-fg-faint">
+        <h3 className="text-sm font-medium text-kid-text">Remove passcode</h3>
+        <p className="text-xs text-kid-text-tertiary">
           Parent settings and child switching will no longer require a PIN.
         </p>
-        {error && <p className="text-xs text-red-400">{error}</p>}
+        {error && <p className="text-xs text-error">{error}</p>}
         {success && <p className="text-xs text-brand-400">{success}</p>}
-        <div style={{ display: "flex", gap: 8 }}>
+        <div className="flex gap-2">
           <button type="submit" disabled={isPending}
-            className="px-4 py-2 rounded-md bg-red-900 text-red-200 text-sm font-medium hover:bg-red-800 transition-colors disabled:opacity-50">
+            className="px-4 py-2 rounded-full bg-error text-white text-sm font-bold hover:bg-error/80 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
             Remove
           </button>
           <button type="button" onClick={reset}
-            className="px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg-muted text-sm hover:bg-border-strong transition-colors">
+            className="px-4 py-2 rounded-full bg-kid-surface-sunken text-kid-text-tertiary hover:text-kid-text text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
             Cancel
           </button>
         </div>
@@ -102,10 +102,10 @@ export function PasscodeSetup({ hasPasscode }: Props) {
 
   return (
     <form onSubmit={handleSet} className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium text-fg-muted">
+      <h3 className="text-sm font-medium text-kid-text">
         {mode === "change" ? "Change passcode" : "Set a passcode"}
-      </h2>
-      <p className="text-xs text-fg-faint">4 digits. Required to change settings or return to parent view.</p>
+      </h3>
+      <p className="text-xs text-kid-text-tertiary">4 digits. Required to change settings or return to parent view.</p>
       <input
         type="password"
         inputMode="numeric"
@@ -126,15 +126,15 @@ export function PasscodeSetup({ hasPasscode }: Props) {
         required
         className={inputClass}
       />
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs text-error">{error}</p>}
       {success && <p className="text-xs text-brand-400">{success}</p>}
-      <div style={{ display: "flex", gap: 8 }}>
+      <div className="flex gap-2">
         <button type="submit" disabled={isPending || pin.length < 4 || confirm.length < 4}
-          className="px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors disabled:opacity-50">
+          className="px-4 py-2 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
           Save
         </button>
         <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg-muted text-sm hover:bg-border-strong transition-colors">
+          className="px-4 py-2 rounded-full bg-kid-surface-sunken text-kid-text-tertiary hover:text-kid-text text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
           Cancel
         </button>
       </div>

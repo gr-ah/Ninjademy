@@ -26,19 +26,25 @@ export function ReminderOptInToggle({ currentOptIn }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium text-fg-muted">Daily reminder</h2>
-      <label className="flex items-center gap-3 text-sm cursor-pointer w-fit">
-        <input
-          type="checkbox"
-          checked={optIn}
-          onChange={handleToggle}
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-kid-text">Daily reminder</p>
+          <p className="text-xs text-kid-text-tertiary">Email me if my child hasn&apos;t practiced yet that day.</p>
+        </div>
+        <button
+          onClick={handleToggle}
           disabled={isPending}
-          className="h-4 w-4 rounded border-border-strong accent-brand-400"
-        />
-        Email me if my child hasn&apos;t practiced yet that day
-      </label>
-      {error && <p className="text-xs text-red-400">{error}</p>}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 ${
+            optIn
+              ? "bg-brand-400/14 text-brand-400 hover:bg-brand-400/20"
+              : "bg-kid-surface-sunken text-kid-text-tertiary hover:text-kid-text"
+          }`}
+        >
+          {isPending ? "…" : optIn ? "On" : "Off"}
+        </button>
+      </div>
+      {error && <p className="text-xs text-error">{error}</p>}
     </div>
   );
 }

@@ -51,7 +51,13 @@ function matches(user: AdminUserRow, query: string): boolean {
     user.email.toLowerCase().includes(query) ||
     (user.name ?? "").toLowerCase().includes(query) ||
     (user.username ?? "").toLowerCase().includes(query) ||
+    // Both the polished label ("Ninjademy Pro") and the raw status code
+    // ("past_due"/"past due") match — covers new EntitlementStatus values
+    // automatically, since TS requires ENTITLEMENT_LABELS to stay exhaustive.
     ENTITLEMENT_LABELS[user.entitlementStatus].toLowerCase().includes(query) ||
+    // Normalize only this comparison's query copy — usernames/emails can
+    // legitimately contain underscores, so the general `query` stays untouched.
+    user.entitlementStatus.replaceAll("_", " ").includes(query.replaceAll("_", " ")) ||
     (user.paused ? "paused" : "active").includes(query)
   );
 }

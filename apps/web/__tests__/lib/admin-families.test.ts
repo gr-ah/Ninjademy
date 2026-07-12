@@ -94,6 +94,16 @@ describe("filterFamilies", () => {
     expect(filterFamilies(withSubs, "free plan").map((f) => f.root.id)).toEqual(["p3"]);
   });
 
+  it("also matches on the raw subscription status code, not just its display label", () => {
+    const trialing = user({ id: "p6", role: "parent", name: "Marcus Owusu", entitlementStatus: "trialing" });
+    const pastDue = user({ id: "p7", role: "parent", name: "Priya Patel", entitlementStatus: "past_due" });
+    const withSubs = groupIntoFamilies([trialing, pastDue]);
+
+    expect(filterFamilies(withSubs, "trialing").map((f) => f.root.id)).toEqual(["p6"]);
+    expect(filterFamilies(withSubs, "past_due").map((f) => f.root.id)).toEqual(["p7"]);
+    expect(filterFamilies(withSubs, "past due").map((f) => f.root.id)).toEqual(["p7"]);
+  });
+
   it("matches on active/paused status", () => {
     const activeParent = user({ id: "p4", role: "parent", name: "Priya Patel", paused: false });
     const pausedParent = user({ id: "p5", role: "parent", name: "Wei Zhang", paused: true });

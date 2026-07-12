@@ -2,30 +2,42 @@
 
 import { useState } from "react";
 import type { Subject } from "@ninjademy/types";
-import { getBeltForLevel, getBeltDifficulty } from "@/lib/belts";
-import { CURRICULUM } from "@/lib/curriculum";
+import { BELTS, getBeltIndexForLevel, getBeltDifficulty, readableTextOn } from "@/lib/belts";
+import { getCurriculumTier } from "@/lib/curriculum";
 
 interface BeltPathProps {
   subject: Subject;
   currentLevel: number;
 }
 
-type TierStatus = "completed" | "current" | "locked";
+type BeltStatus = "earned" | "current" | "locked";
 
-function statusFor(tier: number, currentTier: number): TierStatus {
-  return tier < currentTier ? "completed" : tier === currentTier ? "current" : "locked";
+function statusFor(index: number, currentIndex: number): BeltStatus {
+  return index < currentIndex ? "earned" : index === currentIndex ? "current" : "locked";
 }
 
-// Belt color is scoped to the banner's accent border only, per DESIGN-kidzone.md §5 —
-// it must never bleed into node fills, the background, or the CTA.
-export function BeltPath({ subject, currentLevel }: BeltPathProps) {
-  const belt = getBeltForLevel(currentLevel);
-  const currentTier = getBeltDifficulty(currentLevel);
-  const tiers = CURRICULUM[subject];
-  const [selected, setSelected] = useState(currentTier);
+// Zig-zag stagger: even indices (0-based) lift up, matching the same
+// alternating-offset pattern used by the in-game Level Path.
+function staggerFor(index: number): string | undefined {
+  return index % 2 === 0 ? "translateY(-8px)" : undefined;
+}
 
-  const selectedTier = tiers[selected - 1]!;
-  const selectedStatus = statusFor(selected, currentTier);
+// Belt color fills the banner's accent border AND the path nodes below —
+// per DESIGN-kidzone.md §5's belt-badge exception (see §10: "belt path...
+// next belt in full color"). It must never bleed into the page background
+// or the CTA.
+export function BeltPath({ subject, currentLevel }: BeltPathProps) {
+  const currentIndex = getBeltIndexForLevel(currentLevel);
+  const belt = BELTS[currentIndex]!;
+  const [selected, setSelected] = useState(currentIndex);
+
+  const selectedBelt = BELTS[selected]!;
+  const selectedStatus = statusFor(selected, currentIndex);
+  // Black Belt (last index) spans two curriculum tiers by within-belt level —
+  // use the real currentLevel when previewing the current belt so the split
+  // resolves correctly; any other belt only ever needs its first level.
+  const selectedLevel = selected === currentIndex ? currentLevel : selected * 10 + 1;
+  const selectedTier = getCurriculumTier(subject, getBeltDifficulty(selectedLevel));
 
   return (
     <div>
@@ -46,49 +58,66 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
         </p>
       </div>
 
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 6, overflowX: "auto", padding: "20px 2px 8px" }}>
-        {tiers.map((tier) => {
-          const status = statusFor(tier.tier, currentTier);
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 8, overflowX: "auto", padding: "22px 2px 8px" }}>
+        {BELTS.map((b, index) => {
+          const status = statusFor(index, currentIndex);
+          const iconColor = readableTextOn(b.hex);
           return (
             <button
-              key={tier.tier}
+              key={b.name}
               type="button"
-              onClick={() => setSelected(tier.tier)}
-              aria-label={`Tier ${tier.tier}, Grade ${tier.grade}${
-                status === "locked" ? ", locked" : status === "current" ? ", current" : ", completed"
-              }`}
-              aria-pressed={selected === tier.tier}
+              onClick={() => setSelected(index)}
+              aria-label={`${b.name}${status === "locked" ? ", locked" : status === "current" ? ", current" : ", earned"}`}
+              aria-pressed={selected === index}
               className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
               style={{
                 flexShrink: 0,
-                width: 32,
-                height: 32,
+                width: 34,
+                height: 34,
                 borderRadius: "50%",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 11,
-                fontWeight: 800,
-                background:
-                  status === "completed"
-                    ? "rgba(74,222,128,.16)"
-                    : status === "current"
-                      ? "var(--color-accent-bright)"
-                      : "var(--color-kid-surface-raised)",
-                color:
-                  status === "completed"
-                    ? "var(--color-brand-400)"
-                    : status === "current"
-                      ? "#3a2604"
-                      : "var(--color-kid-text-tertiary)",
+                background: b.swatch ?? b.hex,
                 opacity: status === "locked" ? 0.4 : 1,
-                border: selected === tier.tier ? "2px solid var(--color-accent-bright)" : "2px solid transparent",
+                border: selected === index ? "2px solid var(--color-accent-bright)" : "2px solid transparent",
+                boxShadow: status === "current" ? "0 0 0 3px var(--color-accent-bright)" : "none",
                 cursor: "pointer",
-                transform: tier.tier % 2 === 1 ? "translateY(-8px)" : undefined,
+                transform: staggerFor(index),
                 transition: "transform .12s ease",
               }}
             >
-              {tier.tier}
+              {status === "earned" && (
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke={iconColor}
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              )}
+              {status === "locked" && (
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke={iconColor}
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="5" y="11" width="14" height="9" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+              )}
             </button>
           );
         })}
@@ -104,14 +133,14 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
         }}
       >
         <p style={{ fontWeight: 800, fontSize: 14, color: "var(--color-kid-text)", margin: "0 0 4px" }}>
-          Grade {selectedTier.grade}
+          {selectedBelt.name} · Grade {selectedTier.grade}
         </p>
         <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)", margin: "0 0 8px" }}>
           {selectedTier.topics}
         </p>
         <p style={{ fontSize: 11, color: "var(--color-kid-text-tertiary)", margin: 0 }}>
           {selectedStatus === "locked"
-            ? "🔒 Locked — reach this level to unlock"
+            ? `🔒 Locked — finish ${belt.name} to unlock`
             : selectedStatus === "current"
               ? "You are here"
               : "Completed"}

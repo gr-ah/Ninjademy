@@ -53,11 +53,10 @@ export function BillingSection({
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium text-fg-muted">Billing</h2>
-      <p className="text-sm">
+      <p className="text-sm text-kid-text">
         {STATUS_LABELS[entitlementStatus]}
         {currentPeriodEndsAt && entitlementStatus !== "free" && (
-          <span className="text-fg-muted">
+          <span className="text-kid-text-tertiary">
             {entitlementStatus === "active" ? " — renews " : " — access ends "}
             {new Date(currentPeriodEndsAt).toLocaleDateString()}
           </span>
@@ -70,7 +69,7 @@ export function BillingSection({
               track("upgrade_clicked", { source: "settings", plan: "monthly" });
               void openCheckout(MONTHLY_PRICE_ID, parentId);
             }}
-            className="px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="px-5 py-2.5 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Monthly{prices[MONTHLY_PRICE_ID] ? ` — ${prices[MONTHLY_PRICE_ID]}/mo` : ""}
           </button>
@@ -79,7 +78,7 @@ export function BillingSection({
               track("upgrade_clicked", { source: "settings", plan: "annual" });
               void openCheckout(ANNUAL_PRICE_ID, parentId);
             }}
-            className="px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg text-sm font-medium hover:bg-border-strong transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="px-5 py-2.5 rounded-full bg-kid-surface-sunken text-kid-text text-sm font-bold hover:bg-kid-surface-sunken/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Annual{prices[ANNUAL_PRICE_ID] ? ` — ${prices[ANNUAL_PRICE_ID]}/yr` : ""}
           </button>
@@ -92,14 +91,14 @@ export function BillingSection({
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track("manage_subscription_clicked", { source: "settings" })}
-            className="inline-block px-4 py-2 rounded-md bg-surface-raised border border-border-strong text-fg text-sm font-medium hover:bg-border-strong transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400"
+            className="inline-block px-5 py-2.5 rounded-full bg-kid-surface-sunken text-kid-text text-sm font-bold hover:bg-kid-surface-sunken/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Manage subscription
           </a>
         </div>
       )}
       {canSubscribe(entitlementStatus) && (
-        <p className="text-xs text-fg-faint">
+        <p className="text-xs text-kid-text-tertiary">
           <a href="/terms" className="underline">Terms</a>
           {" · "}
           <a href="/refund-policy" className="underline">Refund Policy</a>

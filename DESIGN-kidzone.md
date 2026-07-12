@@ -4,22 +4,24 @@ This extends the existing `DESIGN.md`. That document is unchanged and now descri
 
 Both zones share one token core — brand green means *progress*, amber means *reward*, and the five subject hues carry subject identity. The Kid Zone changes **spatial scale, color application, type, and motion**. It does **not** change those underlying semantics.
 
+> **Status update:** the strict two-zone split below was the original intent, but the Parent and Admin dashboard *chrome* (page canvas, cards, section nav, section labels, buttons, inputs, status pills) has since migrated onto the Kid Zone token set — see §12. `DESIGN.md`'s neutral Pro Zone tokens (`bg-surface`, `rounded-md`, `text-fg`) remain the live system for auth/onboarding, legal pages, and a handful of not-yet-migrated components, but are no longer the default for anything under `/parent` or `/admin`. When touching a parent/admin component, prefer the Kid Zone tokens in §12 over the Pro Zone ones in `DESIGN.md`, even though the density stays Pro-Zone-like (compact, table-heavy, small text) rather than the gameplay's spacious touch targets.
+
 ---
 
 ## 1. Two zones at a glance
 
-| | Parent / Pro Zone | Kid Zone |
+| | Dashboard chrome (Parent & Admin) | Kid Zone gameplay |
 |---|---|---|
-| Audience | parents, educators | children (~5–9 — see §11) |
+| Audience | parents, educators, admins | children (~5–9 — see §11) |
 | Density | dense, compact | spacious, large targets |
 | Input | keyboard-first | touch-first |
-| Canvas | near-black `#0f0f0f` | deep indigo `#181634` ("dojo at night") |
-| Color use | restrained, mostly neutral | subject hues as full surfaces |
-| Type | system font | rounded display (Nunito) |
+| Canvas | deep indigo `#181634` (`--color-kid-bg`) | deep indigo `#181634` ("dojo at night") |
+| Color use | Kid Zone surface/text/pill tokens, restrained (no subject-hue tile fills) | subject hues as full surfaces |
+| Type | system font (Nunito not yet adopted outside gameplay) | rounded display (Nunito) |
 | Motion | minimal | celebration on milestones |
-| Spec | existing `DESIGN.md` | this addendum |
+| Spec | §12 below | this addendum, §2–§10 |
 
-Routing: a child only ever sees the Kid Zone. A parent sees the Pro Zone, with the child's progress surfaced there.
+Routing: a child only ever sees the Kid Zone gameplay loop. A parent sees the Parent dashboard, an admin the Admin dashboard — both now painted with Kid Zone surface/pill/color tokens rather than `DESIGN.md`'s original neutral Pro Zone ramp, though interaction density stays Pro-Zone-like (tables, compact pills, no oversized touch targets).
 
 ---
 
@@ -163,3 +165,39 @@ Icons: Tabler **outline** set throughout. No emoji.
 2. **Brightness** — currently a dark "dojo at night." Could shift lighter / daytime if a brighter feel is preferred.
 3. **Sign-off on the four departures** in §7–§9 (type, spacing, subject-as-surface, motion). These are currently baked into the mockups but are not yet approved against the Pro Zone rules.
 4. **Primary device** — tablet/touch vs. desktop, which affects how far the touch-target sizing pushes.
+
+---
+
+## 12. Dashboard chrome (Parent & Admin)
+
+Both dashboards share `(app)/layout.tsx`: `--color-kid-bg` canvas, starfield background, `text-kid-text` header with the "Ninjademy" wordmark, theme toggle, and sign-out — same shell whether the signed-in user is a parent or an admin. Everything below applies to both `/parent/*` and `/admin/*`.
+
+**Card** — the one repeated container for every section (admin Users list, admin Settings, parent Overview's Progress/Controls/Accuracy/History, parent Add child, parent Settings' Account/Billing/Passcode/Notifications/Danger zone):
+
+```
+background: var(--color-kid-surface);
+border: 1px solid var(--kid-border);
+border-radius: 20px;
+padding: 24px;
+```
+
+**Section label** (the card's own heading, e.g. "USERS (10)", "SUBSCRIPTION", "CHILDREN (2)", "Account", "Billing", "Danger zone"): `text-xs uppercase tracking-widest text-kid-text-tertiary`. A sub-item label *inside* a card (e.g. "Display name", "Account status") steps down to `text-sm font-medium text-kid-text` — only one heading per card gets the uppercase eyebrow treatment.
+
+**Section nav** (admin's Users/Settings, parent's Overview/Add child/Settings): plain text tabs sharing a `kid-border-strong` bottom hairline. Active tab is `text-kid-text font-semibold` with a `border-b-2 border-brand-400` underline (`aria-current="page"`); inactive tabs are `text-kid-text-tertiary hover:text-kid-text` with a transparent underline. Implemented as a small client component per dashboard (`AdminNav`, `ParentNav`) using `usePathname` — a route can claim its tab even when it isn't an exact path match (e.g. a child's edit page still highlights Parent's "Overview").
+
+**Inputs**: `bg-kid-surface-sunken`, no border, `rounded-full`, `text-kid-text` / `placeholder:text-kid-text-tertiary`, `focus-visible:ring-2 ring-brand-400`. Pill-shaped even for a plain email/password field — there is no boxy `rounded-md` input left in either dashboard.
+
+**Buttons** (all `rounded-full`):
+- Primary: `bg-brand-400 text-neutral-950 font-bold`, hover `bg-brand-300`.
+- Secondary / ghost: `bg-kid-surface-sunken text-kid-text` (or `text-kid-text-tertiary` for a quieter action), hover toward `text-kid-text`.
+- Destructive: tinted `bg-error/14 text-error hover:bg-error/20` for an inline toggle/action; solid `bg-error text-white` for the confirming button inside a delete dialog.
+
+**Status/subscription pills** (tint pattern `bg-{token}/14 text-{token}`, dot the same hue at full saturation): brand green = active or trialing (has access), amber (`accent`/`accent-bright`) = `past_due` (at risk), `error` = `canceled` or paused, neutral `kid-surface-sunken`/`kid-text-tertiary` = free / never subscribed. Same four-color logic drives both the admin subscription badge and the paused/active account pill.
+
+**Confirm dialogs**: native `<dialog>`, `rounded-2xl bg-kid-surface-raised text-kid-text`, `border: 1px solid var(--kid-border-strong)`, `backdrop:bg-black/60`. Cancel is the sunken ghost pill; the destructive confirm is the solid `bg-error text-white` pill.
+
+**Admin family split-view** (`/admin` Users tab): a parent directory (search + list) on the left, full family detail on the right — see `apps/web/components/admin/admin-users-split-view.tsx`.
+- List rows: bold name + email, no avatar; a small subscription-status dot on the right (parents only).
+- Search matches name, email, username, subscription label *and* raw status code (`"ninjademy pro"`, `"past due"`, `"trialing"`), and active/paused state — so admins never need to know the exact label wording.
+- Default sort: Ninjademy Pro subscribers first, then trialing → past_due → canceled → free (which includes admins and orphaned students), newest-first within each tier.
+- Detail panel: header (name, email, joined date, role select + active/pause pill + delete), a Subscription card (badge, renewal/access-end date, Paddle customer ID), and a Children table (Student — with a belt-colored dot from their highest subject level — Progress, Role, Status, Actions).

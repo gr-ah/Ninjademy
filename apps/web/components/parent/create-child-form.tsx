@@ -11,6 +11,9 @@ const MONTHS = [
 const CURRENT_YEAR = new Date().getFullYear();
 const YEARS = Array.from({ length: 18 }, (_, i) => CURRENT_YEAR - i);
 
+const inputClass =
+  "px-4 py-2.5 rounded-full bg-kid-surface-sunken border-none text-sm text-kid-text placeholder:text-kid-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50";
+
 export function CreateChildForm({
   initialName = "",
   consentToken,
@@ -58,7 +61,7 @@ export function CreateChildForm({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-sm">
       <div className="flex flex-col gap-1">
-        <label htmlFor="child-name" className="text-xs text-fg-muted">Name</label>
+        <label htmlFor="child-name" className="text-xs text-kid-text-tertiary">Name</label>
         <input
           id="child-name"
           required
@@ -66,11 +69,11 @@ export function CreateChildForm({
           onChange={(e) => setName(e.target.value)}
           disabled={loading}
           placeholder="Alex"
-          className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          className={inputClass}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="child-username" className="text-xs text-fg-muted">Username</label>
+        <label htmlFor="child-username" className="text-xs text-kid-text-tertiary">Username</label>
         <input
           id="child-username"
           required
@@ -79,12 +82,12 @@ export function CreateChildForm({
           onChange={(e) => setUsername(e.target.value)}
           disabled={loading}
           placeholder="alex_01"
-          className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          className={inputClass}
         />
-        <span className="text-[11px] text-fg-faint">3–20 letters, numbers, or underscores. Your child signs in with this.</span>
+        <span className="text-[11px] text-kid-text-tertiary">3–20 letters, numbers, or underscores. Your child signs in with this.</span>
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="child-password" className="text-xs text-fg-muted">Password</label>
+        <label htmlFor="child-password" className="text-xs text-kid-text-tertiary">Password</label>
         <input
           id="child-password"
           type="password"
@@ -94,11 +97,11 @@ export function CreateChildForm({
           onChange={(e) => setPassword(e.target.value)}
           disabled={loading}
           placeholder="At least 8 characters"
-          className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          className={inputClass}
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="child-recovery-email" className="text-xs text-fg-muted">Recovery email (optional)</label>
+        <label htmlFor="child-recovery-email" className="text-xs text-kid-text-tertiary">Recovery email (optional)</label>
         <input
           id="child-recovery-email"
           type="email"
@@ -106,12 +109,12 @@ export function CreateChildForm({
           onChange={(e) => setRecoveryEmail(e.target.value)}
           disabled={loading}
           placeholder="you@example.com"
-          className="px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg placeholder:text-fg-faint focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+          className={inputClass}
         />
-        <span className="text-[11px] text-fg-faint">For password resets. Leave blank if your child has no email.</span>
+        <span className="text-[11px] text-kid-text-tertiary">For password resets. Leave blank if your child has no email.</span>
       </div>
       <div className="flex flex-col gap-1">
-        <span className="text-xs text-fg-muted">Date of birth</span>
+        <span className="text-xs text-kid-text-tertiary">Date of birth</span>
         <div className="flex gap-2">
           <select
             aria-label="Birth month"
@@ -119,7 +122,7 @@ export function CreateChildForm({
             value={birthMonth}
             onChange={(e) => setBirthMonth(e.target.value)}
             disabled={loading}
-            className="flex-1 px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+            className={`flex-1 ${inputClass}`}
           >
             <option value="" disabled>Month</option>
             {MONTHS.map((label, i) => (
@@ -132,7 +135,7 @@ export function CreateChildForm({
             value={birthYear}
             onChange={(e) => setBirthYear(e.target.value)}
             disabled={loading}
-            className="flex-1 px-3 py-2 rounded-md bg-surface border border-border-strong text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50"
+            className={`flex-1 ${inputClass}`}
           >
             <option value="" disabled>Year</option>
             {YEARS.map((y) => (
@@ -145,7 +148,7 @@ export function CreateChildForm({
       <button
         type="submit"
         disabled={loading}
-        className="px-4 py-2.5 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="px-5 py-2.5 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {loading ? "Creating…" : "Create account"}
       </button>

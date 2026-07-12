@@ -56,7 +56,7 @@ function MultipleChoice({
   return (
     <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
       <legend className="sr-only">Select an answer</legend>
-      <div role="radiogroup" aria-label="Answer options" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <div role="radiogroup" aria-label="Answer options" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
         {options.map((opt) => (
           <AnswerTile
             key={opt}

@@ -326,7 +326,7 @@ export async function checkParentPasscode(
 
 // ── Delegate (switch to child) ────────────────────────────────────────────────
 
-export async function switchToChild(childId: string): Promise<void> {
+export async function switchToChild(childId: string, subject?: Subject): Promise<void> {
   const user = await getUser();
   if (!user) redirect("/");
   const supabase = await createClient();
@@ -340,7 +340,8 @@ export async function switchToChild(childId: string): Promise<void> {
   if (!data) redirect("/parent/dashboard");
   const jar = await cookies();
   jar.set(DELEGATE_COOKIE, childId, DELEGATE_COOKIE_OPTIONS);
-  redirect("/dashboard");
+  // Land on the same subject-detail screen a kid gets from their own dashboard tile.
+  redirect(subject ? `/subject/${subject}` : "/dashboard");
 }
 
 // ── Delete own account ──────────────────────────────────────────────────────

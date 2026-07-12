@@ -77,7 +77,7 @@ export async function POST(
     );
   }
 
-  // Fetch question, subject level, and replay guard in parallel
+  // Fetch question, subject level, and this session's existing answer record in parallel
   const [question, subjectLevel, existing] = await Promise.all([
     getQuestion(supabase, questionId),
     getSubjectLevel(supabase, userId, session.subject as Subject),
@@ -91,12 +91,19 @@ export async function POST(
     );
   }
 
-  // Replay guard — re-queued questions return the stored result with no XP
-  if (existing?.answered_at) {
+  // Replay guard — a question already answered *correctly* this session can't
+  // be resubmitted for more XP; replay the stored result rather than re-grade.
+  // A question already answered *incorrectly* is a requeue-after-wrong retry
+  // (see requeueCurrent in lib/store/session-store.ts), not a replay — it
+  // falls through to be re-graded fresh below (session_questions has one row
+  // per question, updated in place by recordAnswer), so a corrected retry
+  // isn't stuck showing "Incorrect" forever. Either way XP is withheld below
+  // via isRetry, so resubmitting can't be used to farm it.
+  if (existing?.answered_at && existing.correct) {
     const firstAttemptsAnswered = await countAnsweredInSession(supabase, sessionId);
     return NextResponse.json<ApiResponse<AnswerResult>>({
       data: {
-        correct: existing.correct ?? false,
+        correct: true,
         explanation: question.explanation ?? null,
         xpEarned: 0,
         newXp: subjectLevel?.xp ?? 0,
@@ -108,6 +115,7 @@ export async function POST(
       error: null,
     });
   }
+  const isRetry = !!existing?.answered_at;
 
   // Timing guard — reject answers submitted faster than a human can read the question
   const MIN_ANSWER_MS = 1500;
@@ -152,7 +160,7 @@ export async function POST(
   // from the client so a claimed power-up on a non-boss question is a no-op.
   const bossEligible = firstAttemptsAnswered % CHUNK_SIZE === 0;
   const powerUpMultiplier = bossEligible && powerUp === "double_xp" ? 2 : 1;
-  let xpEarned = correct ? Math.round(XP_PER_CORRECT * streakMultiplier(streak) * powerUpMultiplier) : 0;
+  let xpEarned = correct && !isRetry ? Math.round(XP_PER_CORRECT * streakMultiplier(streak) * powerUpMultiplier) : 0;
   let newXp = currentXp + xpEarned;
   let newLevel = currentLevel;
   let leveledUp = false;

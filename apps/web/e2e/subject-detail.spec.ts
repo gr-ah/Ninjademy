@@ -38,21 +38,23 @@ test.describe("Subject detail page (authenticated)", () => {
     await expect(mathTile).toHaveAttribute("href", "/subject/math");
   });
 
-  test("shows the belt banner, tier path, and a training CTA", async ({ page }) => {
+  test("shows the belt banner, belt path, and a training CTA", async ({ page }) => {
     await page.goto("/subject/math");
     // Belt banner is static text (not a button) — only the current belt shows.
+    // Exact match: the detail card below also renders "White Belt · Grade K",
+    // which would otherwise ambiguously match a substring search too.
     // The test account is reset to level 1 (White Belt) every CI run.
-    await expect(page.getByText("White Belt")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByRole("button", { name: /Tier 1, Grade K/ })).toBeVisible();
+    await expect(page.getByText("White Belt", { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("button", { name: /White Belt, current/ })).toBeVisible();
     await expect(
       page.getByRole("link", { name: /^(Start training|Continue training)$/ })
     ).toBeVisible();
   });
 
-  test("tapping a tier node shows its curriculum blurb", async ({ page }) => {
+  test("tapping a belt node shows its curriculum blurb", async ({ page }) => {
     await page.goto("/subject/math");
-    // Tap tier 2 (locked, not current) to verify tap-to-preview works.
-    await page.getByRole("button", { name: /Tier 2, Grade G1/ }).click();
+    // Tap Yellow Belt (locked, not current) to verify tap-to-preview works.
+    await page.getByRole("button", { name: /Yellow Belt, locked/ }).click();
     await expect(page.getByText(/Grade G1/)).toBeVisible();
     await expect(page.getByText(/Locked/)).toBeVisible();
   });

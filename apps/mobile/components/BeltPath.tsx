@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import type { Subject } from "@ninjademy/types";
 import { BELTS, getBeltIndexForLevel, getBeltDifficulty, readableTextOn } from "@/lib/belts";
@@ -12,6 +12,16 @@ interface BeltPathProps {
 }
 
 type BeltStatus = "earned" | "current" | "locked";
+
+// Node sizing bounds + row padding — matches the web BeltPath's fill-the-row
+// approach. A horizontal ScrollView's content container sizes to fit its
+// children rather than the viewport (unlike a plain flex row on web), so
+// there's no CSS-only way to make nodes grow-to-fill here — instead the row's
+// measured width (via onLayout) drives an explicit computed node size below.
+const NODE_MIN = 30;
+const NODE_MAX = 40;
+const NODE_GAP = 8;
+const ROW_PADDING = 6;
 
 function statusFor(index: number, currentIndex: number): BeltStatus {
   return index < currentIndex ? "earned" : index === currentIndex ? "current" : "locked";
@@ -54,6 +64,21 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
   const currentIndex = getBeltIndexForLevel(currentLevel);
   const belt = BELTS[currentIndex]!;
   const [selected, setSelected] = useState(currentIndex);
+  const [rowWidth, setRowWidth] = useState(0);
+
+  // Grows nodes to fill the row (so they span its full width instead of
+  // clumping left with empty space on the right) up to NODE_MAX, and shrinks
+  // no smaller than NODE_MIN — the ScrollView's native horizontal scroll is
+  // the fallback if even the minimum doesn't fit. Defaults to NODE_MAX before
+  // the first layout measurement to avoid a flash of zero-size nodes.
+  const nodeSize =
+    rowWidth === 0
+      ? NODE_MAX
+      : Math.min(
+          NODE_MAX,
+          Math.max(NODE_MIN, (rowWidth - ROW_PADDING * 2 - NODE_GAP * (BELTS.length - 1)) / BELTS.length)
+        );
+  const onRowLayout = (e: LayoutChangeEvent) => setRowWidth(e.nativeEvent.layout.width);
 
   const selectedBelt = BELTS[selected]!;
   const selectedStatus = statusFor(selected, currentIndex);
@@ -70,7 +95,12 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
         <Text style={styles.beltDesc}>{belt.description}</Text>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onLayout={onRowLayout}
+        contentContainerStyle={[styles.row, { flexGrow: 1, justifyContent: "center" }]}
+      >
         {BELTS.map((b, index) => {
           const status = statusFor(index, currentIndex);
           const iconColor = readableTextOn(b.hex);
@@ -83,7 +113,7 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
               }`}
               style={[
                 styles.node,
-                { backgroundColor: b.hex },
+                { width: nodeSize, height: nodeSize, borderRadius: nodeSize / 2, backgroundColor: b.hex },
                 status === "locked" && styles.nodeLocked,
                 status === "current" && { borderColor: colors.levelUp, borderWidth: 3 },
                 selected === index && status !== "current" && { borderColor: colors.levelUp },
@@ -126,11 +156,8 @@ const makeStyles = (c: Colors) =>
     },
     beltName: { fontWeight: "800", fontSize: 15, color: c.kidText },
     beltDesc: { fontSize: 11.5, color: c.kidTextSecondary, marginTop: 2 },
-    row: { alignItems: "flex-end", gap: 8, paddingVertical: 22, paddingHorizontal: 2 },
+    row: { alignItems: "flex-end", gap: NODE_GAP, paddingVertical: 22, paddingHorizontal: ROW_PADDING },
     node: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
       alignItems: "center",
       justifyContent: "center",
       borderWidth: 2,

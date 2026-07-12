@@ -58,7 +58,7 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
         </p>
       </div>
 
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 8, overflowX: "auto", padding: "22px 2px 8px" }}>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 8, overflowX: "auto", padding: "22px 6px 10px" }}>
         {BELTS.map((b, index) => {
           const status = statusFor(index, currentIndex);
           const iconColor = readableTextOn(b.hex);
@@ -71,9 +71,15 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
               aria-pressed={selected === index}
               className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
               style={{
-                flexShrink: 0,
-                width: 34,
-                height: 34,
+                // Grows to fill the row (so nodes span its full width instead
+                // of clumping left with empty space on the right) up to a
+                // comfortable cap, and shrinks no smaller than a tappable
+                // minimum on narrow screens — overflowX above is the fallback
+                // if even the minimum doesn't fit.
+                flex: "1 1 0",
+                minWidth: 30,
+                maxWidth: 40,
+                aspectRatio: "1",
                 borderRadius: "50%",
                 display: "flex",
                 alignItems: "center",

@@ -40,6 +40,24 @@ describe("groupIntoFamilies", () => {
     expect(families.map((f) => f.root.id).sort()).toEqual(["a1", "s1"]);
     expect(families.every((f) => f.children.length === 0)).toBe(true);
   });
+
+  it("defaults to sorting Ninjademy Pro subscribers first, free/admin accounts last", () => {
+    const free = user({ id: "p-free", role: "parent", entitlementStatus: "free", createdAt: "2026-03-01T00:00:00Z" });
+    const canceled = user({ id: "p-canceled", role: "parent", entitlementStatus: "canceled", createdAt: "2026-03-02T00:00:00Z" });
+    const active = user({ id: "p-active", role: "parent", entitlementStatus: "active", createdAt: "2026-01-01T00:00:00Z" });
+    const pastDue = user({ id: "p-past-due", role: "parent", entitlementStatus: "past_due", createdAt: "2026-03-03T00:00:00Z" });
+    const trialing = user({ id: "p-trialing", role: "parent", entitlementStatus: "trialing", createdAt: "2026-03-04T00:00:00Z" });
+
+    const families = groupIntoFamilies([free, canceled, active, pastDue, trialing]);
+
+    expect(families.map((f) => f.root.id)).toEqual([
+      "p-active",
+      "p-trialing",
+      "p-past-due",
+      "p-canceled",
+      "p-free",
+    ]);
+  });
 });
 
 describe("filterFamilies", () => {
@@ -63,5 +81,23 @@ describe("filterFamilies", () => {
 
   it("is case-insensitive", () => {
     expect(filterFamilies(families, "SARAH")).toHaveLength(1);
+  });
+
+  it("matches on subscription status", () => {
+    const proParent = user({ id: "p2", role: "parent", name: "Marcus Owusu", entitlementStatus: "active" });
+    const freeParent = user({ id: "p3", role: "parent", name: "Jordan Fitzgerald", entitlementStatus: "free" });
+    const withSubs = groupIntoFamilies([proParent, freeParent]);
+
+    expect(filterFamilies(withSubs, "ninjademy pro").map((f) => f.root.id)).toEqual(["p2"]);
+    expect(filterFamilies(withSubs, "free plan").map((f) => f.root.id)).toEqual(["p3"]);
+  });
+
+  it("matches on active/paused status", () => {
+    const activeParent = user({ id: "p4", role: "parent", name: "Priya Patel", paused: false });
+    const pausedParent = user({ id: "p5", role: "parent", name: "Wei Zhang", paused: true });
+    const withPause = groupIntoFamilies([activeParent, pausedParent]);
+
+    expect(filterFamilies(withPause, "active").map((f) => f.root.id)).toEqual(["p4"]);
+    expect(filterFamilies(withPause, "paused").map((f) => f.root.id)).toEqual(["p5"]);
   });
 });

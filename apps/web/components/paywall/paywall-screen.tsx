@@ -3,19 +3,22 @@
 import { useEffect, useState } from "react";
 import { track } from "@vercel/analytics/react";
 import type { Subject } from "@ninjademy/types";
-import { openCheckout, getPricePreviews } from "@/lib/paddle-client";
+import { openCheckout, getPricePreviews, identifyPaddleCustomer } from "@/lib/paddle-client";
 
 interface PaywallScreenProps {
   subject: Subject;
   level: number;
   // The paying parent's id (not the playing child's) — see lib/paddle-client.ts.
   parentId: string;
+  // Enables Paddle Retain for the parent — null for a direct child login
+  // (children's own rows never have this set) or a never-subscribed parent.
+  paddleCustomerId: string | null;
 }
 
 const MONTHLY_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!;
 const ANNUAL_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL"]!;
 
-export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) {
+export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: PaywallScreenProps) {
   const [prices, setPrices] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -30,6 +33,10 @@ export function PaywallScreen({ subject, level, parentId }: PaywallScreenProps) 
       .then(setPrices)
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (paddleCustomerId) void identifyPaddleCustomer(paddleCustomerId);
+  }, [paddleCustomerId]);
 
   return (
     <div

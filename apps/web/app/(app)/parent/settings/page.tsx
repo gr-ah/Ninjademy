@@ -46,6 +46,7 @@ export default async function ParentSettingsPage() {
             entitlementStatus={entitlement.entitlementStatus}
             currentPeriodEndsAt={entitlement.currentPeriodEndsAt}
             customerPortalUrl={customerPortalUrl}
+            paddleCustomerId={profile.paddle_customer_id}
           />
         </section>
       )}

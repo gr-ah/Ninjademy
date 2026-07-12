@@ -4,6 +4,11 @@ export type Belt = {
   name: string;
   description: string;
   hex: string;
+  // Decorative background override for display swatches (e.g. Black Stripe's
+  // diagonal pattern, which isn't expressible as a single color) — falls
+  // back to hex when unset. readableTextOn() and every single-color consumer
+  // (banner borders, --dojo-belt, hall-of-fame cards) always use hex, never this.
+  swatch?: string;
 };
 
 export const BELTS: Belt[] = [
@@ -50,12 +55,13 @@ export const BELTS: Belt[] = [
   {
     name: "Black Stripe Belt",
     description: "Final rank before black belt — mastery of all forms, ~2 years of training.",
-    hex: "#1a1a2e",
+    hex: "#1a1a1a",
+    swatch: "repeating-linear-gradient(45deg, #1a1a1a 0px, #1a1a1a 6px, #ffffff 6px, #ffffff 10px)",
   },
   {
     name: "Black Belt",
     description: "Culmination of dedication and training — 1st Degree Black Belt.",
-    hex: "#374151",
+    hex: "#000000",
   },
 ];
 

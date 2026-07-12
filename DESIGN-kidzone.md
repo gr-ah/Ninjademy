@@ -80,9 +80,9 @@ Icons sit in a `rgba(255,255,255,.92)` disc so the glyph reads cleanly at small 
 
 ## 5. Belt system (progression)
 
-Belts map martial-arts ranks onto learning levels:
+Belts map martial-arts ranks onto learning levels, ten per subject (`lib/belts.ts`):
 
-`white → yellow → orange → green → blue → purple → brown → black`
+`white → yellow → orange → green → purple → blue → brown → red → black stripe → black`
 
 | Belt | Color |
 |---|---|
@@ -90,12 +90,14 @@ Belts map martial-arts ranks onto learning levels:
 | Yellow | `#facc15` |
 | Orange | `#fb923c` |
 | Green | `#22c55e` |
-| Blue | `#3b82f6` |
 | Purple | `#a78bfa` |
+| Blue | `#3b82f6` |
 | Brown | `#92400e` |
-| Black | `#374151` |
+| Red | `#dc2626` |
+| Black Stripe | `#1a1a1a` (diagonal stripe swatch on the belt path — see §10) |
+| Black | `#000000` |
 
-**Scope (this is what keeps the palette from collapsing):** belt color appears *only* on (a) Mochi's headband and (b) the belt-badge component. It never colors a page background, a button, or a progress bar.
+**Scope (this is what keeps the palette from collapsing):** belt color appears *only* on (a) Mochi's headband, (b) the belt-badge component, and (c) the belt path's own rank-strip nodes (§10) — belt color *is* the badge there, just repeated once per rank instead of once for the current rank. It never colors anything else: not a page background, a button, or a progress bar.
 
 Three signals stay distinct and are never blended:
 

@@ -13,6 +13,8 @@ function user(overrides: Partial<AdminUserRow> & { id: string }): AdminUserRow {
     createdAt: "2026-01-01T00:00:00Z",
     entitlementStatus: "free",
     currentPeriodEndsAt: null,
+    paddleCustomerId: null,
+    topLevel: null,
     ...overrides,
   };
 }

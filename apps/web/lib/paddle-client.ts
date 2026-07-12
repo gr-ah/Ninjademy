@@ -22,6 +22,25 @@ function getPaddle(): Promise<Paddle | undefined> {
   return paddlePromise;
 }
 
+// Loads Paddle.js without identifying a customer — used on public pages
+// (e.g. the homepage) so Retain's one-click payment-recovery links work for
+// a lapsed subscriber landing there from a recovery email, even though the
+// page itself never opens checkout.
+export function loadPaddle(): void {
+  void getPaddle();
+}
+
+// Enables Paddle Retain (dunning / churn-save UI) for the logged-in customer.
+// Uses Update() rather than passing pwCustomer into initializePaddle() itself
+// because the singleton above is created lazily by whichever caller runs
+// first (openCheckout or getPricePreviews), often before the customer id is
+// known. Only meaningful on the live Paddle account — sandbox loads Retain's
+// code but its features don't activate.
+export async function identifyPaddleCustomer(customerId: string): Promise<void> {
+  const paddle = await getPaddle();
+  paddle?.Update({ pwCustomer: { id: customerId } });
+}
+
 // userId here is the paying parent's id, not the playing child's — Paddle's
 // customData is how the webhook maps the completed checkout back to a user row.
 export async function openCheckout(priceId: string, userId: string): Promise<void> {

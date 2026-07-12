@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { track } from "@vercel/analytics/react";
 import type { EntitlementStatus } from "@ninjademy/types";
-import { openCheckout, getPricePreviews } from "@/lib/paddle-client";
+import { openCheckout, getPricePreviews, identifyPaddleCustomer } from "@/lib/paddle-client";
 
 interface BillingSectionProps {
   parentId: string;
@@ -11,6 +11,8 @@ interface BillingSectionProps {
   currentPeriodEndsAt: string | null;
   // Resolved server-side (settings/page.tsx) from NEXT_PUBLIC_PADDLE_CUSTOMER_PORTAL_URL.
   customerPortalUrl: string | undefined;
+  // Enables Paddle Retain for this customer — null until their first checkout.
+  paddleCustomerId: string | null;
 }
 
 const MONTHLY_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!;
@@ -41,6 +43,7 @@ export function BillingSection({
   entitlementStatus,
   currentPeriodEndsAt,
   customerPortalUrl,
+  paddleCustomerId,
 }: BillingSectionProps) {
   const [prices, setPrices] = useState<Record<string, string>>({});
 
@@ -50,6 +53,10 @@ export function BillingSection({
       .then(setPrices)
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (paddleCustomerId) void identifyPaddleCustomer(paddleCustomerId);
+  }, [paddleCustomerId]);
 
   return (
     <div className="flex flex-col gap-3">

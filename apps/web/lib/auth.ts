@@ -16,10 +16,11 @@ export type UserProfile = {
   username: string | null;
   daily_reminder_opt_in: boolean;
   created_at: string;
+  paddle_customer_id: string | null;
 };
 
 const PROFILE_COLUMNS =
-  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, username, daily_reminder_opt_in, created_at";
+  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, username, daily_reminder_opt_in, created_at, paddle_customer_id";
 
 const SUBJECTS = ["math", "reading", "science", "writing", "coding"] as const;
 

@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import { track } from "@vercel/analytics/react";
 import type { EntitlementStatus } from "@ninjademy/types";
-import { openCheckout, getPricePreviews, identifyPaddleCustomer } from "@/lib/paddle-client";
+import {
+  openCheckout,
+  getPricePreviewDetails,
+  identifyPaddleCustomer,
+  annualSavingsPercent,
+  type PricePreviewDetail,
+} from "@/lib/paddle-client";
 
 interface BillingSectionProps {
   parentId: string;
@@ -45,14 +51,18 @@ export function BillingSection({
   customerPortalUrl,
   paddleCustomerId,
 }: BillingSectionProps) {
-  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [prices, setPrices] = useState<Record<string, PricePreviewDetail>>({});
 
   useEffect(() => {
     // Display only — checkout itself is always priced server-side by Paddle.
-    getPricePreviews([MONTHLY_PRICE_ID, ANNUAL_PRICE_ID])
+    getPricePreviewDetails([MONTHLY_PRICE_ID, ANNUAL_PRICE_ID])
       .then(setPrices)
       .catch(() => {});
   }, []);
+
+  const monthly = prices[MONTHLY_PRICE_ID];
+  const annual = prices[ANNUAL_PRICE_ID];
+  const savingsPct = monthly && annual ? annualSavingsPercent(monthly.amount, annual.amount) : null;
 
   useEffect(() => {
     if (paddleCustomerId) void identifyPaddleCustomer(paddleCustomerId);
@@ -78,16 +88,21 @@ export function BillingSection({
             }}
             className="px-5 py-2.5 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
-            Monthly{prices[MONTHLY_PRICE_ID] ? ` — ${prices[MONTHLY_PRICE_ID]}/mo` : ""}
+            Monthly{monthly ? ` — ${monthly.formatted}/mo` : ""}
           </button>
           <button
             onClick={() => {
               track("upgrade_clicked", { source: "settings", plan: "annual" });
               void openCheckout(ANNUAL_PRICE_ID, parentId);
             }}
-            className="px-5 py-2.5 rounded-full bg-kid-surface-sunken text-kid-text text-sm font-bold hover:bg-kid-surface-sunken/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="relative px-5 py-2.5 rounded-full bg-kid-surface-sunken text-kid-text text-sm font-bold hover:bg-kid-surface-sunken/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
-            Annual{prices[ANNUAL_PRICE_ID] ? ` — ${prices[ANNUAL_PRICE_ID]}/yr` : ""}
+            {savingsPct !== null && (
+              <span className="absolute -top-2.5 -right-2 rounded-full bg-accent-bright px-2 py-0.5 text-[10px] font-extrabold text-[#1e1b3a] shadow whitespace-nowrap">
+                Save {savingsPct}%
+              </span>
+            )}
+            Annual{annual ? ` — ${annual.formatted}/yr` : ""}
           </button>
         </div>
       )}

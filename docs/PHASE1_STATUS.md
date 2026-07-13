@@ -104,6 +104,15 @@ Show kids a ranked list of players sorted by total XP (or per-subject XP), visib
 
 Student Level Reset shipped — see Evidence below. Remaining idea from that spec, not yet built: surfacing the reset event in the parent dashboard session history.
 
+### Educator Role
+
+New `role: "educator"` (alongside `student` | `parent` | `admin` in `packages/types`), modeled similar to `parent` — an educator account owns/manages a roster of student accounts (reusing the `parent_id`-style FK and dashboard patterns from `PARENT_DASHBOARD.md`) rather than being limited to their own children.
+
+- Scope: web only initially — new role value, roster management UI (create/view/manage many student accounts, likely a classroom-sized roster rather than a handful of children), reuse of existing per-child progress views from the parent dashboard
+- Billing: educators need a bulk/volume-discounted rate — current billing (`docs/ninjademy-entitlement-model.md`) is a single per-family Paddle subscription with no concept of per-seat or volume pricing; this requires a new Paddle price/tier and entitlement-gate changes to check seat count for educator accounts instead of the single-subscription check
+- Open questions: how seats are counted/billed as the roster grows or shrinks, whether an educator's students get the same subject/level caps as student accounts under a parent, and how this interacts with the existing trial model
+- Not yet scoped in detail; flagging as a future initiative, not started
+
 ### Multi-language support (i18n)
 
 Localize the app UI (web + mobile) into multiple human languages — distinct from the coding-subject multi-language plan (Python/TS/Go/etc. question banks), which is a content concern, not a UI one.

@@ -139,7 +139,7 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
         }}
       >
         <p style={{ fontWeight: 800, fontSize: 14, color: "var(--color-kid-text)", margin: "0 0 4px" }}>
-          {selectedBelt.name} · Grade {selectedTier.grade}
+          {subject === "coding" ? selectedBelt.name : `${selectedBelt.name} · Grade ${selectedTier.grade}`}
         </p>
         <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)", margin: "0 0 8px" }}>
           {selectedTier.topics}

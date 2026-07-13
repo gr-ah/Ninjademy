@@ -1,0 +1,17 @@
+-- "session_questions: own sessions" (001_initial_schema.sql) is FOR ALL with
+-- no WITH CHECK, and 007_grant_table_privileges.sql granted table-wide
+-- INSERT/UPDATE to authenticated. A student can directly INSERT (or UPDATE) a
+-- session_questions row with answer/correct/answered_at set however they
+-- like, fabricating a graded answer without ever calling
+-- /api/sessions/[id]/answer — sidesteps that route's MIN_ANSWER_MS
+-- bot-mitigation guard entirely (see answer-timing-guard-intentional), and
+-- feeds a fabricated `correct` value into subject_levels/streak/leaderboard
+-- calculations.
+--
+-- insertSessionQuestions (apps/web/lib/queries/sessions.ts, serving new
+-- questions) and recordAnswer (apps/web/lib/queries/answers.ts, grading) move
+-- to createAdminClient() in this same commit. Both already only ever target
+-- a session_id that app code just created for, or verified belongs to, the
+-- caller's own user_id before calling. SELECT stays open for the student's
+-- own session history and the parent-read policy.
+revoke insert, update on public.session_questions from authenticated;

@@ -136,7 +136,7 @@ export async function POST(
   );
 
   // do not award XP if the answer failed to record
-  const { error: recordError } = await recordAnswer(supabase, sessionId, questionId, answer, correct);
+  const { error: recordError } = await recordAnswer(sessionId, questionId, answer, correct);
 
   if (recordError) {
     return NextResponse.json<ApiResponse<null>>(
@@ -179,7 +179,7 @@ export async function POST(
   }
 
   const { error: levelError } = await upsertSubjectLevel(
-    supabase, userId, session.subject as Subject, newLevel, newXp
+    userId, session.subject as Subject, newLevel, newXp
   );
 
   if (levelError) {

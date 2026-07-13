@@ -41,7 +41,6 @@ function makeRegularClient({
   // getChildren's select ("id, email, name, paused, created_at") is
   // distinguished from verifyChildOwnership's ("id") by column string below.
   usersChildren = { data: [] as unknown[] },
-  subjectLevelsUpdate = { error: null as unknown },
 } = {}) {
   return {
     from: vi.fn((table: string) => {
@@ -50,7 +49,6 @@ function makeRegularClient({
         select: (cols: string) => chain(cols.includes("paused") ? usersChildren : usersSingle),
         update: () => chain(usersUpdate),
       };
-      if (table === "subject_levels") return chain(subjectLevelsUpdate);
     }),
   };
 }
@@ -60,6 +58,7 @@ function makeAdminClient({
   deleteUser = { error: null as unknown },
   usersUpdate = { data: [{ id: "new-child-1" }], error: null as unknown },
   gameSessionsUpdate = { error: null as unknown },
+  subjectLevelsUpdate = { error: null as unknown },
 } = {}) {
   return {
     auth: {
@@ -71,6 +70,9 @@ function makeAdminClient({
     from: vi.fn((table: string) => {
       if (table === "users") return chain(usersUpdate);
       if (table === "game_sessions") return chain(gameSessionsUpdate);
+      // resetSubjectLevel now writes via the admin client (see
+      // 050_lock_down_subject_levels_writes.sql)
+      if (table === "subject_levels") return chain(subjectLevelsUpdate);
     }),
   };
 }
@@ -187,7 +189,7 @@ describe("resetSubjectProgress", () => {
     vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
     await resetSubjectProgress(childId, "math");
     expect(adminMock.from).toHaveBeenCalledWith("game_sessions");
-    expect(mockClient.from).toHaveBeenCalledWith("subject_levels");
+    expect(adminMock.from).toHaveBeenCalledWith("subject_levels");
   });
 });
 

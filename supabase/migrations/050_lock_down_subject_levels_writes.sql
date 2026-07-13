@@ -1,0 +1,19 @@
+-- "subject_levels: own rows" (001_initial_schema.sql) is FOR ALL with no
+-- WITH CHECK, and 007_grant_table_privileges.sql granted table-wide
+-- INSERT/UPDATE to authenticated. A student can directly PATCH/upsert their
+-- own row's `level`/`xp` to anything via PostgREST, bypassing the adaptive
+-- mastery engine entirely — pure cheating vector.
+--
+-- Unlike 048/049, there's no single value to block with a WITH CHECK: a
+-- legitimate level-up can set level/xp to nearly anything, depending on
+-- gameplay. The only sound fix is to remove direct client write access and
+-- route every write through server code that already computes the value,
+-- using the service-role client.
+--
+-- upsertSubjectLevel and resetSubjectLevel (apps/web/lib/queries/subject-levels.ts)
+-- move to createAdminClient() in this same commit. Every call site already
+-- verifies ownership in app code first — self (userId from the session) for
+-- upsertSubjectLevel, or verifyChildOwnership() for a parent resetting a
+-- child's level. SELECT stays open so a user can still read their own
+-- progress; the "parent can read children" policy is unaffected.
+revoke insert, update on public.subject_levels from authenticated;

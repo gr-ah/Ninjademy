@@ -136,7 +136,7 @@ export async function POST(req: Request) {
 
     sessionId = session.id;
     firstAttemptsAnswered = 0;
-    await insertSessionQuestions(supabase, sessionId, questions);
+    await insertSessionQuestions(sessionId, questions);
   }
 
   return NextResponse.json<ApiResponse<SessionResponse>>({

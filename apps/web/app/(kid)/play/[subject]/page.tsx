@@ -108,7 +108,7 @@ export default async function PlayPage({
 
     sessionId = session.id;
     initialFirstAttemptsAnswered = 0;
-    await insertSessionQuestions(supabase, sessionId, questions);
+    await insertSessionQuestions(sessionId, questions);
   }
 
   return (

@@ -27,12 +27,12 @@ function generateTotp(secret: string, timeStepSeconds = 30, digits = 6): string 
   const counterBuffer = Buffer.alloc(8);
   counterBuffer.writeBigUInt64BE(BigInt(counter));
   const hmac = createHmac("sha1", key).update(counterBuffer).digest();
-  const offset = hmac[hmac.length - 1] & 0xf;
+  const offset = hmac.readUInt8(hmac.length - 1) & 0xf;
   const code =
-    ((hmac[offset] & 0x7f) << 24) |
-    ((hmac[offset + 1] & 0xff) << 16) |
-    ((hmac[offset + 2] & 0xff) << 8) |
-    (hmac[offset + 3] & 0xff);
+    ((hmac.readUInt8(offset) & 0x7f) << 24) |
+    ((hmac.readUInt8(offset + 1) & 0xff) << 16) |
+    ((hmac.readUInt8(offset + 2) & 0xff) << 8) |
+    (hmac.readUInt8(offset + 3) & 0xff);
   return (code % 10 ** digits).toString().padStart(digits, "0");
 }
 

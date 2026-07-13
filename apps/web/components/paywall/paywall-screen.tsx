@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import { track } from "@vercel/analytics/react";
 import type { Subject } from "@ninjademy/types";
-import { openCheckout, getPricePreviews, identifyPaddleCustomer } from "@/lib/paddle-client";
+import {
+  openCheckout,
+  getPricePreviewDetails,
+  identifyPaddleCustomer,
+  annualSavingsPercent,
+  type PricePreviewDetail,
+} from "@/lib/paddle-client";
 
 interface PaywallScreenProps {
   subject: Subject;
@@ -19,7 +25,7 @@ const MONTHLY_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_MONTHLY"]!;
 const ANNUAL_PRICE_ID = process.env["NEXT_PUBLIC_PADDLE_PRICE_ID_ANNUAL"]!;
 
 export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: PaywallScreenProps) {
-  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [prices, setPrices] = useState<Record<string, PricePreviewDetail>>({});
 
   useEffect(() => {
     track("paywall_viewed", { subject, level });
@@ -29,10 +35,21 @@ export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: Pa
   useEffect(() => {
     // Display only — checkout itself is always priced server-side by Paddle.
     // Not fatal if this fails; the buttons still work without a price label.
-    getPricePreviews([MONTHLY_PRICE_ID, ANNUAL_PRICE_ID])
+    getPricePreviewDetails([MONTHLY_PRICE_ID, ANNUAL_PRICE_ID])
       .then(setPrices)
       .catch(() => {});
   }, []);
+
+  const monthly = prices[MONTHLY_PRICE_ID];
+  const annual = prices[ANNUAL_PRICE_ID];
+  const annualEquivalent = monthly ? monthly.amount * 12 : null;
+  const annualEquivalentFormatted =
+    annual && annualEquivalent !== null
+      ? new Intl.NumberFormat(undefined, { style: "currency", currency: annual.currencyCode }).format(
+          annualEquivalent
+        )
+      : null;
+  const savingsPct = monthly && annual ? annualSavingsPercent(monthly.amount, annual.amount) : null;
 
   useEffect(() => {
     if (paddleCustomerId) void identifyPaddleCustomer(paddleCustomerId);
@@ -107,9 +124,9 @@ export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: Pa
             }}
           >
             <span style={{ fontSize: 16, fontWeight: 700 }}>Monthly</span>
-            {prices[MONTHLY_PRICE_ID] && (
+            {monthly && (
               <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.85 }}>
-                {prices[MONTHLY_PRICE_ID]}/mo
+                {monthly.formatted}/mo
               </span>
             )}
           </button>
@@ -120,6 +137,7 @@ export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: Pa
             }}
             className="bg-transparent hover:bg-[rgba(34,197,94,0.12)] active:bg-[rgba(34,197,94,0.2)] active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             style={{
+              position: "relative",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -135,10 +153,35 @@ export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: Pa
               WebkitTapHighlightColor: "transparent",
             }}
           >
+            {savingsPct !== null && (
+              <span
+                style={{
+                  position: "absolute",
+                  top: -11,
+                  right: -8,
+                  background: "var(--color-accent-bright)",
+                  color: "#1e1b3a",
+                  fontSize: 10,
+                  fontWeight: 800,
+                  letterSpacing: "0.02em",
+                  padding: "3px 9px",
+                  borderRadius: "var(--kid-radius-pill)",
+                  whiteSpace: "nowrap",
+                  boxShadow: "0 2px 6px rgba(0,0,0,0.25)",
+                }}
+              >
+                Save {savingsPct}%
+              </span>
+            )}
             <span style={{ fontSize: 16, fontWeight: 700 }}>Annual</span>
-            {prices[ANNUAL_PRICE_ID] && (
+            {annual && (
               <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.85 }}>
-                {prices[ANNUAL_PRICE_ID]}/yr
+                {annualEquivalent !== null && annualEquivalent > annual.amount && (
+                  <span style={{ textDecoration: "line-through", opacity: 0.7, marginRight: 4 }}>
+                    {annualEquivalentFormatted}
+                  </span>
+                )}
+                {annual.formatted}/yr
               </span>
             )}
           </button>

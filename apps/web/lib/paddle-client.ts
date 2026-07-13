@@ -52,6 +52,27 @@ export async function openCheckout(priceId: string, userId: string): Promise<voi
   });
 }
 
+async function fetchPricePreview(priceIds: string[], currencyCode?: CurrencyCode) {
+  const paddle = await getPaddle();
+  if (!paddle) return null;
+  const result = await paddle.PricePreview({
+    items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
+    ...(currencyCode ? { currencyCode } : {}),
+  });
+  return result.data;
+}
+
+// Paddle's totals.total is a string in the currency's minor unit — but not
+// every currency has 2 decimals (JPY/KRW/VND have 0), so the divisor has to
+// come from the currency itself rather than being hardcoded to 100.
+function minorUnitDivisor(currencyCode: CurrencyCode): number {
+  const { maximumFractionDigits } = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: currencyCode,
+  }).resolvedOptions();
+  return 10 ** (maximumFractionDigits ?? 2);
+}
+
 // Currency-formatted price per priceId (e.g. "$9.99"), for display only —
 // checkout itself is always priced server-side by Paddle at open time.
 // Omit currencyCode to let Paddle localize to the visitor's detected
@@ -62,15 +83,47 @@ export async function getPricePreviews(
   priceIds: string[],
   currencyCode?: CurrencyCode
 ): Promise<Record<string, string>> {
-  const paddle = await getPaddle();
-  if (!paddle) return {};
-  const result = await paddle.PricePreview({
-    items: priceIds.map((priceId) => ({ priceId, quantity: 1 })),
-    ...(currencyCode ? { currencyCode } : {}),
-  });
+  const data = await fetchPricePreview(priceIds, currencyCode);
   const previews: Record<string, string> = {};
-  for (const item of result.data.details.lineItems) {
+  for (const item of data?.details.lineItems ?? []) {
     previews[item.price.id] = item.formattedTotals.total;
   }
   return previews;
+}
+
+export interface PricePreviewDetail {
+  formatted: string;
+  amount: number;
+  currencyCode: CurrencyCode;
+}
+
+// Same as getPricePreviews, but also carries the raw total as a number and
+// the resolved currency, so callers can derive figures like a savings
+// percentage or format an arbitrary amount (e.g. an annualized comparison)
+// without parsing formatted strings.
+export async function getPricePreviewDetails(
+  priceIds: string[],
+  currencyCode?: CurrencyCode
+): Promise<Record<string, PricePreviewDetail>> {
+  const data = await fetchPricePreview(priceIds, currencyCode);
+  if (!data) return {};
+  const divisor = minorUnitDivisor(data.currencyCode);
+  const details: Record<string, PricePreviewDetail> = {};
+  for (const item of data.details.lineItems) {
+    details[item.price.id] = {
+      formatted: item.formattedTotals.total,
+      amount: Number(item.totals.total) / divisor,
+      currencyCode: data.currencyCode,
+    };
+  }
+  return details;
+}
+
+// Shared by the two "Save X%" badges (terms rates disclosure, paywall
+// checkout) so the discount math has one definition. Guards against a $0
+// monthly price (division by zero) and only returns a real discount.
+export function annualSavingsPercent(monthlyAmount: number, annualAmount: number): number | null {
+  if (monthlyAmount <= 0) return null;
+  const pct = Math.round((1 - annualAmount / (monthlyAmount * 12)) * 100);
+  return pct > 0 ? pct : null;
 }

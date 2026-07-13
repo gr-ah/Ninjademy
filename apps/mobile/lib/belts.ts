@@ -70,7 +70,7 @@ export function readableTextOn(hex: string): string {
 export const LEVELS_PER_BELT = 10;
 export const TOTAL_LEVELS = BELTS.length * LEVELS_PER_BELT; // 100
 export const QUESTIONS_PER_LEVEL = 20;
-export const PASS_THRESHOLD = 0.8; // 16 of 20 (or 8 of 10 — see getQuestionsPerLevel)
+export const PASS_THRESHOLD = 0.7; // 14 of 20 (or 7 of 10 — see getQuestionsPerLevel)
 
 // Groups questions into path nodes and sets the "boss question" cadence
 // (every CHUNK_SIZE-th first-attempt answer) — shared by LevelPath and the

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 // Without generated Supabase DB types, any is required to accept all client variants
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -17,10 +18,10 @@ export async function getQuestion(
   supabase: DBClient,
   questionId: string
 ): Promise<QuestionRow | null> {
+  // answer/explanation are locked to a RPC that verifies the caller was
+  // actually served this question (see 049_lock_down_questions_answer_columns.sql)
   const { data } = await supabase
-    .from("questions")
-    .select("prompt, answer, answer_alternatives, explanation, level")
-    .eq("id", questionId)
+    .rpc("get_question_detail", { p_question_id: questionId })
     .single();
   return data as QuestionRow | null;
 }
@@ -39,14 +40,17 @@ export async function getAnswerRecord(
   return data as AnswerRecord | null;
 }
 
+// Grading is only ever written by server code that already checked the
+// submitted answer — direct client writes are locked out (see
+// 051_lock_down_session_questions_writes.sql). Caller must have already
+// verified sessionId belongs to the caller's own user_id.
 export async function recordAnswer(
-  supabase: DBClient,
   sessionId: string,
   questionId: string,
   answer: string,
   correct: boolean
 ) {
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from("session_questions")
     .update({ answer, correct, answered_at: new Date().toISOString() })
     .eq("session_id", sessionId)
@@ -106,9 +110,7 @@ export async function getFullQuestion(
   questionId: string
 ): Promise<FullQuestionRow | null> {
   const { data } = await supabase
-    .from("questions")
-    .select("prompt, options, answer, explanation, hint, level")
-    .eq("id", questionId)
+    .rpc("get_question_detail", { p_question_id: questionId })
     .single();
   return data as FullQuestionRow | null;
 }

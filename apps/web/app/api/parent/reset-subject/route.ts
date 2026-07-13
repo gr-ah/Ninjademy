@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     .eq("subject", subject)
     .is("ended_at", null);
 
-  const { error } = await resetSubjectLevel(supabase, childId, subject as Subject);
+  const { error } = await resetSubjectLevel(childId, subject as Subject);
   if (error) {
     return NextResponse.json<ApiResponse<OkResponse>>(
       { data: null, error: error.message },

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Subject } from "@ninjademy/types";
 import type { ClientQuestion } from "@/lib/questions";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 // Without generated Supabase DB types, any is required to accept all client variants
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -134,24 +135,23 @@ export async function getWrongQuestionsFromSession(
   supabase: DBClient,
   sessionId: string
 ): Promise<WrongQuestion[]> {
-  const { data } = await supabase
-    .from("session_questions")
-    .select("questions!inner(prompt, options, answer, level)")
-    .eq("session_id", sessionId)
-    .eq("correct", false)
-    .limit(5);
-  return (data ?? []).map(
-    (r) => (r as unknown as { questions: WrongQuestion }).questions
-  );
+  // answer is locked to a RPC that verifies the caller owns this session
+  // (see 049_lock_down_questions_answer_columns.sql)
+  const { data } = (await supabase.rpc("get_wrong_questions", {
+    p_session_id: sessionId,
+  })) as { data: WrongQuestion[] | null };
+  return data ?? [];
 }
 
+// Serving new questions is only ever written by server code — direct client
+// writes are locked out (see 051_lock_down_session_questions_writes.sql).
+// Caller must have already created/verified sessionId for its own user_id.
 export async function insertSessionQuestions(
-  supabase: DBClient,
   sessionId: string,
   questions: ClientQuestion[]
 ) {
   const now = new Date().toISOString();
-  await supabase.from("session_questions").insert(
+  await createAdminClient().from("session_questions").insert(
     questions.map((q, i) => ({
       session_id: sessionId,
       question_id: q.id,

@@ -152,7 +152,7 @@ export async function resetSubjectProgress(childId: string, subject: Subject) {
     .eq("subject", subject)
     .is("ended_at", null);
 
-  const { error } = await resetSubjectLevel(supabase, childId, subject);
+  const { error } = await resetSubjectLevel(childId, subject);
   if (error) throw new Error(error.message);
 
   revalidatePath("/parent/dashboard");

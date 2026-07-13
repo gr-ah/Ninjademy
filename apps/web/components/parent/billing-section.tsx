@@ -86,7 +86,7 @@ export function BillingSection({
               track("upgrade_clicked", { source: "settings", plan: "monthly" });
               void openCheckout(MONTHLY_PRICE_ID, parentId);
             }}
-            className="px-5 py-2.5 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="px-5 py-2.5 rounded-full bg-kid-surface-sunken text-kid-text text-sm font-bold hover:bg-brand-400 hover:text-neutral-950 focus-visible:bg-brand-400 focus-visible:text-neutral-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Monthly{monthly ? ` — ${monthly.formatted}/mo` : ""}
           </button>
@@ -95,7 +95,7 @@ export function BillingSection({
               track("upgrade_clicked", { source: "settings", plan: "annual" });
               void openCheckout(ANNUAL_PRICE_ID, parentId);
             }}
-            className="relative px-5 py-2.5 rounded-full bg-kid-surface-sunken text-kid-text text-sm font-bold hover:bg-kid-surface-sunken/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="relative px-5 py-2.5 rounded-full bg-kid-surface-sunken text-kid-text text-sm font-bold hover:bg-brand-400 hover:text-neutral-950 focus-visible:bg-brand-400 focus-visible:text-neutral-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             {savingsPct !== null && (
               <span className="absolute -top-2.5 -right-2 rounded-full bg-accent-bright px-2 py-0.5 text-[10px] font-extrabold text-[#1e1b3a] shadow whitespace-nowrap">

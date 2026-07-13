@@ -57,7 +57,10 @@ export function NavBar() {
         borderBottom: "1px solid var(--kid-border)",
       }}
     >
-      <div
+      <button
+        type="button"
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded"
         style={{
           display: "flex",
           alignItems: "center",
@@ -65,11 +68,16 @@ export function NavBar() {
           fontSize: 20,
           fontWeight: 900,
           color: "#4ade80",
+          background: "none",
+          border: "none",
+          padding: 0,
+          cursor: "pointer",
+          fontFamily: "inherit",
         }}
       >
         <MochiSvg size={26} />
         Ninjademy
-      </div>
+      </button>
 
       <ul style={{ display: "flex", gap: 32, listStyle: "none", margin: 0, padding: 0, alignItems: "center" }}>
         {NAV_LINKS.map((label) => (

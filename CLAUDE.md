@@ -129,7 +129,7 @@ Releases are tagged on `main` (`v*.*.*`), which triggers `release.yml`.
 - Always type API responses (use `ApiResponse<T>` from `@ninjademy/types`)
 - Never expose `answer` or `explanation` fields to the client — use `ClientQuestion` from `lib/questions.ts`
 - Never push directly to `main` — always use a PR branch
-
+- DB changes must always go through a supabase/migrations file first, never applied directly.
 
 ## Guidelines and Principles
 

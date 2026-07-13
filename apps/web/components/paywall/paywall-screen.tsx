@@ -106,7 +106,7 @@ export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: Pa
               track("upgrade_clicked", { subject, level, plan: "monthly" });
               void openCheckout(MONTHLY_PRICE_ID, parentId);
             }}
-            className="bg-[var(--color-kid-action)] hover:bg-[var(--color-kid-action-hover)] active:bg-[var(--color-kid-action-hover)] active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="bg-transparent text-[var(--color-kid-action)] hover:bg-[var(--color-kid-action)] hover:text-white focus-visible:bg-[var(--color-kid-action)] focus-visible:text-white active:bg-[var(--color-kid-action-hover)] active:text-white active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             style={{
               display: "flex",
               flexDirection: "column",
@@ -117,8 +117,7 @@ export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: Pa
               padding: "10px 28px",
               minHeight: 56,
               borderRadius: "var(--kid-radius-pill)",
-              color: "#fff",
-              border: "none",
+              border: "2px solid var(--color-kid-action)",
               cursor: "pointer",
               WebkitTapHighlightColor: "transparent",
             }}
@@ -135,7 +134,7 @@ export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: Pa
               track("upgrade_clicked", { subject, level, plan: "annual" });
               void openCheckout(ANNUAL_PRICE_ID, parentId);
             }}
-            className="bg-transparent hover:bg-[rgba(34,197,94,0.12)] active:bg-[rgba(34,197,94,0.2)] active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+            className="bg-transparent text-[var(--color-kid-action)] hover:bg-[var(--color-kid-action)] hover:text-white focus-visible:bg-[var(--color-kid-action)] focus-visible:text-white active:bg-[var(--color-kid-action-hover)] active:text-white active:scale-[0.97] transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
             style={{
               position: "relative",
               display: "flex",
@@ -147,7 +146,6 @@ export function PaywallScreen({ subject, level, parentId, paddleCustomerId }: Pa
               padding: "10px 28px",
               minHeight: 56,
               borderRadius: "var(--kid-radius-pill)",
-              color: "var(--color-kid-action)",
               border: "2px solid var(--color-kid-action)",
               cursor: "pointer",
               WebkitTapHighlightColor: "transparent",

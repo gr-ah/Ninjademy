@@ -278,11 +278,11 @@ describe("POST /api/sessions/[id]/answer", () => {
     expect(sendBlackBeltAchievedPush).not.toHaveBeenCalled();
   });
 
-  it("all 20 answered with less than 80% correct does not level up", async () => {
+  it("all 20 answered with less than 70% correct does not level up", async () => {
     vi.mocked(createClient).mockResolvedValue(
       makeSupabase({
         sessionAnsweredCount: 20,
-        sessionCorrectCount: 15, // 75% — below threshold
+        sessionCorrectCount: 13, // 65% — below threshold
       }) as unknown as Awaited<ReturnType<typeof createClient>>
     );
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);

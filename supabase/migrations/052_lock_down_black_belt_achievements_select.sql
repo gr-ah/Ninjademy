@@ -1,0 +1,16 @@
+-- "black_belt_achievements: read by authenticated" (032_leaderboard_hall_of_fame.sql)
+-- is deliberately row-unscoped — that migration's own comment calls this "a
+-- permanent, public record". That intent is confirmed: no app code ever
+-- selects this table directly (grep across apps/web and apps/mobile finds
+-- only the SECURITY DEFINER get_hall_of_fame() RPC and the service-role
+-- upsert in /api/sessions/[id]/answer).
+--
+-- But direct table SELECT is still a real gap: get_hall_of_fame() filters
+-- out leaderboard_opt_out students — a privacy control the raw table policy
+-- doesn't enforce — so a direct PostgREST query bypasses it entirely for a
+-- family that opted out. get_leaderboard_ranked (same migration) already
+-- documents the intended pattern for this exact situation: "not granted
+-- directly to authenticated — only reachable through the... wrappers".
+-- SECURITY DEFINER functions run as the function owner, not the caller, so
+-- get_hall_of_fame() needs no table-level grant to keep working.
+revoke select on public.black_belt_achievements from authenticated;

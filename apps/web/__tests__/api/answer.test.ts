@@ -61,10 +61,12 @@ function makeSupabase({
 } = {}) {
   let countCallIndex = 0;
   return {
-    rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+    rpc: vi.fn((fn: string) => {
+      if (fn === "get_question_detail") return chain(question);
+      return chain({ data: null });
+    }),
     from: vi.fn((table: string) => {
       if (table === "game_sessions") return chain(session);
-      if (table === "questions") return chain(question);
       if (table === "subject_levels") return {
         select: () => chain(subjectLevel),
         upsert: vi.fn().mockResolvedValue(levelUpsert),

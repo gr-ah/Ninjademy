@@ -134,15 +134,12 @@ export async function getWrongQuestionsFromSession(
   supabase: DBClient,
   sessionId: string
 ): Promise<WrongQuestion[]> {
-  const { data } = await supabase
-    .from("session_questions")
-    .select("questions!inner(prompt, options, answer, level)")
-    .eq("session_id", sessionId)
-    .eq("correct", false)
-    .limit(5);
-  return (data ?? []).map(
-    (r) => (r as unknown as { questions: WrongQuestion }).questions
-  );
+  // answer is locked to a RPC that verifies the caller owns this session
+  // (see 049_lock_down_questions_answer_columns.sql)
+  const { data } = (await supabase.rpc("get_wrong_questions", {
+    p_session_id: sessionId,
+  })) as { data: WrongQuestion[] | null };
+  return data ?? [];
 }
 
 export async function insertSessionQuestions(

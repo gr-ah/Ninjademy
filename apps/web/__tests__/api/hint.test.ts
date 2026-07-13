@@ -58,9 +58,12 @@ function makeSupabase({
   answeredCount = 4,
 } = {}) {
   return {
+    rpc: vi.fn((fn: string) => {
+      if (fn === "get_question_detail") return chain(question);
+      return chain({ data: null });
+    }),
     from: vi.fn((table: string) => {
       if (table === "game_sessions") return chain(session);
-      if (table === "questions") return chain(question);
       if (table === "session_questions") {
         return {
           select: (_cols: string, opts?: { count: string; head: boolean }) => {

@@ -119,13 +119,6 @@ export function BillingSection({
           </a>
         </div>
       )}
-      {canSubscribe(entitlementStatus) && (
-        <p className="text-xs text-kid-text-tertiary">
-          <a href="/terms" className="underline">Terms</a>
-          {" · "}
-          <a href="/refund-policy" className="underline">Refund Policy</a>
-        </p>
-      )}
     </div>
   );
 }

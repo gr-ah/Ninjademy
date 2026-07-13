@@ -64,15 +64,40 @@ export function SessionHistoryTable({ sessions, resets = [], page, hasMore, chil
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overflow-y-auto max-h-[23rem]">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-xs text-kid-text-tertiary border-b border-[color:var(--kid-border)]">
-              <th className="text-left pb-2 font-normal">Subject</th>
-              <th className="text-left pb-2 font-normal">Date</th>
-              <th className="text-right pb-2 font-normal">Duration</th>
-              <th className="text-right pb-2 font-normal">Questions</th>
-              <th className="text-right pb-2 font-normal">Accuracy</th>
+              <th
+                className="text-left pb-2 font-normal sticky top-0 z-10"
+                style={{ background: "var(--color-kid-surface)" }}
+              >
+                Subject
+              </th>
+              <th
+                className="text-left pb-2 font-normal sticky top-0 z-10"
+                style={{ background: "var(--color-kid-surface)" }}
+              >
+                Date
+              </th>
+              <th
+                className="text-right pb-2 font-normal sticky top-0 z-10"
+                style={{ background: "var(--color-kid-surface)" }}
+              >
+                Duration
+              </th>
+              <th
+                className="text-right pb-2 font-normal sticky top-0 z-10"
+                style={{ background: "var(--color-kid-surface)" }}
+              >
+                Questions
+              </th>
+              <th
+                className="text-right pb-2 font-normal sticky top-0 z-10"
+                style={{ background: "var(--color-kid-surface)" }}
+              >
+                Accuracy
+              </th>
             </tr>
           </thead>
           <tbody>{entries.map(renderRow)}</tbody>

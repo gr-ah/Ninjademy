@@ -136,8 +136,10 @@ export async function getWrongQuestionsFromSession(
 ): Promise<WrongQuestion[]> {
   // answer is locked to a RPC that verifies the caller owns this session
   // (see 049_lock_down_questions_answer_columns.sql)
-  const { data } = await supabase.rpc("get_wrong_questions", { p_session_id: sessionId });
-  return (data ?? []) as WrongQuestion[];
+  const { data } = (await supabase.rpc("get_wrong_questions", {
+    p_session_id: sessionId,
+  })) as { data: WrongQuestion[] | null };
+  return data ?? [];
 }
 
 export async function insertSessionQuestions(

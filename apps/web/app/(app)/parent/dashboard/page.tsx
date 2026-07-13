@@ -175,7 +175,10 @@ export default async function ParentDashboardPage({
             <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">
               Daily Accuracy
             </h2>
-            <AccuracyChart data={chartData} />
+            {/* Keyed by childId so switching children remounts the chart —
+                it holds its own subject-toggle state internally, which
+                otherwise wouldn't reset for the newly selected child. */}
+            <AccuracyChart key={childId} data={chartData} />
           </section>
 
           <section style={card}>

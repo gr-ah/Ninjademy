@@ -13,8 +13,18 @@ vi.mock("next/server", async (importOriginal) => {
 });
 
 const mockAdminUpsert = vi.fn().mockResolvedValue({ error: null });
+// subject_levels/session_questions writes moved to the admin client — reset
+// per-test via makeSupabase()'s levelUpsert/recordUpdate params below.
+let adminLevelUpsert: unknown = { error: null };
+let adminRecordUpdate: unknown = { error: null };
 vi.mock("@/lib/supabase-admin", () => ({
-  createAdminClient: vi.fn(() => ({ from: () => ({ upsert: mockAdminUpsert }) })),
+  createAdminClient: vi.fn(() => ({
+    from: (table: string) => {
+      if (table === "subject_levels") return { upsert: () => Promise.resolve(adminLevelUpsert) };
+      if (table === "session_questions") return { update: () => chain(adminRecordUpdate) };
+      return { upsert: mockAdminUpsert };
+    },
+  })),
 }));
 
 import { createClient } from "@/lib/supabase";
@@ -59,6 +69,12 @@ function makeSupabase({
   sessionCorrectCount = 0,
   streakRows = null as unknown,
 } = {}) {
+  // subject_levels/session_questions writes now go through the admin client
+  // (see 050/051_lock_down_*_writes.sql) — feed the same per-test overrides
+  // to the module-level admin mock state.
+  adminLevelUpsert = levelUpsert;
+  adminRecordUpdate = recordUpdate;
+
   let countCallIndex = 0;
   return {
     rpc: vi.fn((fn: string) => {
@@ -69,7 +85,6 @@ function makeSupabase({
       if (table === "game_sessions") return chain(session);
       if (table === "subject_levels") return {
         select: () => chain(subjectLevel),
-        upsert: vi.fn().mockResolvedValue(levelUpsert),
       };
       if (table === "session_questions") {
         return {
@@ -96,7 +111,6 @@ function makeSupabase({
             };
             return self;
           },
-          update: () => chain(recordUpdate),
         };
       }
     }),

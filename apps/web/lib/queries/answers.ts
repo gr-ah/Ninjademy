@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 // Without generated Supabase DB types, any is required to accept all client variants
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -39,14 +40,17 @@ export async function getAnswerRecord(
   return data as AnswerRecord | null;
 }
 
+// Grading is only ever written by server code that already checked the
+// submitted answer — direct client writes are locked out (see
+// 051_lock_down_session_questions_writes.sql). Caller must have already
+// verified sessionId belongs to the caller's own user_id.
 export async function recordAnswer(
-  supabase: DBClient,
   sessionId: string,
   questionId: string,
   answer: string,
   correct: boolean
 ) {
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from("session_questions")
     .update({ answer, correct, answered_at: new Date().toISOString() })
     .eq("session_id", sessionId)

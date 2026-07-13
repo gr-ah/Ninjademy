@@ -6,6 +6,18 @@ vi.mock("@/lib/auth", () => ({ getUser: vi.fn() }));
 // Non-delegate path: no child resolves, so gameplay uses the authed user.
 vi.mock("@/lib/delegate-server", () => ({ resolveDelegateChild: vi.fn().mockResolvedValue(null) }));
 
+// resetSubjectLevel now writes via the admin client (see
+// 050_lock_down_subject_levels_writes.sql) — reset per-test below.
+let adminResetUpdate: unknown = { error: null };
+vi.mock("@/lib/supabase-admin", () => ({
+  createAdminClient: vi.fn(() => ({
+    from: (table: string) => {
+      if (table === "subject_levels") return { update: () => chain(adminResetUpdate) };
+      throw new Error(`unexpected admin table: ${table}`);
+    },
+  })),
+}));
+
 import { createClient } from "@/lib/supabase";
 import { getUser } from "@/lib/auth";
 
@@ -40,14 +52,12 @@ function makeSupabase({
   sessionClose = { error: null as unknown },
   resetLog = { error: null as unknown },
 } = {}) {
+  adminResetUpdate = resetUpdate;
   const resetLogInsert = vi.fn(() => chain(resetLog));
   return {
     from: vi.fn((table: string) => {
       if (table === "subject_levels") {
-        return {
-          select: () => chain(subjectLevel),
-          update: () => chain(resetUpdate),
-        };
+        return { select: () => chain(subjectLevel) };
       }
       if (table === "game_sessions") return chain(sessionClose);
       if (table === "subject_level_resets") return { insert: resetLogInsert };

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Subject } from "@ninjademy/types";
+import { createAdminClient } from "@/lib/supabase-admin";
 
 // Without generated Supabase DB types, any is required to accept all client variants
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,14 +34,17 @@ export async function getAllSubjectLevels(
   return (data ?? []) as SubjectLevelRow[];
 }
 
+// level/xp are only ever written by server code that already computed the
+// value — direct client writes are locked out (see
+// 050_lock_down_subject_levels_writes.sql). Callers must verify ownership
+// (self, or verifyChildOwnership for a parent) before calling.
 export async function upsertSubjectLevel(
-  supabase: DBClient,
   userId: string,
   subject: Subject,
   level: number,
   xp: number
 ) {
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from("subject_levels")
     .upsert(
       { user_id: userId, subject, level, xp },
@@ -50,12 +54,11 @@ export async function upsertSubjectLevel(
 }
 
 export async function resetSubjectLevel(
-  supabase: DBClient,
   userId: string,
   subject: Subject,
   targetLevel: number = 1
 ) {
-  const { error } = await supabase
+  const { error } = await createAdminClient()
     .from("subject_levels")
     .update({ level: targetLevel, xp: 0 })
     .eq("user_id", userId)

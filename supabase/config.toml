@@ -63,6 +63,11 @@ otp_length = 8
 enable_signup = false
 enable_confirmations = false
 
+[auth.external.apple]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_APPLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
+
 [edge_runtime]
 enabled = true
 policy = "oneshot"

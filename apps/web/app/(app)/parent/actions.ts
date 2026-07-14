@@ -13,6 +13,24 @@ import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
 import { parseBirthInput } from "@/lib/age";
 import { isValidUsername, normalizeUsername, usernameToEmail } from "@/lib/username";
+import { needsMfaStepUp } from "@/lib/mfa";
+
+const MFA_STEP_UP_ERROR = "Please verify your authenticator app code, then try again.";
+
+// Defense-in-depth: middleware already forces a step-up challenge before a
+// parent with MFA enrolled can reach any page, so this should be unreachable
+// in normal use. Unlike the middleware gate (which fails open on error to
+// avoid blocking navigation site-wide over a transient hiccup), this fails
+// closed — these are the actual destructive/sensitive mutations, called
+// far less often than every page load, so rejecting on an unexpected error
+// is the safer default.
+async function blockedByMfaStepUp(supabase: Awaited<ReturnType<typeof createClient>>): Promise<boolean> {
+  try {
+    return await needsMfaStepUp(supabase);
+  } catch {
+    return true;
+  }
+}
 
 export async function upgradeToParent() {
   const profile = await getProfile();
@@ -216,6 +234,7 @@ export async function removeChild(
   const user = await getUser();
   if (!user) return { error: "Unauthorized" };
   const supabase = await createClient();
+  if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const owned = await verifyChildOwnership(supabase, childId, user.id);
   if (!owned) return { error: "Not your child" };
   const admin = createAdminClient();
@@ -255,6 +274,7 @@ export async function updateParentEmail(
   const profile = await getProfile();
   if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
   const supabase = await createClient();
+  if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const { error } = await supabase.auth.updateUser({ email });
   if (error) return { error: error.message };
   return { error: null };
@@ -352,6 +372,7 @@ export async function deleteParentAccount(): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
   const supabase = await createClient();
+  if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const children = await getChildren(supabase, profile.id);
   if (children.length > 0) {
     return { error: `Remove all children before deleting your account (${children.length} remaining).` };

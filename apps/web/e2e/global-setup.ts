@@ -22,7 +22,8 @@ async function signInAndSave(
     email_confirm: true,
   });
 
-  if (!newUser?.user) {
+  let userId = newUser?.user?.id;
+  if (!userId) {
     const { data: { users }, error: listError } = await supabase.auth.admin.listUsers({ perPage: 1000 });
     if (listError) throw new Error(`[global-setup] listUsers failed: ${listError.message}`);
     const existing = users.find((u) => u.email === email);
@@ -32,6 +33,19 @@ async function signInAndSave(
       email_confirm: true,
     });
     if (updateError) throw new Error(`[global-setup] updateUserById failed: ${updateError.message}`);
+    userId = existing.id;
+  }
+
+  // A verified TOTP factor left over from a prior run (e.g. parent-mfa.spec.ts
+  // failing mid-test, before its own cleanup unenrolls it) would leave this
+  // shared fixture permanently at aal2-required — every other spec reusing
+  // this storageState would then get redirected to /mfa-verify and fail. Must
+  // run before signInWithPassword below: the session object it returns
+  // embeds a user.factors snapshot at sign-in time, so cleaning up after
+  // would still leave a stale factor baked into the stored session.
+  const { data: factorData } = await supabase.auth.admin.mfa.listFactors({ userId });
+  for (const factor of factorData?.factors ?? []) {
+    await supabase.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
   }
 
   const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
@@ -45,7 +59,6 @@ async function signInAndSave(
   // After a DB reset, public.users and subject_levels rows may be gone while
   // the auth.users row survives — the trigger only fires on INSERT, not update.
   // Always set role explicitly so role-based redirects see the correct value.
-  const userId = signInData.session.user.id;
   // birth_month/birth_year set to an adult so the onboarding age gate doesn't
   // redirect test users away from the routes under test.
   await supabase.from("users").upsert(

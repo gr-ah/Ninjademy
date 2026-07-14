@@ -72,7 +72,11 @@ describe("MfaSetup", () => {
   });
 
   it("challenges and verifies the entered code, then shows the enrolled state", async () => {
+    // Three listFactors() calls in sequence: mount, the stale-unverified-factor
+    // check inside handleEnable, then the post-verify refresh.
     mockListFactors.mockResolvedValueOnce({ data: { all: [], totp: [] }, error: null });
+    mockListFactors.mockResolvedValueOnce({ data: { all: [], totp: [] }, error: null });
+    mockListFactors.mockResolvedValueOnce({ data: { all: [verifiedFactor], totp: [verifiedFactor] }, error: null });
     mockEnroll.mockResolvedValue({
       data: {
         id: "factor-pending",
@@ -83,7 +87,6 @@ describe("MfaSetup", () => {
     });
     mockChallenge.mockResolvedValue({ data: { id: "challenge-1" }, error: null });
     mockVerify.mockResolvedValue({ data: { access_token: "t" }, error: null });
-    mockListFactors.mockResolvedValueOnce({ data: { all: [verifiedFactor], totp: [verifiedFactor] }, error: null });
 
     render(<MfaSetup />);
     await userEvent.click(await screen.findByRole("button", { name: /enable/i }));

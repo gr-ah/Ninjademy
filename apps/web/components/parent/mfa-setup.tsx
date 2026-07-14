@@ -6,6 +6,18 @@ import type { Factor } from "@supabase/supabase-js";
 
 type Mode = "loading" | "idle" | "enrolling" | "enrolled" | "removing";
 
+// The SDK types describe totp.qr_code as raw SVG markup meant to be prepended
+// with "data:image/svg+xml;utf-8,", but in practice the value already comes
+// back as a full (unencoded, invalid-as-is) data URI with that prefix baked
+// in. Strip any such prefix so we always encode just the SVG payload, however
+// the field happens to arrive.
+function qrCodeToDataUri(qrCode: string): string {
+  const commaIndex = qrCode.indexOf(",");
+  const hasDataUriPrefix = qrCode.startsWith("data:") && commaIndex !== -1;
+  const svgMarkup = hasDataUriPrefix ? qrCode.slice(commaIndex + 1) : qrCode;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svgMarkup)}`;
+}
+
 export function MfaSetup() {
   const [mode, setMode] = useState<Mode>("loading");
   const [factor, setFactor] = useState<Factor | null>(null);
@@ -177,15 +189,13 @@ export function MfaSetup() {
       <form onSubmit={handleVerify} className="flex flex-col gap-3">
         <h3 className="text-sm font-medium text-kid-text">Scan with your authenticator app</h3>
         {qrCode && (
-          <div
-            role="img"
-            aria-label="QR code for authenticator app setup"
-            className="rounded-lg bg-white p-2 self-start w-40 h-40 [&>svg]:w-full [&>svg]:h-full"
-            // qr_code is SVG markup from our own enroll() call, not user input —
-            // an <img src="data:image/svg+xml,..."> data URI failed to render
-            // for Supabase's real (much larger, matrix-heavy) generated SVGs,
-            // so inject the markup directly instead.
-            dangerouslySetInnerHTML={{ __html: qrCode }}
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={qrCodeToDataUri(qrCode)}
+            alt="QR code for authenticator app setup"
+            width={160}
+            height={160}
+            className="rounded-lg bg-white p-2 self-start"
           />
         )}
         {secret && (

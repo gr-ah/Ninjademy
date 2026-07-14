@@ -145,6 +145,29 @@ export function MfaSetup() {
     if (!factor) return;
     setError(null);
     setIsPending(true);
+
+    // Require re-proving possession of the device before turning MFA off —
+    // an already-open, already-stepped-up session shouldn't be enough on its
+    // own to disable the one thing protecting the account.
+    const { data: challenge, error: challengeErr } = await supabase.auth.mfa.challenge({
+      factorId: factor.id,
+    });
+    if (challengeErr || !challenge) {
+      setIsPending(false);
+      setError(challengeErr?.message ?? "Could not verify code.");
+      return;
+    }
+    const { error: verifyErr } = await supabase.auth.mfa.verify({
+      factorId: factor.id,
+      challengeId: challenge.id,
+      code,
+    });
+    if (verifyErr) {
+      setIsPending(false);
+      setError(verifyErr.message ?? "Incorrect code — try again.");
+      return;
+    }
+
     const { error: err } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
     setIsPending(false);
     if (err) {
@@ -152,6 +175,7 @@ export function MfaSetup() {
       return;
     }
     setFactor(null);
+    setCode("");
     setSuccess("Authenticator app removed.");
     setMode("idle");
   }
@@ -242,15 +266,25 @@ export function MfaSetup() {
       <form onSubmit={handleRemove} className="flex flex-col gap-3">
         <h3 className="text-sm font-medium text-kid-text">Remove authenticator app</h3>
         <p className="text-xs text-kid-text-tertiary">
-          You&apos;ll only need your password to sign in after this.
+          Enter a fresh code to confirm. You won&apos;t need a code to sign in after this.
         </p>
+        <input
+          type="text"
+          inputMode="numeric"
+          maxLength={6}
+          placeholder="6-digit code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+          required
+          className={inputClass}
+        />
         {error && (
           <p role="alert" className="text-xs text-error">{error}</p>
         )}
         <div className="flex gap-2">
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || code.length < 6}
             className="px-4 py-2 rounded-full bg-error text-white text-sm font-bold hover:bg-error/80 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Remove
@@ -278,7 +312,11 @@ export function MfaSetup() {
           </p>
         </div>
         <button
-          onClick={() => setMode("removing")}
+          onClick={() => {
+            setError(null);
+            setCode("");
+            setMode("removing");
+          }}
           className="px-3 py-1.5 rounded-full text-error bg-error/14 hover:bg-error/20 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           Remove

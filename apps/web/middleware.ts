@@ -1,6 +1,9 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { DELEGATE_COOKIE } from "@/lib/delegate";
+import { needsMfaStepUp } from "@/lib/mfa";
+
+const MFA_VERIFY_PATH = "/mfa-verify";
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -10,8 +13,9 @@ export async function middleware(request: NextRequest) {
   // throw synchronously, which previously crashed middleware (and therefore
   // every request, site-wide) instead of just leaving the visitor signed out.
   let user = null;
+  let supabase: ReturnType<typeof createServerClient> | null = null;
   try {
-    const supabase = createServerClient(
+    supabase = createServerClient(
       process.env["NEXT_PUBLIC_SUPABASE_URL"]!,
       process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]!,
       {
@@ -61,6 +65,26 @@ export async function middleware(request: NextRequest) {
       response,
       NextResponse.redirect(new URL("/", request.url))
     );
+  }
+
+  // A parent with a verified TOTP factor must complete a fresh challenge once
+  // per session before reaching anything else — sign-in alone (magic link,
+  // OAuth, password) only ever gets them to aal1. Own try/catch, separate
+  // from the getUser() one above: this fails *open* (skip the redirect) on
+  // error rather than risk poisoning `isAuth`, matching this file's existing
+  // bias toward availability over blocking on a transient hiccup. The
+  // server-action-level checks (parent/actions.ts) are the actual security
+  // backstop for anything this misses.
+  if (isAuth && supabase && !isPublic && !isApi && pathname !== MFA_VERIFY_PATH) {
+    try {
+      if (await needsMfaStepUp(supabase)) {
+        const url = new URL(MFA_VERIFY_PATH, request.url);
+        url.searchParams.set("next", pathname);
+        return copyCookies(response, NextResponse.redirect(url));
+      }
+    } catch {
+      // Treat as not needing step-up — see comment above.
+    }
   }
 
   if (isAuth && isAuthRoute) {

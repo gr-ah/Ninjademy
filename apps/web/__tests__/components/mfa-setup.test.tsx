@@ -144,15 +144,38 @@ describe("MfaSetup", () => {
     expect(await screen.findByRole("button", { name: /enable/i })).toBeInTheDocument();
   });
 
-  it("removes an enrolled factor after confirming", async () => {
+  it("removes an enrolled factor after a fresh code challenge", async () => {
     mockListFactors.mockResolvedValue({ data: { all: [verifiedFactor], totp: [verifiedFactor] }, error: null });
+    mockChallenge.mockResolvedValue({ data: { id: "challenge-1" }, error: null });
+    mockVerify.mockResolvedValue({ data: { access_token: "t" }, error: null });
     mockUnenroll.mockResolvedValue({ data: { id: "factor-1" }, error: null });
 
     render(<MfaSetup />);
     await userEvent.click(await screen.findByRole("button", { name: /remove/i }));
+    await userEvent.type(screen.getByPlaceholderText(/6-digit code/i), "123456");
     await userEvent.click(screen.getByRole("button", { name: /^remove$/i }));
 
+    expect(mockChallenge).toHaveBeenCalledWith({ factorId: "factor-1" });
+    expect(mockVerify).toHaveBeenCalledWith({
+      factorId: "factor-1",
+      challengeId: "challenge-1",
+      code: "123456",
+    });
     expect(mockUnenroll).toHaveBeenCalledWith({ factorId: "factor-1" });
     expect(await screen.findByRole("button", { name: /enable/i })).toBeInTheDocument();
+  });
+
+  it("shows an inline error and does not unenroll when the removal code is wrong", async () => {
+    mockListFactors.mockResolvedValue({ data: { all: [verifiedFactor], totp: [verifiedFactor] }, error: null });
+    mockChallenge.mockResolvedValue({ data: { id: "challenge-1" }, error: null });
+    mockVerify.mockResolvedValue({ data: null, error: { message: "Invalid code" } });
+
+    render(<MfaSetup />);
+    await userEvent.click(await screen.findByRole("button", { name: /remove/i }));
+    await userEvent.type(screen.getByPlaceholderText(/6-digit code/i), "000000");
+    await userEvent.click(screen.getByRole("button", { name: /^remove$/i }));
+
+    expect(await screen.findByText("Invalid code")).toBeInTheDocument();
+    expect(mockUnenroll).not.toHaveBeenCalled();
   });
 });

@@ -133,12 +133,16 @@ export type WrongQuestion = { prompt: string; options: string[] | null; answer: 
 
 export async function getWrongQuestionsFromSession(
   supabase: DBClient,
-  sessionId: string
+  sessionId: string,
+  userId: string
 ): Promise<WrongQuestion[]> {
   // answer is locked to a RPC that verifies the caller owns this session
-  // (see 049_lock_down_questions_answer_columns.sql)
+  // (see 049_lock_down_questions_answer_columns.sql). p_user_id is only
+  // trusted when called via the service-role admin client (delegate/
+  // play-as-child mode) — see 056_fix_delegate_question_rpcs.sql.
   const { data } = (await supabase.rpc("get_wrong_questions", {
     p_session_id: sessionId,
+    p_user_id: userId,
   })) as { data: WrongQuestion[] | null };
   return data ?? [];
 }

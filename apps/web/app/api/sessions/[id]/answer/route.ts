@@ -79,7 +79,7 @@ export async function POST(
 
   // Fetch question, subject level, and this session's existing answer record in parallel
   const [question, subjectLevel, existing] = await Promise.all([
-    getQuestion(supabase, questionId),
+    getQuestion(supabase, questionId, userId),
     getSubjectLevel(supabase, userId, session.subject as Subject),
     getAnswerRecord(supabase, sessionId, questionId),
   ]);

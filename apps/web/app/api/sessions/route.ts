@@ -100,7 +100,7 @@ export async function POST(req: Request) {
       if (lastSession) {
         const [correctCount, wrongQuestions] = await Promise.all([
           countCorrectInSession(supabase, lastSession.id),
-          getWrongQuestionsFromSession(supabase, lastSession.id),
+          getWrongQuestionsFromSession(supabase, lastSession.id, userId),
         ]);
         if (wrongQuestions.length >= 2 && correctCount / getQuestionsPerLevel(currentLevel) < PASS_THRESHOLD) {
           remedialQuestions = await generateRemedialQuestions(

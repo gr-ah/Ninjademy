@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Easing,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -77,9 +78,11 @@ export default function SignInScreen() {
     >
       {/* Logo row */}
       <View style={styles.logoRow}>
-        <View style={styles.logoIcon}>
-          <Text style={styles.logoEmoji}>🥷</Text>
-        </View>
+        <Image
+          source={require("../../assets/adaptive-icon.png")}
+          style={styles.logoIcon}
+          accessibilityLabel="Mochi the Ninjademy mascot"
+        />
         <Text style={styles.logoText}>Ninjademy</Text>
       </View>
 
@@ -211,12 +214,7 @@ const makeStyles = (c: Colors) =>
     height: 28,
     borderRadius: 6,
     backgroundColor: c.brand,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoEmoji: {
-    fontSize: 16,
-    lineHeight: 20,
+    resizeMode: "contain",
   },
   logoText: {
     fontSize: 20,

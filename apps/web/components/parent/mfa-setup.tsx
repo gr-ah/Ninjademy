@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { createClient } from "@/lib/supabase-browser";
 import type { Factor } from "@supabase/supabase-js";
 
@@ -54,6 +53,17 @@ export function MfaSetup() {
   async function handleEnable() {
     setError(null);
     setIsPending(true);
+
+    // A page refresh (or any exit) mid-enrollment loses pendingFactorId, leaving
+    // an unverified factor behind. enroll() defaults to an empty friendly_name
+    // and Supabase rejects a second factor with the same one, so clear any
+    // stray unverified TOTP factor before trying again.
+    const { data: existing } = await supabase.auth.mfa.listFactors();
+    const stale = existing?.all.find((f) => f.factor_type === "totp" && f.status === "unverified");
+    if (stale) {
+      await supabase.auth.mfa.unenroll({ factorId: stale.id });
+    }
+
     const { data, error: err } = await supabase.auth.mfa.enroll({
       factorType: "totp",
       issuer: "Ninjademy",
@@ -167,13 +177,15 @@ export function MfaSetup() {
       <form onSubmit={handleVerify} className="flex flex-col gap-3">
         <h3 className="text-sm font-medium text-kid-text">Scan with your authenticator app</h3>
         {qrCode && (
-          <Image
-            src={`data:image/svg+xml;utf8,${encodeURIComponent(qrCode)}`}
-            alt="QR code for authenticator app setup"
-            width={160}
-            height={160}
-            unoptimized
-            className="rounded-lg bg-white p-2 self-start"
+          <div
+            role="img"
+            aria-label="QR code for authenticator app setup"
+            className="rounded-lg bg-white p-2 self-start w-40 h-40 [&>svg]:w-full [&>svg]:h-full"
+            // qr_code is SVG markup from our own enroll() call, not user input —
+            // an <img src="data:image/svg+xml,..."> data URI failed to render
+            // for Supabase's real (much larger, matrix-heavy) generated SVGs,
+            // so inject the markup directly instead.
+            dangerouslySetInnerHTML={{ __html: qrCode }}
           />
         )}
         {secret && (

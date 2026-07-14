@@ -60,7 +60,7 @@ test.describe("Parent MFA (TOTP) setup", () => {
   test("clicking Enable shows a QR code, manual secret, and code input", async ({ page }) => {
     await page.goto("/parent/settings");
     await page.getByRole("button", { name: "Enable" }).click();
-    await expect(page.getByAltText("QR code for authenticator app setup")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("img", { name: "QR code for authenticator app setup" })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/Can't scan\?/)).toBeVisible();
     await expect(page.getByPlaceholder("6-digit code")).toBeVisible();
     // Clean up the unverified factor this test created.

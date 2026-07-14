@@ -12,7 +12,8 @@ vi.mock("next/server", async (importOriginal) => {
   return { ...actual, after: vi.fn((fn: () => void) => fn()) };
 });
 
-const mockAdminUpsert = vi.fn().mockResolvedValue({ error: null });
+const mockBlackBeltUpsert = vi.fn().mockResolvedValue({ error: null });
+const mockBeltAchievementUpsert = vi.fn().mockResolvedValue({ error: null });
 // subject_levels/session_questions writes moved to the admin client — reset
 // per-test via makeSupabase()'s levelUpsert/recordUpdate params below.
 let adminLevelUpsert: unknown = { error: null };
@@ -22,7 +23,8 @@ vi.mock("@/lib/supabase-admin", () => ({
     from: (table: string) => {
       if (table === "subject_levels") return { upsert: () => Promise.resolve(adminLevelUpsert) };
       if (table === "session_questions") return { update: () => chain(adminRecordUpdate) };
-      return { upsert: mockAdminUpsert };
+      if (table === "belt_achievements") return { upsert: mockBeltAchievementUpsert };
+      return { upsert: mockBlackBeltUpsert };
     },
   })),
 }));
@@ -124,7 +126,8 @@ beforeEach(() => {
   vi.mocked(createClient).mockResolvedValue(makeSupabase() as unknown as Awaited<ReturnType<typeof createClient>>);
   vi.mocked(sendLevelUpPush).mockClear();
   vi.mocked(sendBlackBeltAchievedPush).mockClear();
-  mockAdminUpsert.mockClear();
+  mockBlackBeltUpsert.mockClear();
+  mockBeltAchievementUpsert.mockClear();
 });
 
 describe("POST /api/sessions/[id]/answer", () => {
@@ -273,14 +276,14 @@ describe("POST /api/sessions/[id]/answer", () => {
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
     expect(data.newLevel).toBe(91);
-    expect(mockAdminUpsert).toHaveBeenCalledWith(
+    expect(mockBlackBeltUpsert).toHaveBeenCalledWith(
       { user_id: "user-1", subject: "math" },
       { onConflict: "user_id,subject", ignoreDuplicates: true }
     );
     expect(sendBlackBeltAchievedPush).toHaveBeenCalledWith("user-1", "math");
   });
 
-  it("leveling up below the Black Belt boundary does not record an achievement", async () => {
+  it("leveling up below the Black Belt boundary does not record a black_belt_achievements row", async () => {
     vi.mocked(createClient).mockResolvedValue(
       makeSupabase({
         sessionAnsweredCount: 20,
@@ -290,8 +293,56 @@ describe("POST /api/sessions/[id]/answer", () => {
     const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
     const { data } = await res.json();
     expect(data.leveledUp).toBe(true);
-    expect(mockAdminUpsert).not.toHaveBeenCalled();
+    expect(mockBlackBeltUpsert).not.toHaveBeenCalled();
     expect(sendBlackBeltAchievedPush).not.toHaveBeenCalled();
+  });
+
+  it("crossing a belt boundary (level 10 to 11) records a belt_achievements row", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        subjectLevel: { data: { xp: 100, level: 10 } },
+        sessionAnsweredCount: 20,
+        sessionCorrectCount: 16,
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.newLevel).toBe(11);
+    expect(mockBeltAchievementUpsert).toHaveBeenCalledWith(
+      { user_id: "user-1", subject: "math", belt_index: 1 },
+      { onConflict: "user_id,subject,belt_index", ignoreDuplicates: true }
+    );
+  });
+
+  it("leveling up within the same belt (level 5 to 6) does not record a belt_achievements row", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        sessionAnsweredCount: 20,
+        sessionCorrectCount: 16,
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.leveledUp).toBe(true);
+    expect(data.newLevel).toBe(6);
+    expect(mockBeltAchievementUpsert).not.toHaveBeenCalled();
+  });
+
+  it("crossing into Black Belt (level 90 to 91) also records a belt_achievements row", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        subjectLevel: { data: { xp: 100, level: 90 } },
+        sessionAnsweredCount: 20,
+        sessionCorrectCount: 16,
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", answer: "4" }), routeParams);
+    const { data } = await res.json();
+    expect(data.newLevel).toBe(91);
+    expect(mockBeltAchievementUpsert).toHaveBeenCalledWith(
+      { user_id: "user-1", subject: "math", belt_index: 9 },
+      { onConflict: "user_id,subject,belt_index", ignoreDuplicates: true }
+    );
   });
 
   it("all 20 answered with less than 70% correct does not level up", async () => {

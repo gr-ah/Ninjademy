@@ -141,6 +141,12 @@ export default async function ParentDashboardPage({
             Edit
           </Link>
           <Link
+            href={`/parent/children/${childId}/certificates`}
+            className="text-xs text-kid-text-tertiary hover:text-kid-text-secondary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Certificates
+          </Link>
+          <Link
             href="/parent/children/new"
             className="text-xs text-brand-400 hover:text-brand-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >

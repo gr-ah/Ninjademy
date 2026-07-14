@@ -193,6 +193,21 @@ export async function POST(
   if (leveledUp) {
     after(() => sendLevelUpPush(userId, session.subject as Subject, newLevel));
 
+    const newBeltIndex = getBeltIndexForLevel(newLevel);
+    const beltCrossed = newBeltIndex > getBeltIndexForLevel(currentLevel);
+
+    if (beltCrossed) {
+      after(async () => {
+        const { error } = await createAdminClient()
+          .from("belt_achievements")
+          .upsert(
+            { user_id: userId, subject: session.subject, belt_index: newBeltIndex },
+            { onConflict: "user_id,subject,belt_index", ignoreDuplicates: true }
+          );
+        if (error) console.error("belt_achievements upsert failed:", error.message);
+      });
+    }
+
     const justReachedBlackBelt =
       getBeltIndexForLevel(newLevel) === BLACK_BELT_INDEX &&
       getBeltIndexForLevel(currentLevel) < BLACK_BELT_INDEX;

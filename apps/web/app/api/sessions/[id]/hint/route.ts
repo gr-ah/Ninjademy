@@ -49,7 +49,7 @@ export async function POST(
     );
   }
 
-  const question = await getFullQuestion(supabase, questionId);
+  const question = await getFullQuestion(supabase, questionId, userId);
   if (!question) {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Question not found" },

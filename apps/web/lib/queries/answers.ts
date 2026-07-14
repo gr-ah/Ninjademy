@@ -16,12 +16,15 @@ type AnswerRecord = { answered_at: string | null; correct: boolean | null; serve
 
 export async function getQuestion(
   supabase: DBClient,
-  questionId: string
+  questionId: string,
+  userId: string
 ): Promise<QuestionRow | null> {
   // answer/explanation are locked to a RPC that verifies the caller was
-  // actually served this question (see 049_lock_down_questions_answer_columns.sql)
+  // actually served this question (see 049_lock_down_questions_answer_columns.sql).
+  // p_user_id is only trusted when called via the service-role admin client
+  // (delegate/play-as-child mode) — see 056_fix_delegate_question_rpcs.sql.
   const { data } = await supabase
-    .rpc("get_question_detail", { p_question_id: questionId })
+    .rpc("get_question_detail", { p_question_id: questionId, p_user_id: userId })
     .single();
   return data as QuestionRow | null;
 }
@@ -107,10 +110,11 @@ type FullQuestionRow = { prompt: string; options: string[] | null; answer: strin
 
 export async function getFullQuestion(
   supabase: DBClient,
-  questionId: string
+  questionId: string,
+  userId: string
 ): Promise<FullQuestionRow | null> {
   const { data } = await supabase
-    .rpc("get_question_detail", { p_question_id: questionId })
+    .rpc("get_question_detail", { p_question_id: questionId, p_user_id: userId })
     .single();
   return data as FullQuestionRow | null;
 }

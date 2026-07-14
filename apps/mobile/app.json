@@ -28,6 +28,7 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
+      "expo-apple-authentication",
       "./plugins/withFmtPatch",
       "./plugins/withOrientations",
       "./plugins/withNetworkSecurityConfig"

@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { getEntitlement } from "@/lib/queries/users";
 import { isBillingEnabled } from "@/lib/entitlements";
 import { ParentSettingsForm } from "@/components/parent/parent-settings-form";
+import { MfaSetup } from "@/components/parent/mfa-setup";
 import { PasscodeSetup } from "@/components/parent/passcode-setup";
 import { ReminderOptInToggle } from "@/components/parent/reminder-opt-in-toggle";
 import { BillingSection } from "@/components/parent/billing-section";
@@ -50,6 +51,11 @@ export default async function ParentSettingsPage() {
           />
         </section>
       )}
+
+      <section style={card}>
+        <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Security</h2>
+        <MfaSetup />
+      </section>
 
       <section style={card}>
         <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Passcode</h2>

@@ -14,8 +14,13 @@ import {
   pauseChild,
   resetSubjectProgress,
   updateReminderOptIn,
+  updateParentEmail,
+  removeChild,
   deleteParentAccount,
 } from "@/app/(app)/parent/actions";
+
+const AAL_OK = { data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null };
+const AAL_NEEDS_STEP_UP = { data: { currentLevel: "aal1", nextLevel: "aal2" }, error: null };
 
 // A chainable mock that resolves to `result` when awaited or when .single() is called
 function chain(result: unknown) {
@@ -41,6 +46,8 @@ function makeRegularClient({
   // getChildren's select ("id, email, name, paused, created_at") is
   // distinguished from verifyChildOwnership's ("id") by column string below.
   usersChildren = { data: [] as unknown[] },
+  aal = AAL_OK as unknown,
+  updateUser = { data: {}, error: null as unknown },
 } = {}) {
   return {
     from: vi.fn((table: string) => {
@@ -50,6 +57,10 @@ function makeRegularClient({
         update: () => chain(usersUpdate),
       };
     }),
+    auth: {
+      mfa: { getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue(aal) },
+      updateUser: vi.fn().mockResolvedValue(updateUser),
+    },
   };
 }
 
@@ -273,5 +284,102 @@ describe("deleteParentAccount", () => {
     );
     const result = await deleteParentAccount();
     expect(result.error).toBe("delete failed");
+  });
+
+  it("blocks deletion when MFA is enrolled but the session hasn't stepped up", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeRegularClient({ aal: AAL_NEEDS_STEP_UP }) as never);
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await deleteParentAccount();
+    expect(result.error).toBe("Please verify your authenticator app code, then try again.");
+    expect(adminMock.auth.admin.deleteUser).not.toHaveBeenCalled();
+  });
+});
+
+// ── updateParentEmail ──────────────────────────────────────────────────────
+
+describe("updateParentEmail", () => {
+  it("returns error when profile is null", async () => {
+    vi.mocked(getProfile).mockResolvedValue(null);
+    const result = await updateParentEmail("new@test.com");
+    expect(result.error).toBe("Unauthorized");
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("returns error when profile is not a parent", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...parentProfile, role: "student" } as never);
+    const result = await updateParentEmail("new@test.com");
+    expect(result.error).toBe("Unauthorized");
+  });
+
+  it("blocks the change when MFA is enrolled but the session hasn't stepped up", async () => {
+    const mockClient = makeRegularClient({ aal: AAL_NEEDS_STEP_UP });
+    vi.mocked(createClient).mockResolvedValue(mockClient as never);
+    const result = await updateParentEmail("new@test.com");
+    expect(result.error).toBe("Please verify your authenticator app code, then try again.");
+    expect(mockClient.auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("updates the email and returns null error on success", async () => {
+    const mockClient = makeRegularClient();
+    vi.mocked(createClient).mockResolvedValue(mockClient as never);
+    const result = await updateParentEmail("new@test.com");
+    expect(mockClient.auth.updateUser).toHaveBeenCalledWith({ email: "new@test.com" });
+    expect(result.error).toBeNull();
+  });
+
+  it("surfaces the updateUser error", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeRegularClient({ updateUser: { data: {}, error: { message: "email taken" } } }) as never
+    );
+    const result = await updateParentEmail("new@test.com");
+    expect(result.error).toBe("email taken");
+  });
+});
+
+// ── removeChild ────────────────────────────────────────────────────────────
+
+describe("removeChild", () => {
+  it("returns error when unauthenticated", async () => {
+    vi.mocked(getUser).mockResolvedValue(null);
+    const result = await removeChild(childId, true);
+    expect(result.error).toBe("Unauthorized");
+    expect(createClient).not.toHaveBeenCalled();
+  });
+
+  it("blocks removal when MFA is enrolled but the session hasn't stepped up", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeRegularClient({ aal: AAL_NEEDS_STEP_UP }) as never);
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await removeChild(childId, true);
+    expect(result.error).toBe("Please verify your authenticator app code, then try again.");
+    expect(adminMock.auth.admin.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("returns error when the child isn't owned by this parent", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeRegularClient({ usersSingle: { data: null } }) as never
+    );
+    const result = await removeChild(childId, true);
+    expect(result.error).toBe("Not your child");
+  });
+
+  it("hard-deletes via admin.auth.admin.deleteUser", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeRegularClient() as never);
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await removeChild(childId, true);
+    expect(adminMock.auth.admin.deleteUser).toHaveBeenCalledWith(childId);
+    expect(result.error).toBeNull();
+  });
+
+  it("soft-unlinks (clears parent_id) when hard is false", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeRegularClient() as never);
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await removeChild(childId, false);
+    expect(adminMock.auth.admin.deleteUser).not.toHaveBeenCalled();
+    expect(adminMock.from).toHaveBeenCalledWith("users");
+    expect(result.error).toBeNull();
   });
 });

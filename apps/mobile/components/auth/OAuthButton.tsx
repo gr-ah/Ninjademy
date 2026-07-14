@@ -1,10 +1,13 @@
 import { supabase } from "@/lib/supabase";
 import { FontAwesome } from "@expo/vector-icons";
+import * as AppleAuthentication from "expo-apple-authentication";
+import * as Crypto from "expo-crypto";
 import * as Linking from "expo-linking";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -19,6 +22,59 @@ interface OAuthButtonProps {
 }
 
 export function OAuthButton({ provider, onError }: OAuthButtonProps) {
+  if (Platform.OS === "ios" && provider === "apple") {
+    return <NativeAppleButton onError={onError} />;
+  }
+  return <RedirectOAuthButton provider={provider} onError={onError} />;
+}
+
+function NativeAppleButton({ onError }: { onError: (msg: string) => void }) {
+  return (
+    <AppleAuthentication.AppleAuthenticationButton
+      buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+      buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+      cornerRadius={8}
+      style={styles.appleNative}
+      onPress={async () => {
+        onError("");
+        try {
+          const rawNonce = Crypto.randomUUID();
+          const hashedNonce = await Crypto.digestStringAsync(
+            Crypto.CryptoDigestAlgorithm.SHA256,
+            rawNonce,
+          );
+          const credential = await AppleAuthentication.signInAsync({
+            requestedScopes: [
+              AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+              AppleAuthentication.AppleAuthenticationScope.EMAIL,
+            ],
+            nonce: hashedNonce,
+          });
+          if (!credential.identityToken) {
+            throw new Error("No identity token returned");
+          }
+          const { error } = await supabase.auth.signInWithIdToken({
+            provider: "apple",
+            token: credential.identityToken,
+            nonce: rawNonce,
+          });
+          if (error) throw error;
+        } catch (err) {
+          if (
+            err instanceof Error &&
+            "code" in err &&
+            err.code === "ERR_REQUEST_CANCELED"
+          ) {
+            return;
+          }
+          onError(err instanceof Error ? err.message : "Sign in failed");
+        }
+      }}
+    />
+  );
+}
+
+function RedirectOAuthButton({ provider, onError }: OAuthButtonProps) {
   const [loading, setLoading] = useState(false);
   const isGoogle = provider === "google";
 
@@ -91,6 +147,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 16,
+  },
+  appleNative: {
+    width: "100%",
+    height: 46,
   },
   pressed: { opacity: 0.85 },
   inner: {

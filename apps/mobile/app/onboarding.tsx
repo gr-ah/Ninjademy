@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,10 +16,23 @@ import { isMinor } from "@/lib/age";
 
 type Intent = "student" | "parent";
 
+type Star = { top: `${number}%`; left: `${number}%`; size: number; opacity: number };
+
+function makeStars(count: number): Star[] {
+  return Array.from({ length: count }, () => ({
+    top: `${Math.random() * 100}%`,
+    left: `${Math.random() * 100}%`,
+    size: Math.random() < 0.7 ? 2 : 3,
+    opacity: 0.25 + Math.random() * 0.5,
+  }));
+}
+
 export default function OnboardingScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
+  const stars = useMemo(() => makeStars(50), []);
+  const starColor = scheme === "dark" ? "#ffffff" : colors.brand;
   const user = useAuthStore((s) => s.user);
   const applyProfile = useAuthStore((s) => s.applyProfile);
 
@@ -91,9 +105,11 @@ export default function OnboardingScreen() {
     setSent(true);
   };
 
+  let content: ReactNode;
+
   if (sent) {
-    return (
-      <View style={styles.container}>
+    content = (
+      <>
         <Text style={styles.title}>We&apos;ve emailed your parent</Text>
         <Text style={styles.body}>
           Ask your parent or guardian to open the email and approve your account. They&apos;ll
@@ -105,13 +121,11 @@ export default function OnboardingScreen() {
         >
           <Text style={styles.buttonText}>Back to sign in</Text>
         </Pressable>
-      </View>
+      </>
     );
-  }
-
-  if (minorStep) {
-    return (
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+  } else if (minorStep) {
+    content = (
+      <>
         <Text style={styles.title}>Ask a parent</Text>
         <Text style={styles.body}>
           You need a parent or guardian to set up your account. Enter their email and we&apos;ll
@@ -141,86 +155,143 @@ export default function OnboardingScreen() {
         <Pressable style={[styles.button, loading && styles.buttonDisabled]} onPress={handleConsentSubmit} disabled={loading}>
           <Text style={styles.buttonText}>{loading ? "Sending…" : "Ask my parent"}</Text>
         </Pressable>
-      </ScrollView>
+      </>
+    );
+  } else {
+    content = (
+      <>
+        <Text style={styles.title}>Welcome to Ninjademy</Text>
+        <Text style={styles.body}>Tell us when you were born so we can set things up correctly.</Text>
+
+        <Text style={styles.label}>Birth month (1–12)</Text>
+        <TextInput
+          style={styles.input}
+          value={month}
+          onChangeText={setMonth}
+          placeholder="6"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="number-pad"
+          maxLength={2}
+          editable={!loading}
+        />
+        <Text style={styles.label}>Birth year</Text>
+        <TextInput
+          style={styles.input}
+          value={year}
+          onChangeText={setYear}
+          placeholder="2015"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="number-pad"
+          maxLength={4}
+          editable={!loading}
+        />
+
+        <Text style={styles.label}>I&apos;m setting up Ninjademy as a…</Text>
+        <View style={styles.segment} accessibilityRole="radiogroup">
+          {(["student", "parent"] as Intent[]).map((value) => {
+            const active = intent === value;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+                onPress={() => setIntent(value)}
+                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+              >
+                <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
+                  {value === "student" ? "Learner" : "Parent"}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Pressable style={[styles.button, loading && styles.buttonDisabled]} onPress={handleAgeSubmit} disabled={loading}>
+          <Text style={styles.buttonText}>{loading ? "Saving…" : "Continue"}</Text>
+        </Pressable>
+      </>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>Welcome to Ninjademy</Text>
-      <Text style={styles.body}>Tell us when you were born so we can set things up correctly.</Text>
-
-      <Text style={styles.label}>Birth month (1–12)</Text>
-      <TextInput
-        style={styles.input}
-        value={month}
-        onChangeText={setMonth}
-        placeholder="6"
-        placeholderTextColor={colors.textMuted}
-        keyboardType="number-pad"
-        maxLength={2}
-        editable={!loading}
-      />
-      <Text style={styles.label}>Birth year</Text>
-      <TextInput
-        style={styles.input}
-        value={year}
-        onChangeText={setYear}
-        placeholder="2015"
-        placeholderTextColor={colors.textMuted}
-        keyboardType="number-pad"
-        maxLength={4}
-        editable={!loading}
-      />
-
-      <Text style={styles.label}>I&apos;m setting up Ninjademy as a…</Text>
-      <View style={styles.segment} accessibilityRole="radiogroup">
-        {(["student", "parent"] as Intent[]).map((value) => {
-          const active = intent === value;
-          return (
-            <Pressable
-              key={value}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: active }}
-              onPress={() => setIntent(value)}
-              style={[styles.segmentBtn, active && styles.segmentBtnActive]}
-            >
-              <Text style={[styles.segmentText, active && styles.segmentTextActive]}>
-                {value === "student" ? "Learner" : "Parent"}
-              </Text>
-            </Pressable>
-          );
-        })}
+    <View style={styles.root}>
+      <View style={styles.starfield} pointerEvents="none">
+        {stars.map((s, i) => (
+          <View
+            key={i}
+            style={[
+              styles.star,
+              {
+                top: s.top,
+                left: s.left,
+                width: s.size,
+                height: s.size,
+                opacity: s.opacity,
+                backgroundColor: starColor,
+              },
+            ]}
+          />
+        ))}
       </View>
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable style={[styles.button, loading && styles.buttonDisabled]} onPress={handleAgeSubmit} disabled={loading}>
-        <Text style={styles.buttonText}>{loading ? "Saving…" : "Continue"}</Text>
-      </Pressable>
-    </ScrollView>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.logoRow}>
+          <Image
+            source={require("../assets/adaptive-icon.png")}
+            style={styles.logoIcon}
+            accessibilityLabel="Mochi the Ninjademy mascot"
+          />
+          <Text style={styles.logoText}>Ninjademy</Text>
+        </View>
+        {content}
+      </ScrollView>
+    </View>
   );
 }
 
 const makeStyles = (c: Colors) =>
   StyleSheet.create({
-    container: { flexGrow: 1, backgroundColor: c.bg, padding: 24, gap: 10, justifyContent: "center" },
-    title: { fontSize: 22, fontWeight: "800", color: c.text },
-    body: { fontSize: 14, color: c.textSecondary, marginBottom: 8, lineHeight: 20 },
-    label: { fontSize: 12, color: c.textMuted, marginTop: 8 },
+    root: { flex: 1, backgroundColor: c.kidBg },
+    starfield: { ...StyleSheet.absoluteFillObject },
+    star: { position: "absolute", borderRadius: 999 },
+    container: { flexGrow: 1, padding: 24, gap: 10, justifyContent: "center" },
+    logoRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      alignSelf: "center",
+      marginBottom: 16,
+    },
+    logoIcon: {
+      width: 28,
+      height: 28,
+      borderRadius: 6,
+      backgroundColor: c.brand,
+      resizeMode: "contain",
+    },
+    logoText: {
+      fontSize: 20,
+      fontWeight: "900",
+      color: c.brand,
+      letterSpacing: -0.3,
+    },
+    title: { fontSize: 22, fontWeight: "800", color: c.kidText },
+    body: { fontSize: 14, color: c.kidTextSecondary, marginBottom: 8, lineHeight: 20 },
+    label: { fontSize: 12, color: c.kidTextSecondary, marginTop: 8 },
     input: {
       borderWidth: 1,
-      borderColor: c.borderStrong,
+      borderColor: c.kidBorder,
       borderRadius: 8,
       paddingHorizontal: 12,
       paddingVertical: 10,
       fontSize: 16,
-      color: c.text,
-      backgroundColor: c.surface,
+      color: c.kidText,
+      backgroundColor: c.kidSurface,
     },
-    segment: { flexDirection: "row", borderWidth: 1, borderColor: c.border, borderRadius: 8, overflow: "hidden" },
-    segmentBtn: { flex: 1, paddingVertical: 12, alignItems: "center", backgroundColor: c.surface },
+    segment: { flexDirection: "row", borderWidth: 1, borderColor: c.kidBorder, borderRadius: 8, overflow: "hidden" },
+    segmentBtn: { flex: 1, paddingVertical: 12, alignItems: "center", backgroundColor: c.kidSurface },
     segmentBtnActive: { backgroundColor: c.brand },
-    segmentText: { fontSize: 14, color: c.textSecondary },
+    segmentText: { fontSize: 14, color: c.kidTextSecondary },
     segmentTextActive: { color: c.onBrand, fontWeight: "600" },
     error: { fontSize: 13, color: c.error, marginTop: 4 },
     button: {

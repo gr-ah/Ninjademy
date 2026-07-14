@@ -1,7 +1,7 @@
 import { useAuthStore } from "@/lib/store";
 import { Link, Stack } from "expo-router";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme, type Colors } from "@/lib/theme";
 
@@ -14,7 +14,14 @@ export default function AppLayout() {
     <View style={styles.root}>
       <SafeAreaView edges={["top"]} style={styles.headerWrap}>
         <View style={styles.header}>
-          <Text style={styles.brand}>Ninjademy</Text>
+          <View style={styles.brandRow}>
+            <Image
+              source={require("../../assets/adaptive-icon.png")}
+              style={styles.brandIcon}
+              accessibilityLabel="Mochi the Ninjademy mascot"
+            />
+            <Text style={styles.brand}>Ninjademy</Text>
+          </View>
           <View style={styles.right}>
             <Text style={styles.email} numberOfLines={1}>
               {user?.email}
@@ -53,6 +60,8 @@ const makeStyles = (c: Colors) =>
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
+    brandRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    brandIcon: { width: 18, height: 18, borderRadius: 4, backgroundColor: c.brand },
     brand: { fontSize: 14, fontWeight: "600", color: c.brand },
     right: { flexDirection: "row", alignItems: "center", gap: 12, flexShrink: 1 },
     email: { fontSize: 12, color: c.textMuted, flexShrink: 1 },

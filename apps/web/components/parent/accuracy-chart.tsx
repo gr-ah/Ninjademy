@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { DailyAccuracyPoint } from "@ninjademy/types";
+import type { DailyAccuracyPoint, WeeklyAccuracyPoint } from "@ninjademy/types";
 
 // Recharts uses useLayoutEffect internally — must be client-only
 const Chart = dynamic(() => import("./accuracy-chart-inner").then((m) => m.AccuracyChartInner), {
@@ -9,6 +9,12 @@ const Chart = dynamic(() => import("./accuracy-chart-inner").then((m) => m.Accur
   loading: () => <div className="h-48 bg-surface rounded-md animate-pulse" />,
 });
 
-export function AccuracyChart({ data }: { data: DailyAccuracyPoint[] }) {
-  return <Chart data={data} />;
+interface Props {
+  data: DailyAccuracyPoint[];
+  weeklyData: WeeklyAccuracyPoint[];
+  sessionCount: number;
+}
+
+export function AccuracyChart({ data, weeklyData, sessionCount }: Props) {
+  return <Chart data={data} weeklyData={weeklyData} sessionCount={sessionCount} />;
 }

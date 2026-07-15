@@ -27,10 +27,24 @@ const SUBJECTS = ["math", "reading", "science", "writing", "coding"] as const;
 
 // React.cache() deduplicates calls within a single server render tree,
 // so layout + page both calling getUser() results in one network round-trip.
+//
+// Client creation and the auth call are both inside this try/catch, mirroring
+// middleware.ts's identical guard: createClient() throws synchronously on a
+// missing/malformed env var, and separately, supabase.auth.getUser() refreshes
+// the session when the access token has expired — which happens on the very
+// next request after a long-idle tab, including the redirect right after
+// sign-out, since the root layout calls this on every route. An
+// already-rotated or invalid refresh token throws there too instead of
+// returning a normal {error}. Treat either as signed-out rather than crashing
+// the whole app to global-error.tsx.
 export const getUser = cache(async () => {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  return user;
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    return user;
+  } catch {
+    return null;
+  }
 });
 
 export const getProfile = cache(async (): Promise<UserProfile | null> => {

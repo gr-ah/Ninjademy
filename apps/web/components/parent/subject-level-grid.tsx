@@ -32,6 +32,22 @@ export function SubjectLevelGrid({ levels, childId, childName }: SubjectLevelGri
     Object.fromEntries(levels.map((l) => [l.subject, l.level])) as Partial<Record<Subject, number>>
   );
 
+  // Only the subject closest to leveling up shows the "N levels to next belt"
+  // callout per belt color, so the same belt name doesn't repeat across cards.
+  const milestoneSubjectByBelt = new Map<number, { subject: string; levelsToNextBelt: number }>();
+  for (const subject of SUBJECTS) {
+    const lvl = levelMap[subject];
+    const xp = lvl?.xp ?? 0;
+    const level = lvl?.level ?? 1;
+    const beltIndex = getBeltIndexForLevel(level);
+    if (xp === 0 || !BELTS[beltIndex + 1]) continue;
+    const levelsToNextBelt = LEVELS_PER_BELT - getLevelWithinBelt(level) + 1;
+    const current = milestoneSubjectByBelt.get(beltIndex);
+    if (!current || levelsToNextBelt < current.levelsToNextBelt) {
+      milestoneSubjectByBelt.set(beltIndex, { subject, levelsToNextBelt });
+    }
+  }
+
   return (
     <>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
@@ -44,8 +60,10 @@ export function SubjectLevelGrid({ levels, childId, childName }: SubjectLevelGri
           const { Icon } = config;
           const belt = getBeltForLevel(level);
           const levelWithinBelt = getLevelWithinBelt(level);
-          const nextBelt = BELTS[getBeltIndexForLevel(level) + 1];
+          const beltIndex = getBeltIndexForLevel(level);
+          const nextBelt = BELTS[beltIndex + 1];
           const levelsToNextBelt = LEVELS_PER_BELT - levelWithinBelt + 1;
+          const showMilestone = xp !== 0 && !!nextBelt && milestoneSubjectByBelt.get(beltIndex)?.subject === subject;
           return (
             <button
               key={subject}
@@ -88,12 +106,12 @@ export function SubjectLevelGrid({ levels, childId, childName }: SubjectLevelGri
                 >
                   Not started · ~10 min first lesson
                 </span>
-              ) : nextBelt ? (
+              ) : showMilestone ? (
                 <span
                   className="text-[11px] font-semibold rounded-lg px-2 py-1.5"
                   style={{ color: "var(--color-brand-400)", background: "color-mix(in srgb, var(--color-brand-400) 14%, transparent)" }}
                 >
-                  🎯 {levelsToNextBelt} {levelsToNextBelt === 1 ? "level" : "levels"} to {nextBelt.name}
+                  🎯 {levelsToNextBelt} {levelsToNextBelt === 1 ? "level" : "levels"} to {nextBelt?.name}
                 </span>
               ) : null}
             </button>

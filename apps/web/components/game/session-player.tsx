@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import type { Subject } from "@ninjademy/types";
@@ -17,6 +17,8 @@ import { StatChip } from "@/components/kid/stat-chip";
 import { BeltUpModal } from "@/components/kid/belt-up-modal";
 import { LevelUpModal } from "@/components/kid/level-up-modal";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SoundToggle } from "@/components/kid/sound-toggle";
+import { useSound } from "@/lib/sound/use-sound";
 export type { ClientQuestion } from "@/lib/questions";
 
 interface AnswerResult {
@@ -65,9 +67,25 @@ export function SessionPlayer({
   initialLevel,
   initialFirstAttemptsAnswered,
 }: SessionPlayerProps) {
+  const { play } = useSound();
+
+  // Tracks the deferred xpTick/streakPop/beltUp timeouts from handleSubmit so
+  // they can be cancelled if the player moves on before they fire — otherwise
+  // a stale cue can bleed into the next question.
+  const soundTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const scheduleSound = (fn: () => void, delay: number) => {
+    soundTimeoutsRef.current.push(setTimeout(fn, delay));
+  };
+  const clearScheduledSounds = () => {
+    soundTimeoutsRef.current.forEach(clearTimeout);
+    soundTimeoutsRef.current = [];
+  };
+  useEffect(() => clearScheduledSounds, []);
+
   useEffect(() => {
     useSessionStore.getState().initSession(sessionId, questions, initialXp);
-  }, [sessionId]); // intentionally omit questions/initialXp — init runs once per session
+    play("sessionStart");
+  }, [sessionId]); // intentionally omit questions/initialXp/play — init runs once per session
 
   const { queue, currentIndex, sessionXP, markAnswered, requeueCurrent, advance } = useSessionStore();
 
@@ -116,6 +134,7 @@ export function SessionPlayer({
 
   const handleSubmit = async () => {
     if (!selectedAnswer) return;
+    play("tap");
     const questionSnapshot = question;
     setSubmitting(true);
     setSubmitError(null);
@@ -150,18 +169,30 @@ export function SessionPlayer({
 
       const newStreak = result.correct ? streak + 1 : 0;
       setStreak(newStreak);
-      setStreakCheer(getStreakCheer(newStreak));
+      const cheer = getStreakCheer(newStreak);
+      setStreakCheer(cheer);
 
       setPhase("feedback");
 
       // Route level-up to the right modal: BeltUpModal for belt crossings, LevelUpModal within-belt
+      let beltChanged = false;
       if (result.leveledUp) {
-        const beltChanged = getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name;
+        beltChanged = getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name;
         if (beltChanged) {
           setShowBeltUp(true);
         } else {
           setShowLevelUp(true);
         }
+      }
+
+      // Timing mirrors the sound design spec: correct chime immediate, XP
+      // tick +250ms, streak-pop +380ms (only on the same cadence as the
+      // visual streak cheer), belt-up fanfare +500ms.
+      if (result.correct) {
+        play("correct");
+        scheduleSound(() => play("xpTick"), 250);
+        if (cheer) scheduleSound(() => play("streakPop"), 380);
+        if (beltChanged) scheduleSound(() => play("beltUp"), 500);
       }
     } catch (err) {
       setSubmitError(
@@ -194,6 +225,8 @@ export function SessionPlayer({
   };
 
   const handleNext = async () => {
+    play("tap");
+    clearScheduledSounds();
     if (currentIndex + 1 >= queue.length) {
       setFinishing(true);
       try {
@@ -241,6 +274,8 @@ export function SessionPlayer({
   };
 
   const handleQuit = async () => {
+    play("tap");
+    clearScheduledSounds();
     setQuitting(true);
     try {
       await fetch(`/api/sessions/${sessionId}/end`, { method: "POST" });
@@ -316,7 +351,8 @@ export function SessionPlayer({
         position: "relative",
       }}
     >
-      <div style={{ position: "absolute", top: 16, right: 16, zIndex: 1 }}>
+      <div style={{ position: "absolute", top: 16, right: 16, zIndex: 1, display: "flex", gap: 8 }}>
+        <SoundToggle />
         <ThemeToggle variant="kid" />
       </div>
 
@@ -326,7 +362,10 @@ export function SessionPlayer({
           subject={subject}
           newLevel={lastResult.newLevel}
           xpEarned={lastResult.xpEarned}
-          onContinue={() => setShowBeltUp(false)}
+          onContinue={() => {
+            play("tap");
+            setShowBeltUp(false);
+          }}
         />
       )}
 
@@ -335,7 +374,10 @@ export function SessionPlayer({
           subject={subject}
           newLevel={lastResult.newLevel}
           xpEarned={lastResult.xpEarned}
-          onContinue={() => setShowLevelUp(false)}
+          onContinue={() => {
+            play("tap");
+            setShowLevelUp(false);
+          }}
         />
       )}
 

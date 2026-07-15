@@ -18,6 +18,7 @@ import { useRouter } from "expo-router";
 import type { Subject, SubjectLevel } from "@ninjademy/types";
 import { useTheme, type Colors } from "@/lib/theme";
 import { SubjectResetModal } from "@/components/dashboard/SubjectResetModal";
+import { useSound } from "@/lib/sound/use-sound";
 
 export default function DashboardScreen() {
   const { width, height } = useWindowDimensions();
@@ -33,6 +34,7 @@ export default function DashboardScreen() {
   const pendingSync = useSyncStore((s) => s.pendingCount);
   const lastSyncedAt = useSyncStore((s) => s.lastSyncedAt);
   const [resetSubject, setResetSubject] = useState<Subject | null>(null);
+  const { play } = useSound();
 
   useEffect(() => {
     if (!user) {
@@ -98,7 +100,10 @@ export default function DashboardScreen() {
             return (
               <View key={subject} style={styles.cardWrap}>
                 <Pressable
-                  onPress={() => router.push({ pathname: "/(app)/subject/[subject]", params: { subject } })}
+                  onPress={() => {
+                    play("dojoSelect");
+                    router.push({ pathname: "/(app)/subject/[subject]", params: { subject } });
+                  }}
                   style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
                 >
                   <Text style={[styles.subjectLabel, { color: config.color }]}>{config.label.toUpperCase()}</Text>

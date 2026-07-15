@@ -7,6 +7,7 @@ import { ParentSettingsForm } from "@/components/parent/parent-settings-form";
 import { MfaSetup } from "@/components/parent/mfa-setup";
 import { PasscodeSetup } from "@/components/parent/passcode-setup";
 import { ReminderOptInToggle } from "@/components/parent/reminder-opt-in-toggle";
+import { WeeklyReportOptInToggle } from "@/components/parent/weekly-report-opt-in-toggle";
 import { BillingSection } from "@/components/parent/billing-section";
 import { DeleteAccountSection } from "@/components/parent/delete-account-section";
 
@@ -64,7 +65,10 @@ export default async function ParentSettingsPage() {
 
       <section style={card}>
         <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Notifications</h2>
-        <ReminderOptInToggle currentOptIn={profile.daily_reminder_opt_in} />
+        <div className="flex flex-col gap-4">
+          <ReminderOptInToggle currentOptIn={profile.daily_reminder_opt_in} />
+          <WeeklyReportOptInToggle currentOptIn={profile.weekly_report_opt_in} />
+        </div>
       </section>
 
       <section style={card}>

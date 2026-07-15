@@ -296,6 +296,22 @@ export async function updateReminderOptIn(
   return { error: null };
 }
 
+// Gates the Sunday weekly-report email (get_weekly_report_data).
+export async function updateWeeklyReportOptIn(
+  enabled: boolean
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("users")
+    .update({ weekly_report_opt_in: enabled })
+    .eq("id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/parent/settings");
+  return { error: null };
+}
+
 // ── Passcode ──────────────────────────────────────────────────────────────────
 
 export async function setParentPasscode(

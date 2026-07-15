@@ -3,8 +3,15 @@
 import { useState } from "react";
 import type { Subject } from "@ninjademy/types";
 import { SUBJECTS, XP_PER_LEVEL, SUBJECT_CONFIG } from "@/lib/subject-config";
-import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT, readableTextOn } from "@/lib/belts";
+import { BELTS, getBeltForLevel, getBeltIndexForLevel, getLevelWithinBelt, LEVELS_PER_BELT, readableTextOn } from "@/lib/belts";
+import { groupSubjectsByGrade, gradeLabel } from "@/lib/curriculum-grade-groups";
 import { PlayAsSubjectModal } from "@/components/parent/play-as-subject-modal";
+
+function formatSubjectList(labels: string[]): string {
+  if (labels.length === 1) return labels[0]!;
+  if (labels.length === 2) return `${labels[0]} & ${labels[1]}`;
+  return `${labels.slice(0, -1).join(", ")} & ${labels[labels.length - 1]}`;
+}
 
 interface SubjectRow {
   subject: string;
@@ -21,6 +28,9 @@ interface SubjectLevelGridProps {
 export function SubjectLevelGrid({ levels, childId, childName }: SubjectLevelGridProps) {
   const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
   const [confirmSubject, setConfirmSubject] = useState<Subject | null>(null);
+  const gradeGroups = groupSubjectsByGrade(
+    Object.fromEntries(levels.map((l) => [l.subject, l.level])) as Partial<Record<Subject, number>>
+  );
 
   return (
     <>
@@ -34,6 +44,8 @@ export function SubjectLevelGrid({ levels, childId, childName }: SubjectLevelGri
           const { Icon } = config;
           const belt = getBeltForLevel(level);
           const levelWithinBelt = getLevelWithinBelt(level);
+          const nextBelt = BELTS[getBeltIndexForLevel(level) + 1];
+          const levelsToNextBelt = LEVELS_PER_BELT - levelWithinBelt + 1;
           return (
             <button
               key={subject}
@@ -69,9 +81,35 @@ export function SubjectLevelGrid({ levels, childId, childName }: SubjectLevelGri
                 </div>
                 <span className="text-xs text-kid-text-tertiary">{xp} XP</span>
               </div>
+              {xp === 0 ? (
+                <span
+                  className="text-[11px] text-kid-text-tertiary text-center rounded-lg px-2 py-1.5"
+                  style={{ border: "1px dashed var(--kid-border)" }}
+                >
+                  Not started · ~10 min first lesson
+                </span>
+              ) : nextBelt ? (
+                <span
+                  className="text-[11px] font-semibold rounded-lg px-2 py-1.5"
+                  style={{ color: "var(--color-brand-400)", background: "color-mix(in srgb, var(--color-brand-400) 14%, transparent)" }}
+                >
+                  🎯 {levelsToNextBelt} {levelsToNextBelt === 1 ? "level" : "levels"} to {nextBelt.name}
+                </span>
+              ) : null}
             </button>
           );
         })}
+      </div>
+
+      <div
+        className="mt-4 flex flex-col gap-1 p-3 text-center"
+        style={{ border: "1px dashed var(--kid-border)", borderRadius: 14 }}
+      >
+        {gradeGroups.map((g) => (
+          <p key={g.grade} className="text-[11px] text-kid-text-tertiary">
+            {formatSubjectList(g.subjects.map((s) => SUBJECT_CONFIG[s].label))} — {gradeLabel(g.grade)} standards
+          </p>
+        ))}
       </div>
 
       {confirmSubject && (

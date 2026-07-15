@@ -130,6 +130,12 @@ export interface DailyAccuracyPoint {
   accuracy: number;
 }
 
+export interface WeeklyAccuracyPoint {
+  weekStart: string;
+  subject: Subject;
+  accuracy: number;
+}
+
 // Leaderboard & Hall of Fame
 export type LeaderboardPeriod = "week" | "month" | "all";
 

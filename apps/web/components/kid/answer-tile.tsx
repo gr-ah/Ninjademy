@@ -15,8 +15,8 @@ interface AnswerTileProps {
 }
 
 export function AnswerTile({ selected = false, correct = false, children, style, ...rest }: AnswerTileProps) {
-  let background = "var(--color-kid-surface-raised, #2e2a60)";
-  let border = "1px solid var(--kid-border, rgba(255,255,255,.08))";
+  let background = "var(--color-kid-surface-raised, #37317a)";
+  let border = "1px solid var(--kid-border-strong, rgba(255,255,255,.14))";
   let color = "var(--color-kid-text-tile, #c9c4ea)";
 
   if (correct) {

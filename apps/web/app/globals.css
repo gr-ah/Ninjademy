@@ -102,7 +102,7 @@
   /* Kid Zone — light */
   --kid-bg: #e8e6f5;
   --kid-surface: #f5f4fb;
-  --kid-surface-raised: #f5f4fb;
+  --kid-surface-raised: #ffffff;
   --kid-surface-sunken: #ddd9ef;
   --kid-text: #1e1b3a;
   --kid-text-secondary: #4b466e;
@@ -135,7 +135,7 @@
   /* Kid Zone — dark */
   --kid-bg: #181634;
   --kid-surface: #242152;
-  --kid-surface-raised: #2e2a60;
+  --kid-surface-raised: #37317a;
   --kid-surface-sunken: #1c1940;
   --kid-text: #f6f4ff;
   --kid-text-secondary: #b7b2dc;

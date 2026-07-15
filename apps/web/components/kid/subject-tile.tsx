@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Subject } from "@ninjademy/types";
 import { SUBJECT_CONFIG } from "@/lib/subject-config";
+import { soundManager } from "@/lib/sound/sound-manager";
 
 const STYLES = {
   math:    { bg: "var(--color-subject-math)",    text: "var(--color-subject-math-text)",    detail: "var(--color-subject-math-detail)" },
@@ -25,6 +26,7 @@ export function SubjectTile({ subject, beltName, levelWithinBelt, levelsPerBelt,
   return (
     <Link
       href={`/subject/${subject}`}
+      onClick={() => soundManager.play("dojoSelect")}
       style={{
         display: "flex",
         flexDirection: "column",

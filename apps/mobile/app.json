@@ -31,7 +31,8 @@
       "expo-apple-authentication",
       "./plugins/withFmtPatch",
       "./plugins/withOrientations",
-      "./plugins/withNetworkSecurityConfig"
+      "./plugins/withNetworkSecurityConfig",
+      "expo-audio"
     ],
     "extra": {
       "router": {

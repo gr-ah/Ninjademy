@@ -7,6 +7,7 @@ import { useTheme, type Colors } from "@/lib/theme";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { apiFetch, getAuthHeader, ApiError } from "@/lib/game-api";
 import { isMinor } from "@/lib/age";
+import { useSoundStore } from "@/lib/sound-store";
 
 const API_URL = process.env["EXPO_PUBLIC_API_URL"] ?? "http://localhost:3000";
 
@@ -30,6 +31,9 @@ export default function SettingsScreen() {
   // spreads parentId onto `user`), so fetched directly here like reminderOptIn.
   const [isParent, setIsParent] = useState(false);
   const [isEligibleStudent, setIsEligibleStudent] = useState(false);
+
+  const soundMuted = useSoundStore((s) => s.muted);
+  const toggleSoundMuted = useSoundStore((s) => s.toggleMute);
 
   useEffect(() => {
     if (!userId) return;
@@ -102,6 +106,16 @@ export default function SettingsScreen() {
         <Switch
           value={reminderOptIn}
           onValueChange={toggleReminder}
+          trackColor={{ false: colors.border, true: colors.brand }}
+        />
+      </View>
+
+      <Text style={styles.heading}>Sound</Text>
+      <View style={styles.row}>
+        <Text style={styles.rowText}>Game sounds</Text>
+        <Switch
+          value={!soundMuted}
+          onValueChange={toggleSoundMuted}
           trackColor={{ false: colors.border, true: colors.brand }}
         />
       </View>

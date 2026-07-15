@@ -90,6 +90,28 @@ describe("SubjectLevelGrid", () => {
     expect(screen.getByText("🎯 1 level to Yellow Belt")).toBeInTheDocument();
   });
 
+  it("shows the milestone only for the subject closest to the next belt when several share a belt", () => {
+    // All three are White Belt; math (Lv 3) is closest to Yellow Belt, so only it gets the callout.
+    render(<SubjectLevelGrid levels={[
+      { subject: "math", level: 3, xp: 250 },
+      { subject: "reading", level: 2, xp: 45 },
+      { subject: "science", level: 1, xp: 30 },
+    ]} {...props} />);
+    expect(screen.getByText("🎯 8 levels to Yellow Belt")).toBeInTheDocument();
+    expect(screen.queryByText(/9 levels to Yellow Belt/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/10 levels to Yellow Belt/)).not.toBeInTheDocument();
+  });
+
+  it("shows one milestone per belt when subjects are on different belts", () => {
+    // math is Yellow Belt (level 11), reading stays White Belt (level 2) — each gets its own callout.
+    render(<SubjectLevelGrid levels={[
+      { subject: "math", level: 11, xp: 10 },
+      { subject: "reading", level: 2, xp: 45 },
+    ]} {...props} />);
+    expect(screen.getByText("🎯 10 levels to Orange Belt")).toBeInTheDocument();
+    expect(screen.getByText("🎯 9 levels to Yellow Belt")).toBeInTheDocument();
+  });
+
   it("omits the milestone once a subject is at the final belt", () => {
     // level 100 = Black Belt, level 10 within belt — no next belt to show
     render(<SubjectLevelGrid levels={[{ subject: "math", level: 100, xp: 50 }]} {...props} />);

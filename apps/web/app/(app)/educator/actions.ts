@@ -19,6 +19,10 @@ import { MAX_BULK_IMPORT_ROWS } from "@/lib/csv";
 
 const MFA_STEP_UP_ERROR = "Please verify your authenticator app code, then try again.";
 const MAX_USERNAME_ATTEMPTS = 20;
+// Matches the schools/classes name CHECK constraints added in
+// 068_school_class_name_length.sql — enforced here too so a too-long name
+// surfaces as a friendly error instead of a raw Postgres constraint message.
+const MAX_NAME_LENGTH = 100;
 
 // See parent/actions.ts's identical helper for the fail-closed rationale —
 // these actions are the destructive/sensitive mutations, called far less
@@ -118,6 +122,7 @@ export async function createSchoolAndUpgrade(name: string): Promise<{ error: str
   if (profile.role === "admin") return { error: "Not available for admin accounts" };
   const trimmedName = name.trim();
   if (!trimmedName) return { error: "Enter a school name" };
+  if (trimmedName.length > MAX_NAME_LENGTH) return { error: `School name must be ${MAX_NAME_LENGTH} characters or fewer` };
 
   // Check actual school_staff membership rather than role === "educator":
   // an educator can end up with no school (e.g. removed as the last staff
@@ -163,6 +168,7 @@ export async function updateSchoolBranding(
 
   const trimmedName = name.trim();
   if (!trimmedName) return { error: "Enter a school name" };
+  if (trimmedName.length > MAX_NAME_LENGTH) return { error: `School name must be ${MAX_NAME_LENGTH} characters or fewer` };
   if (accentColor && !/^#[0-9a-fA-F]{6}$/.test(accentColor)) return { error: "Enter a valid hex color" };
 
   const { error } = await supabase
@@ -251,6 +257,7 @@ export async function createClass(name: string): Promise<{ error: string | null;
   if (!school) return { error: "Create a school first" };
   const trimmedName = name.trim();
   if (!trimmedName) return { error: "Enter a class name" };
+  if (trimmedName.length > MAX_NAME_LENGTH) return { error: `Class name must be ${MAX_NAME_LENGTH} characters or fewer` };
 
   const { data, error } = await supabase
     .from("classes")
@@ -270,6 +277,7 @@ export async function renameClass(classId: string, name: string): Promise<{ erro
   if (!owns) return { error: "Not your class" };
   const trimmedName = name.trim();
   if (!trimmedName) return { error: "Enter a class name" };
+  if (trimmedName.length > MAX_NAME_LENGTH) return { error: `Class name must be ${MAX_NAME_LENGTH} characters or fewer` };
 
   const { error } = await supabase.from("classes").update({ name: trimmedName }).eq("id", classId);
   if (error) return { error: error.message };

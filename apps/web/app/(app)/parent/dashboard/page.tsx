@@ -8,6 +8,13 @@ import { SubjectLevelGrid } from "@/components/parent/subject-level-grid";
 import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
+import {
+  pauseChild,
+  updateChildLeaderboardOptOut,
+  updateChildHintsDisabled,
+  resetSubjectProgress,
+  resetSessionHistory,
+} from "@/app/(app)/parent/actions";
 import { SwitchToChildButton } from "@/components/parent/switch-to-child-button";
 import { WeekSummaryStrip } from "@/components/parent/week-summary-strip";
 import { AchievementBanner } from "@/components/parent/achievement-banner";
@@ -216,10 +223,15 @@ export default async function ParentDashboardPage({
           <section style={card}>
             <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Controls</h2>
             <PrivacyControls
-              childId={childId}
+              userId={childId}
               paused={selectedChild.paused}
               leaderboardOptOut={selectedChild.leaderboardOptOut}
               hintsDisabled={selectedChild.hintsDisabled}
+              onTogglePause={pauseChild}
+              onToggleLeaderboardOptOut={updateChildLeaderboardOptOut}
+              onToggleHintsDisabled={updateChildHintsDisabled}
+              onResetSubject={resetSubjectProgress}
+              onResetHistory={resetSessionHistory}
             />
           </section>
         </div>

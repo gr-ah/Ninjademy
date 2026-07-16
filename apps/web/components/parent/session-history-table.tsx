@@ -19,6 +19,11 @@ interface Props {
   page: number;
   hasMore: boolean;
   childId: string;
+  // Appended verbatim to the pagination hrefs (e.g. "&classId=abc") — the
+  // educator dashboard needs to preserve a classId query param across pages
+  // that this component's own href pattern would otherwise drop, since it
+  // fully replaces the query string rather than merging into it.
+  extraQuery?: string;
 }
 
 function renderRow(entry: ActivityEntry) {
@@ -50,7 +55,7 @@ function renderRow(entry: ActivityEntry) {
   );
 }
 
-export function SessionHistoryTable({ sessions, resets = [], page, hasMore, childId }: Props) {
+export function SessionHistoryTable({ sessions, resets = [], page, hasMore, childId, extraQuery = "" }: Props) {
   if (!sessions.length) {
     return (
       <p className="text-sm text-kid-text-tertiary">No completed sessions in the last 30 days.</p>
@@ -106,7 +111,7 @@ export function SessionHistoryTable({ sessions, resets = [], page, hasMore, chil
       <div className="flex gap-3 text-xs text-kid-text-tertiary">
         {page > 1 && (
           <Link
-            href={`?childId=${childId}&page=${page - 1}`}
+            href={`?childId=${childId}&page=${page - 1}${extraQuery}`}
             className="hover:text-kid-text-secondary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             ← Prev
@@ -114,7 +119,7 @@ export function SessionHistoryTable({ sessions, resets = [], page, hasMore, chil
         )}
         {hasMore && (
           <Link
-            href={`?childId=${childId}&page=${page + 1}`}
+            href={`?childId=${childId}&page=${page + 1}${extraQuery}`}
             className="hover:text-kid-text-secondary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Next →

@@ -1,0 +1,194 @@
+import { describe, it, expect } from "vitest";
+import {
+  verifyStudentAccess,
+  verifyClassOwnership,
+  getStaffSchool,
+  getStaffRole,
+  getClassesForSchool,
+  getRosterForClass,
+} from "@/lib/queries/schools";
+
+// Chainable mock resolving to `result` from whichever terminal method
+// (.single()/.limit()/await) the code under test actually calls.
+function chain(result: unknown) {
+  const self: Record<string, unknown> = {
+    select: () => self,
+    eq: () => self,
+    order: () => self,
+    limit: () => Promise.resolve(result),
+    single: () => Promise.resolve(result),
+    then: (res: (v: unknown) => unknown, rej: (e: unknown) => unknown) => Promise.resolve(result).then(res, rej),
+  };
+  return self;
+}
+
+function makeSupabase(tableResults: Record<string, unknown>) {
+  return {
+    from: (table: string) => {
+      if (!(table in tableResults)) throw new Error(`unexpected table ${table}`);
+      return chain(tableResults[table]);
+    },
+  } as unknown as Parameters<typeof verifyStudentAccess>[0];
+}
+
+describe("verifyStudentAccess", () => {
+  it("returns false when the caller has no school", async () => {
+    const supabase = makeSupabase({ school_staff: { data: null } });
+    expect(await verifyStudentAccess(supabase, "student-1", "staff-1")).toBe(false);
+  });
+
+  it("returns true when the student is rostered in one of the staff's school's classes", async () => {
+    const supabase = makeSupabase({
+      school_staff: { data: { school_id: "school-1" } },
+      class_students: { data: [{ class_id: "class-1" }] },
+    });
+    expect(await verifyStudentAccess(supabase, "student-1", "staff-1")).toBe(true);
+  });
+
+  it("returns false when the student isn't in any of the staff's classes", async () => {
+    const supabase = makeSupabase({
+      school_staff: { data: { school_id: "school-1" } },
+      class_students: { data: [] },
+    });
+    expect(await verifyStudentAccess(supabase, "student-1", "staff-1")).toBe(false);
+  });
+});
+
+describe("verifyClassOwnership", () => {
+  it("returns false when the caller has no school", async () => {
+    const supabase = makeSupabase({ school_staff: { data: null } });
+    expect(await verifyClassOwnership(supabase, "class-1", "staff-1")).toBe(false);
+  });
+
+  it("returns true when the class belongs to the staff's school", async () => {
+    const supabase = makeSupabase({
+      school_staff: { data: { school_id: "school-1" } },
+      classes: { data: { id: "class-1" } },
+    });
+    expect(await verifyClassOwnership(supabase, "class-1", "staff-1")).toBe(true);
+  });
+
+  it("returns false when the class belongs to a different school", async () => {
+    const supabase = makeSupabase({
+      school_staff: { data: { school_id: "school-1" } },
+      classes: { data: null },
+    });
+    expect(await verifyClassOwnership(supabase, "class-1", "staff-1")).toBe(false);
+  });
+});
+
+describe("getStaffSchool", () => {
+  it("returns null when the user has no school_staff row", async () => {
+    const supabase = makeSupabase({ school_staff: { data: null } });
+    expect(await getStaffSchool(supabase, "staff-1")).toBeNull();
+  });
+
+  it("maps the joined school row to the School type", async () => {
+    const supabase = makeSupabase({
+      school_staff: {
+        data: {
+          schools: {
+            id: "school-1",
+            name: "Lincoln Elementary",
+            logo_url: null,
+            accent_color: "#4ade80",
+            created_by: "staff-1",
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        },
+      },
+    });
+    const school = await getStaffSchool(supabase, "staff-1");
+    expect(school).toEqual({
+      id: "school-1",
+      name: "Lincoln Elementary",
+      logoUrl: null,
+      accentColor: "#4ade80",
+      createdBy: "staff-1",
+      createdAt: "2026-01-01T00:00:00Z",
+    });
+  });
+});
+
+describe("getStaffRole", () => {
+  it("returns null when the user has no school_staff row", async () => {
+    const supabase = makeSupabase({ school_staff: { data: null } });
+    expect(await getStaffRole(supabase, "staff-1")).toBeNull();
+  });
+
+  it("returns the staff_role", async () => {
+    const supabase = makeSupabase({ school_staff: { data: { staff_role: "owner" } } });
+    expect(await getStaffRole(supabase, "staff-1")).toBe("owner");
+  });
+});
+
+describe("getClassesForSchool", () => {
+  it("extracts studentCount from the class_students count aggregate, defaulting to 0", async () => {
+    const supabase = makeSupabase({
+      classes: {
+        data: [
+          {
+            id: "class-1",
+            school_id: "school-1",
+            name: "Room 4",
+            created_at: "2026-01-01T00:00:00Z",
+            class_students: [{ count: 3 }],
+          },
+          {
+            id: "class-2",
+            school_id: "school-1",
+            name: "Room 5",
+            created_at: "2026-01-02T00:00:00Z",
+            class_students: [],
+          },
+        ],
+      },
+    });
+    const classes = await getClassesForSchool(supabase, "school-1");
+    expect(classes[0]).toMatchObject({ id: "class-1", studentCount: 3 });
+    expect(classes[1]).toMatchObject({ id: "class-2", studentCount: 0 });
+  });
+});
+
+describe("getRosterForClass", () => {
+  it("maps joined student rows and defaults nullable flags to false", async () => {
+    const supabase = makeSupabase({
+      class_students: {
+        data: [
+          {
+            student: {
+              id: "student-1",
+              name: "Ava Chen",
+              username: "ava_chen",
+              paused: null,
+              leaderboard_opt_out: null,
+              hints_disabled: true,
+              created_at: "2026-01-01T00:00:00Z",
+            },
+          },
+        ],
+      },
+    });
+    const roster = await getRosterForClass(supabase, "class-1");
+    expect(roster).toEqual([
+      {
+        id: "student-1",
+        name: "Ava Chen",
+        username: "ava_chen",
+        classId: "class-1",
+        paused: false,
+        leaderboardOptOut: false,
+        hintsDisabled: true,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+    ]);
+  });
+
+  it("filters out rows whose joined student is null", async () => {
+    const supabase = makeSupabase({
+      class_students: { data: [{ student: null }] },
+    });
+    const roster = await getRosterForClass(supabase, "class-1");
+    expect(roster).toEqual([]);
+  });
+});

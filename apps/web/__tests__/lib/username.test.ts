@@ -5,6 +5,7 @@ import {
   usernameToEmail,
   isSyntheticEmail,
   parseLoginIdentifier,
+  generateUsernameCandidate,
   SYNTHETIC_EMAIL_DOMAIN,
 } from "@/lib/username";
 
@@ -49,6 +50,30 @@ describe("usernameToEmail / isSyntheticEmail", () => {
     expect(isSyntheticEmail(usernameToEmail("alex"))).toBe(true);
     expect(isSyntheticEmail("ALEX@" + SYNTHETIC_EMAIL_DOMAIN.toUpperCase())).toBe(true);
     expect(isSyntheticEmail("parent@example.com")).toBe(false);
+  });
+});
+
+describe("generateUsernameCandidate", () => {
+  it("slugifies a name into a valid username", () => {
+    const candidate = generateUsernameCandidate("Ava Chen");
+    expect(candidate).toBe("ava_chen");
+    expect(isValidUsername(candidate)).toBe(true);
+  });
+
+  it("appends a numeric suffix on non-zero attempts", () => {
+    expect(generateUsernameCandidate("Ava Chen", 1)).toBe("ava_chen2");
+    expect(generateUsernameCandidate("Ava Chen", 2)).toBe("ava_chen3");
+  });
+
+  it("falls back to a student_ prefix when the slug is too short", () => {
+    const candidate = generateUsernameCandidate("A");
+    expect(candidate.length).toBeGreaterThanOrEqual(3);
+    expect(isValidUsername(candidate)).toBe(true);
+  });
+
+  it("never exceeds the 20-char username cap", () => {
+    const candidate = generateUsernameCandidate("A Very Long Student Full Name Indeed", 5);
+    expect(candidate.length).toBeLessThanOrEqual(20);
   });
 });
 

@@ -43,7 +43,7 @@ export async function middleware(request: NextRequest) {
 
   // /consent/<token> must be reachable by a parent who isn't signed in yet so
   // they can authenticate and approve a child's request.
-  const PUBLIC_PREFIXES = ["/auth", "/consent"];
+  const PUBLIC_PREFIXES = ["/auth", "/consent", "/educator-invite"];
   const PUBLIC_STATIC = ["/robots.txt", "/sitemap.xml", "/favicon.ico"];
   const PUBLIC_LEGAL_PATHS = ["/about", "/terms", "/privacy", "/refund-policy"];
   const isPublic =

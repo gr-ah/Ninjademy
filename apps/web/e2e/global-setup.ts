@@ -2,18 +2,52 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import * as fs from "fs";
 import * as path from "path";
 
-export const AUTH_STATE_FILE        = path.join(__dirname, "../playwright/.auth/user.json");
-export const AUTH_STATE_FILE_MOBILE = path.join(__dirname, "../playwright/.auth/user-mobile.json");
-export const AUTH_STATE_FILE_PARENT = path.join(__dirname, "../playwright/.auth/user-parent.json");
+export const AUTH_STATE_FILE          = path.join(__dirname, "../playwright/.auth/user.json");
+export const AUTH_STATE_FILE_MOBILE   = path.join(__dirname, "../playwright/.auth/user-mobile.json");
+export const AUTH_STATE_FILE_PARENT   = path.join(__dirname, "../playwright/.auth/user-parent.json");
+export const AUTH_STATE_FILE_EDUCATOR = path.join(__dirname, "../playwright/.auth/user-educator.json");
 
 const TEST_PASSWORD = process.env["TEST_USER_PASSWORD"] ?? "E2e-Test_Local#1!";
+
+// Ensures the educator fixture has a school + owner staff row — unlike
+// parent/student, /educator/dashboard redirects to /educator/onboarding
+// without one. Idempotent: a prior run's school_staff row is reused as-is.
+async function ensureEducatorFixtureSchool(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any, any, any>,
+  userId: string,
+  email: string
+): Promise<void> {
+  const { data: existing } = await supabase
+    .from("school_staff")
+    .select("school_id")
+    .eq("user_id", userId)
+    .single();
+  if (existing) return;
+
+  const { data: school, error: schoolError } = await supabase
+    .from("schools")
+    .insert({ name: "E2E Test School", created_by: userId })
+    .select("id")
+    .single();
+  if (schoolError || !school) {
+    throw new Error(`[global-setup] failed to create fixture school for ${email}: ${schoolError?.message}`);
+  }
+
+  const { error: staffError } = await supabase
+    .from("school_staff")
+    .insert({ user_id: userId, school_id: (school as { id: string }).id, staff_role: "owner" });
+  if (staffError) {
+    throw new Error(`[global-setup] failed to create fixture school_staff row for ${email}: ${staffError.message}`);
+  }
+}
 
 async function signInAndSave(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabase: SupabaseClient<any, any, any>,
   email: string,
   statePath: string,
-  role: "student" | "parent" = "student"
+  role: "student" | "parent" | "educator" = "student"
 ): Promise<void> {
   // Create user — falls back to listUsers+update if already exists.
   const { data: newUser } = await supabase.auth.admin.createUser({
@@ -65,6 +99,11 @@ async function signInAndSave(
     { id: userId, email, name: email.split("@")[0], role, birth_month: 1, birth_year: 1990 },
     { onConflict: "id" }
   );
+
+  if (role === "educator") {
+    await ensureEducatorFixtureSchool(supabase, userId, email);
+  }
+
   // Reset (not ignoreDuplicates) — otherwise level/xp accumulate across every
   // CI run forever and eventually cross the free entitlement cap, causing the
   // paywall to appear mid-suite instead of a deterministic, always-playable
@@ -116,7 +155,7 @@ async function signInAndSave(
 export default async function globalSetup() {
   // Ensure all auth state files always exist so Playwright never crashes on a
   // missing storageState path. Real credentials below will overwrite these.
-  for (const statePath of [AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE, AUTH_STATE_FILE_PARENT]) {
+  for (const statePath of [AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE, AUTH_STATE_FILE_PARENT, AUTH_STATE_FILE_EDUCATOR]) {
     if (!fs.existsSync(statePath)) {
       fs.mkdirSync(path.dirname(statePath), { recursive: true });
       fs.writeFileSync(statePath, JSON.stringify({ cookies: [], origins: [] }, null, 2));
@@ -143,5 +182,8 @@ export default async function globalSetup() {
   }
   if (process.env["TEST_USER_EMAIL_PARENT"]) {
     await signInAndSave(supabase, process.env["TEST_USER_EMAIL_PARENT"], AUTH_STATE_FILE_PARENT, "parent");
+  }
+  if (process.env["TEST_USER_EMAIL_EDUCATOR"]) {
+    await signInAndSave(supabase, process.env["TEST_USER_EMAIL_EDUCATOR"], AUTH_STATE_FILE_EDUCATOR, "educator");
   }
 }

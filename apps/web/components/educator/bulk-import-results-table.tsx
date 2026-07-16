@@ -2,6 +2,13 @@
 
 import type { BulkImportResultRow } from "@ninjademy/types";
 
+// name comes from the educator's CSV/paste input — prefix a leading
+// =/+/-/@ with a single quote so spreadsheet apps (Excel/Sheets) render it
+// as text instead of evaluating it as a formula on open.
+function escapeCsvCell(value: string): string {
+  return /^[=+\-@]/.test(value) ? `'${value}` : value;
+}
+
 // Plaintext temp passwords are never persisted server-side after this
 // response — this client-side export is the only chance to hand them off in
 // bulk, so build the CSV by hand rather than pulling in a library for it.
@@ -9,7 +16,7 @@ function downloadCredentials(results: BulkImportResultRow[]) {
   const successRows = results.filter((r) => r.status === "success");
   const lines = [
     "name,username,temporary_password",
-    ...successRows.map((r) => `${r.name},${r.username ?? ""},${r.temporaryPassword ?? ""}`),
+    ...successRows.map((r) => `${escapeCsvCell(r.name)},${r.username ?? ""},${r.temporaryPassword ?? ""}`),
   ];
   const blob = new Blob([lines.join("\n")], { type: "text/csv" });
   const url = URL.createObjectURL(blob);

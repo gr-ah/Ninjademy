@@ -514,6 +514,10 @@ export async function inviteStaffMember(
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
   const supabase = await createClient();
+  // Gated like removeStaffMember/deleteStudentAccount: an invite can grant
+  // "owner" (full school control), so it gets the same step-up check as
+  // other staff-membership mutations.
+  if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const role = await getStaffRole(supabase, profile.id);
   if (role !== "owner") return { error: "Only the school owner can invite staff" };
   const school = await getStaffSchool(supabase, profile.id);

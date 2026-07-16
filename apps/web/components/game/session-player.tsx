@@ -57,6 +57,7 @@ interface SessionPlayerProps {
   initialXp: number;
   initialLevel: number;
   initialFirstAttemptsAnswered: number;
+  hintsDisabled: boolean;
 }
 
 export function SessionPlayer({
@@ -66,6 +67,7 @@ export function SessionPlayer({
   initialXp,
   initialLevel,
   initialFirstAttemptsAnswered,
+  hintsDisabled,
 }: SessionPlayerProps) {
   const { play } = useSound();
 
@@ -443,7 +445,7 @@ export function SessionPlayer({
           {/* Hint + scribble pad toggle */}
           {phase === "question" && (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 16 }}>
-              {hint ? (
+              {!hintsDisabled && (hint ? (
                 <div
                   style={{
                     background: "rgba(99,102,241,.08)",
@@ -472,7 +474,7 @@ export function SessionPlayer({
                 >
                   {loadingHint ? "Getting hint…" : "Get a Hint"}
                 </button>
-              )}
+              ))}
               <button
                 onClick={() => {
                   setScribbleOpen(true);

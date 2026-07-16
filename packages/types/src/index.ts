@@ -83,6 +83,7 @@ export interface ChildProfile {
   username?: string | null;
   paused: boolean;
   leaderboardOptOut: boolean;
+  hintsDisabled: boolean;
   createdAt: string;
 }
 

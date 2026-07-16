@@ -102,3 +102,26 @@ export async function setChildLeaderboardOptOut(
     .eq("parent_id", parentId);
   return { error };
 }
+
+export async function setChildHintsDisabled(
+  supabase: DBClient,
+  childId: string,
+  parentId: string,
+  disabled: boolean
+) {
+  const { error } = await supabase
+    .from("users")
+    .update({ hints_disabled: disabled })
+    .eq("id", childId)
+    .eq("parent_id", parentId);
+  return { error };
+}
+
+export async function getHintsDisabled(supabase: DBClient, userId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("users")
+    .select("hints_disabled")
+    .eq("id", userId)
+    .single();
+  return (data as { hints_disabled: boolean | null } | null)?.hints_disabled ?? false;
+}

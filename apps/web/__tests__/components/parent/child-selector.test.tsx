@@ -14,8 +14,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 const children: ChildProfile[] = [
-  { id: "c-1", name: "Alice", email: "alice@example.com", paused: false, leaderboardOptOut: false, createdAt: "2026-01-01" },
-  { id: "c-2", name: "Bob",   email: "bob@example.com",   paused: true,  leaderboardOptOut: false, createdAt: "2026-01-02" },
+  { id: "c-1", name: "Alice", email: "alice@example.com", paused: false, leaderboardOptOut: false, hintsDisabled: false, createdAt: "2026-01-01" },
+  { id: "c-2", name: "Bob",   email: "bob@example.com",   paused: true,  leaderboardOptOut: false, hintsDisabled: false, createdAt: "2026-01-02" },
 ];
 
 beforeEach(() => {

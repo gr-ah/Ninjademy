@@ -72,6 +72,7 @@ export default function GameScreen() {
   const [results, setResults] = useState<ResultEntry[]>([]);
   const [currentLevel, setCurrentLevel] = useState(1);
   const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(0);
+  const [hintsDisabled, setHintsDisabled] = useState(false);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
@@ -111,12 +112,14 @@ export default function GameScreen() {
           currentLevel: data.currentLevel,
           currentXp: data.currentXp,
           firstAttemptsAnswered: data.firstAttemptsAnswered,
+          hintsDisabled: data.hintsDisabled,
         });
         syncOfflineQueue();
         sessionIdRef.current = data.sessionId;
         initSession(data.sessionId, data.questions, data.currentXp);
         setCurrentLevel(data.currentLevel);
         setFirstAttemptsAnswered(data.firstAttemptsAnswered);
+        setHintsDisabled(data.hintsDisabled);
         play("sessionStart");
         // A resumed session can land exactly on a boss-question boundary.
         setPhase(isBossUpcoming(data.firstAttemptsAnswered) ? "powerup" : "question");
@@ -141,6 +144,7 @@ export default function GameScreen() {
               initSession(batch.sessionId, remaining, batch.currentXp);
               setCurrentLevel(batch.currentLevel);
               setFirstAttemptsAnswered(batch.firstAttemptsAnswered);
+              setHintsDisabled(batch.hintsDisabled);
               setPhase(isBossUpcoming(batch.firstAttemptsAnswered) ? "powerup" : "question");
               return;
             }
@@ -441,7 +445,7 @@ export default function GameScreen() {
 
   const hintSection = phase === "question" && !scribbleOpen ? (
     <>
-      {hint ? (
+      {!hintsDisabled && (hint ? (
         <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
           <Text style={[styles.bannerExplanation, { color: colors.brand }]}>{hint}</Text>
         </View>
@@ -451,7 +455,7 @@ export default function GameScreen() {
             {loadingHint ? "Getting hint…" : "Get a Hint"}
           </Text>
         </Pressable>
-      )}
+      ))}
       {/* Own row: the hint banner above (once fetched) is a wide, possibly
           multi-line box, so the toggle can't safely share a flex row with it. */}
       <Pressable onPress={() => setScribbleOpen(true)} style={[styles.hintBtn, { alignSelf: "center" }]}>

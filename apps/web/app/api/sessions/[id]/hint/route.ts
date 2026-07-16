@@ -3,6 +3,7 @@ import type { ApiResponse } from "@ninjademy/types";
 import { authGameplayRequest } from "@/lib/api-auth";
 import { getSession } from "@/lib/queries/sessions";
 import { getFullQuestion, countAnsweredInSession } from "@/lib/queries/answers";
+import { getHintsDisabled } from "@/lib/queries/users";
 import { getAnthropicClient, AI_MODEL } from "@/lib/ai";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { normalizeAnswer } from "@/lib/normalize-answer";
@@ -70,6 +71,13 @@ export async function POST(
       data: { eliminateOption: wrongOption },
       error: null,
     });
+  }
+
+  if (await getHintsDisabled(supabase, userId)) {
+    return NextResponse.json<ApiResponse<null>>(
+      { data: null, error: "Hints are disabled for this account" },
+      { status: 403 }
+    );
   }
 
   if (question.hint) {

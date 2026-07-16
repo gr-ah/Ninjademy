@@ -11,7 +11,7 @@ interface Props {
   currentUserId: string;
 }
 
-const ASSIGNABLE_ROLES: AdminUserRow["role"][] = ["student", "parent", "admin"];
+const ASSIGNABLE_ROLES: AdminUserRow["role"][] = ["student", "parent", "admin", "educator"];
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

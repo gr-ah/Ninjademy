@@ -18,7 +18,7 @@ export async function setUserPaused(
   return { error: null };
 }
 
-const ASSIGNABLE_ROLES = ["student", "parent", "admin"] as const;
+const ASSIGNABLE_ROLES = ["student", "parent", "admin", "educator"] as const;
 
 export async function setUserRole(
   userId: string,

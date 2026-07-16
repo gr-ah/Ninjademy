@@ -8,7 +8,7 @@ import { selectAdaptiveQuestions } from "@/lib/questions";
 import type { ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
-import { getEntitlement } from "@/lib/queries/users";
+import { getEntitlement, getHintsDisabled } from "@/lib/queries/users";
 import { getBeltDifficulty, getQuestionsPerLevel } from "@/lib/belts";
 import { canAccessLevel } from "@/lib/entitlements";
 import { PaywallScreen } from "@/components/paywall/paywall-screen";
@@ -39,9 +39,10 @@ export default async function PlayPage({
   const profile = await getProfile();
   if (profile?.paused) redirect("/dashboard");
 
-  const [subjectLevel, openSession] = await Promise.all([
+  const [subjectLevel, openSession, hintsDisabled] = await Promise.all([
     getSubjectLevel(supabase, userId, subject as Subject),
     getOpenSession(supabase, userId, subject as Subject),
+    getHintsDisabled(supabase, userId),
   ]);
 
   const currentLevel = subjectLevel?.level ?? 1;
@@ -119,6 +120,7 @@ export default async function PlayPage({
       initialXp={currentXp}
       initialLevel={currentLevel}
       initialFirstAttemptsAnswered={initialFirstAttemptsAnswered}
+      hintsDisabled={hintsDisabled}
     />
   );
 }

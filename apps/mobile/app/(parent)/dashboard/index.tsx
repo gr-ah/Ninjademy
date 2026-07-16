@@ -37,6 +37,8 @@ export default function ParentDashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [pausePending, setPausePending] = useState(false);
+  const [leaderboardPending, setLeaderboardPending] = useState(false);
+  const [hintsPending, setHintsPending] = useState(false);
   const [error, setError] = useState("");
 
   const selectedChild = children.find((c) => c.id === selectedId) ?? null;
@@ -88,6 +90,52 @@ export default function ParentDashboardScreen() {
       );
     } finally {
       setPausePending(false);
+    }
+  }
+
+  async function toggleLeaderboardOptOut() {
+    if (!selectedId || !selectedChild || leaderboardPending) return;
+    setLeaderboardPending(true);
+    const next = !selectedChild.leaderboard_opt_out;
+    setChildren((prev) =>
+      prev.map((c) => (c.id === selectedId ? { ...c, leaderboard_opt_out: next } : c))
+    );
+    try {
+      const authorization = await getAuthHeader();
+      await apiFetch<{ ok: true }>("/api/parent/leaderboard-opt-out", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", authorization },
+        body: JSON.stringify({ childId: selectedId, optOut: next }),
+      });
+    } catch {
+      setChildren((prev) =>
+        prev.map((c) => (c.id === selectedId ? { ...c, leaderboard_opt_out: !next } : c))
+      );
+    } finally {
+      setLeaderboardPending(false);
+    }
+  }
+
+  async function toggleHintsDisabled() {
+    if (!selectedId || !selectedChild || hintsPending) return;
+    setHintsPending(true);
+    const next = !selectedChild.hints_disabled;
+    setChildren((prev) =>
+      prev.map((c) => (c.id === selectedId ? { ...c, hints_disabled: next } : c))
+    );
+    try {
+      const authorization = await getAuthHeader();
+      await apiFetch<{ ok: true }>("/api/parent/hints-disabled", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", authorization },
+        body: JSON.stringify({ childId: selectedId, disabled: next }),
+      });
+    } catch {
+      setChildren((prev) =>
+        prev.map((c) => (c.id === selectedId ? { ...c, hints_disabled: !next } : c))
+      );
+    } finally {
+      setHintsPending(false);
     }
   }
 
@@ -148,6 +196,34 @@ export default function ParentDashboardScreen() {
               value={selectedChild.paused}
               onValueChange={togglePause}
               disabled={pausePending}
+              trackColor={{ false: colors.border, true: colors.brand }}
+              thumbColor={colors.text}
+            />
+          </View>
+
+          {/* Leaderboard opt-out toggle */}
+          <View style={styles.row}>
+            <Text style={styles.sectionLabel}>
+              {selectedChild.leaderboard_opt_out ? "Hidden from leaderboard" : "Visible on leaderboard"}
+            </Text>
+            <Switch
+              value={selectedChild.leaderboard_opt_out}
+              onValueChange={toggleLeaderboardOptOut}
+              disabled={leaderboardPending}
+              trackColor={{ false: colors.border, true: colors.brand }}
+              thumbColor={colors.text}
+            />
+          </View>
+
+          {/* Hints toggle */}
+          <View style={styles.row}>
+            <Text style={styles.sectionLabel}>
+              {selectedChild.hints_disabled ? "Hints disabled" : "Hints enabled"}
+            </Text>
+            <Switch
+              value={selectedChild.hints_disabled}
+              onValueChange={toggleHintsDisabled}
+              disabled={hintsPending}
               trackColor={{ false: colors.border, true: colors.brand }}
               thumbColor={colors.text}
             />

@@ -36,6 +36,7 @@ const defaultProps = {
   initialXp: 100,
   initialLevel: 5,
   initialFirstAttemptsAnswered: 0,
+  hintsDisabled: false,
 };
 
 function mockAnswerResponse(overrides: Partial<{
@@ -80,6 +81,18 @@ describe("SessionPlayer", () => {
   it("renders the current question prompt", async () => {
     render(<SessionPlayer {...defaultProps} />);
     await screen.findByText("What is 2+2?");
+  });
+
+  it("shows the Get a Hint button by default", async () => {
+    render(<SessionPlayer {...defaultProps} />);
+    await screen.findByText("What is 2+2?");
+    expect(screen.getByRole("button", { name: "Get a Hint" })).toBeInTheDocument();
+  });
+
+  it("hides the Get a Hint button when hints are disabled", async () => {
+    render(<SessionPlayer {...defaultProps} hintsDisabled={true} />);
+    await screen.findByText("What is 2+2?");
+    expect(screen.queryByRole("button", { name: "Get a Hint" })).not.toBeInTheDocument();
   });
 
   it("shows feedback with XP after a correct answer", async () => {

@@ -82,6 +82,17 @@ async function signInAndSave(
     await supabase.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
   }
 
+  // Must run before signInWithPassword below: schools' INSERT...RETURNING
+  // needs the *service-role* auth context to bypass RLS (its own SELECT
+  // policy can't pass yet — the school_staff row proving membership is
+  // created in the very next statement). Once signInWithPassword succeeds,
+  // this same client switches to using the signed-in user's session for all
+  // .from() calls, same as any supabase-js client — service role stops
+  // applying, which is exactly the ordering bug that broke this in CI.
+  if (role === "educator") {
+    await ensureEducatorFixtureSchool(supabase, userId, email);
+  }
+
   const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
     email,
     password: TEST_PASSWORD,
@@ -99,10 +110,6 @@ async function signInAndSave(
     { id: userId, email, name: email.split("@")[0], role, birth_month: 1, birth_year: 1990 },
     { onConflict: "id" }
   );
-
-  if (role === "educator") {
-    await ensureEducatorFixtureSchool(supabase, userId, email);
-  }
 
   // Reset (not ignoreDuplicates) — otherwise level/xp accumulate across every
   // CI run forever and eventually cross the free entitlement cap, causing the

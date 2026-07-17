@@ -12,7 +12,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
-  role: "student" | "parent" | "admin";
+  role: "student" | "parent" | "admin" | "educator";
   theme: ThemePreference;
   // Birth month (1-12) + year only — enough to compute age, minimizes PII. Null
   // until captured at onboarding.
@@ -83,6 +83,7 @@ export interface ChildProfile {
   username?: string | null;
   paused: boolean;
   leaderboardOptOut: boolean;
+  hintsDisabled: boolean;
   createdAt: string;
 }
 
@@ -103,7 +104,7 @@ export interface AdminUserRow {
   email: string;
   name: string | null;
   username?: string | null;
-  role: "student" | "parent" | "admin";
+  role: "student" | "parent" | "admin" | "educator";
   paused: boolean;
   parentId: string | null;
   createdAt: string;
@@ -130,6 +131,12 @@ export interface DailyAccuracyPoint {
   accuracy: number;
 }
 
+export interface WeeklyAccuracyPoint {
+  weekStart: string;
+  subject: Subject;
+  accuracy: number;
+}
+
 // Leaderboard & Hall of Fame
 export type LeaderboardPeriod = "week" | "month" | "all";
 
@@ -150,4 +157,60 @@ export interface HallOfFameEntry {
   displayName: string;
   achievedAt: string;
   isFirst: boolean;
+}
+
+// Educator dashboard — schools, classes, roster
+export type SchoolStaffRole = "owner" | "teacher";
+
+export interface School {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  accentColor: string | null;
+  // Nullable: audit reference only, set null if the creating account is
+  // later deleted — the school and its other staff outlive it.
+  createdBy: string | null;
+  createdAt: string;
+}
+
+export interface SchoolStaffMember {
+  schoolId: string;
+  userId: string;
+  name: string;
+  email: string;
+  staffRole: SchoolStaffRole;
+  createdAt: string;
+}
+
+export interface SchoolClass {
+  id: string;
+  schoolId: string;
+  name: string;
+  studentCount: number;
+  createdAt: string;
+}
+
+// A student rostered in a class — subject access is never scoped by class;
+// every student gets all five subjects, same as students under a parent.
+export interface StudentRosterRow {
+  id: string;
+  name: string;
+  username: string | null;
+  classId: string;
+  paused: boolean;
+  leaderboardOptOut: boolean;
+  hintsDisabled: boolean;
+  createdAt: string;
+}
+
+// Bulk import result — one row per attempted CSV/paste line, regardless of
+// success or failure, so the UI can render a 1:1 results table.
+export interface BulkImportResultRow {
+  rowIndex: number;
+  name: string;
+  status: "success" | "error";
+  error?: string;
+  studentId?: string;
+  username?: string;
+  temporaryPassword?: string;
 }

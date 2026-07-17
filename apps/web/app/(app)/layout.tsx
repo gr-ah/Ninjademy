@@ -4,6 +4,7 @@ import Link from "next/link";
 import { signOut } from "./actions";
 import { StarField } from "@/components/landing/StarField";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { IdleLogoutGuard } from "@/components/idle-logout-guard";
 import { needsOnboarding } from "@/lib/onboarding";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -20,6 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       style={{ background: "var(--color-kid-bg)", position: "relative" }}
     >
       <StarField />
+      <IdleLogoutGuard />
       <div style={{ position: "relative", zIndex: 1 }}>
         <header
           className="flex items-center justify-between px-6 py-3"

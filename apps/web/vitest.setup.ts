@@ -17,3 +17,11 @@ if (typeof HTMLCanvasElement !== "undefined") {
     restore: () => {},
   })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 }
+
+// jsdom doesn't implement audio playback — Howler (lib/sound) falls back to
+// HTMLAudioElement in this environment, which logs "not implemented" errors.
+if (typeof HTMLMediaElement !== "undefined") {
+  HTMLMediaElement.prototype.play = () => Promise.resolve();
+  HTMLMediaElement.prototype.pause = () => {};
+  HTMLMediaElement.prototype.load = () => {};
+}

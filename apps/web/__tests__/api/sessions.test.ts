@@ -3,7 +3,7 @@ import { POST } from "@/app/api/sessions/route";
 
 vi.mock("@/lib/api-auth", () => ({ authRequest: vi.fn() }));
 vi.mock("@/lib/queries/subject-levels", () => ({ getSubjectLevel: vi.fn() }));
-vi.mock("@/lib/queries/users", () => ({ getEntitlement: vi.fn() }));
+vi.mock("@/lib/queries/users", () => ({ getEntitlement: vi.fn(), getHintsDisabled: vi.fn() }));
 vi.mock("@/lib/queries/sessions", () => ({
   getOpenSession: vi.fn(),
   getUnansweredSessionQuestions: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock("@/lib/ai-questions", () => ({ generateRemedialQuestions: vi.fn() }));
 
 import { authRequest } from "@/lib/api-auth";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
-import { getEntitlement } from "@/lib/queries/users";
+import { getEntitlement, getHintsDisabled } from "@/lib/queries/users";
 import {
   getOpenSession,
   createSession,
@@ -45,6 +45,7 @@ beforeEach(() => {
   vi.mocked(selectAdaptiveQuestions).mockResolvedValue([dummyQuestion] as unknown as Awaited<ReturnType<typeof selectAdaptiveQuestions>>);
   vi.mocked(createSession).mockResolvedValue({ id: "sess-1" } as unknown as Awaited<ReturnType<typeof createSession>>);
   vi.mocked(insertSessionQuestions).mockResolvedValue(undefined as unknown as Awaited<ReturnType<typeof insertSessionQuestions>>);
+  vi.mocked(getHintsDisabled).mockResolvedValue(false);
   // These tests exercise the paywall gate itself — enable the Production
   // kill-switch (lib/entitlements.ts) so canAccessLevel behaves as it will
   // once billing launches, rather than its disabled-by-default state.

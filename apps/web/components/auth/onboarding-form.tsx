@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { submitOnboarding } from "@/app/onboarding/actions";
 import { signOut } from "@/app/(app)/actions";
 import { ConsentCaptureForm } from "@/components/auth/consent-capture-form";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -17,9 +18,9 @@ const YEARS = Array.from({ length: 100 }, (_, i) => CURRENT_YEAR - i);
 const inputClass =
   "px-3 py-2.5 rounded-md bg-surface border border-border-strong text-sm text-fg focus:outline-none focus:ring-2 focus:ring-brand-400 disabled:opacity-50";
 
-type Intent = "student" | "parent";
+type Intent = "student" | "parent" | "educator";
 
-export function OnboardingForm() {
+export function OnboardingForm({ next }: { next?: string | undefined } = {}) {
   const router = useRouter();
   const [month, setMonth] = useState("");
   const [year, setYear] = useState("");
@@ -35,7 +36,14 @@ export function OnboardingForm() {
     const result = await submitOnboarding(month, year, intent);
     setLoading(false);
     if (result.ok) {
-      router.replace("/dashboard");
+      // Explicitly picking "Educator" here always wins over whatever `next`
+      // was threaded in — someone who reaches onboarding via the Parent/
+      // Student tab but says "actually I'm an educator" should land on the
+      // self-serve "create a school" flow regardless. Otherwise fall back to
+      // `next` (already validated once by the page that passed it down; kept
+      // consistent with the other branch by re-validating here too, since
+      // this is a reusable client component).
+      router.replace(intent === "educator" ? "/educator" : safeRedirectPath(next, "/dashboard"));
       return;
     }
     if (result.minor) {
@@ -108,6 +116,17 @@ export function OnboardingForm() {
                 disabled={loading}
               />
               Parent — I&apos;m setting up my kids
+            </label>
+            <label className="flex items-center gap-2 text-sm text-fg">
+              <input
+                type="radio"
+                name="intent"
+                value="educator"
+                checked={intent === "educator"}
+                onChange={() => setIntent("educator")}
+                disabled={loading}
+              />
+              Educator — I&apos;m setting up my school
             </label>
           </div>
         </fieldset>

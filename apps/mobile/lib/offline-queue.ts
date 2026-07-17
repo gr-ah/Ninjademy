@@ -14,6 +14,7 @@ export interface CachedBatch {
   currentLevel: number;
   currentXp: number;
   firstAttemptsAnswered: number;
+  hintsDisabled: boolean;
   cachedAt: string;
 }
 

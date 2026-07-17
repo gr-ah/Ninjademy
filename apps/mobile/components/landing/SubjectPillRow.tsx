@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 const PILLS = [
   { label: "🔢 Math",    bg: "#4ade80", text: "#14532d" },
@@ -10,25 +10,21 @@ const PILLS = [
 
 export function SubjectPillRow() {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
-    >
+    <View style={styles.row}>
       {PILLS.map((p) => (
         <View key={p.label} style={[styles.pill, { backgroundColor: p.bg }]}>
           <Text style={[styles.pillText, { color: p.text }]}>{p.label}</Text>
         </View>
       ))}
-      {/* Trailing spacer so the last pill is fully visible on Android */}
-      <View style={{ width: 24 }} />
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
     gap: 8,
     paddingHorizontal: 24,
   },

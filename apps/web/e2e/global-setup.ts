@@ -2,21 +2,87 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import * as fs from "fs";
 import * as path from "path";
 
-export const AUTH_STATE_FILE        = path.join(__dirname, "../playwright/.auth/user.json");
-export const AUTH_STATE_FILE_MOBILE = path.join(__dirname, "../playwright/.auth/user-mobile.json");
-export const AUTH_STATE_FILE_PARENT = path.join(__dirname, "../playwright/.auth/user-parent.json");
+export const AUTH_STATE_FILE          = path.join(__dirname, "../playwright/.auth/user.json");
+export const AUTH_STATE_FILE_MOBILE   = path.join(__dirname, "../playwright/.auth/user-mobile.json");
+export const AUTH_STATE_FILE_PARENT   = path.join(__dirname, "../playwright/.auth/user-parent.json");
+export const AUTH_STATE_FILE_EDUCATOR = path.join(__dirname, "../playwright/.auth/user-educator.json");
 
 const TEST_PASSWORD = process.env["TEST_USER_PASSWORD"] ?? "E2e-Test_Local#1!";
 
-async function signInAndSave(
+const FIXTURE_SCHOOL_NAME = "E2E Test School";
+
+// Ensures the educator fixture has a school + owner staff row — unlike
+// parent/student, /educator/dashboard redirects to /educator/onboarding
+// without one.
+//
+// Reuses an existing school_staff row but normalizes the school back to known
+// values, rather than trusting whatever is already there. Same reasoning as
+// the subject_levels reset below: this account is shared, and anything that
+// touched it before (the branding spec's accent color, or a human manually
+// exercising the self-serve "create a school" flow against dev) otherwise
+// leaves the fixture in a state the specs don't expect.
+//
+// `admin` must be a service_role client with no session attached. Neither
+// write below can pass as a signed-in user: the insert's `.select("id")`
+// makes it an INSERT...RETURNING, whose SELECT policy needs a school_staff row
+// that only exists after the *next* statement, and school_staff has no
+// authenticated INSERT grant at all (061_schools.sql).
+async function ensureEducatorFixtureSchool(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabase: SupabaseClient<any, any, any>,
+  admin: SupabaseClient<any, any, any>,
+  userId: string,
+  email: string
+): Promise<void> {
+  const { data: existing } = await admin
+    .from("school_staff")
+    .select("school_id")
+    .eq("user_id", userId)
+    .single();
+  if (existing) {
+    const schoolId = (existing as { school_id: string }).school_id;
+    const { error: resetError } = await admin
+      .from("schools")
+      .update({ name: FIXTURE_SCHOOL_NAME, accent_color: null, logo_url: null })
+      .eq("id", schoolId);
+    if (resetError) {
+      throw new Error(`[global-setup] failed to reset fixture school for ${email}: ${resetError.message}`);
+    }
+    return;
+  }
+
+  const { data: school, error: schoolError } = await admin
+    .from("schools")
+    .insert({ name: FIXTURE_SCHOOL_NAME, created_by: userId })
+    .select("id")
+    .single();
+  if (schoolError || !school) {
+    throw new Error(
+      `[global-setup] failed to create fixture school for ${email}: ${JSON.stringify(schoolError)}`
+    );
+  }
+
+  const { error: staffError } = await admin
+    .from("school_staff")
+    .insert({ user_id: userId, school_id: (school as { id: string }).id, staff_role: "owner" });
+  if (staffError) {
+    throw new Error(`[global-setup] failed to create fixture school_staff row for ${email}: ${staffError.message}`);
+  }
+}
+
+async function signInAndSave(
+  // Never signed in — see globalSetup for why this must stay separate from
+  // `auth`. Every fixture write below goes through this client so it runs as
+  // service_role and bypasses RLS/column grants.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  admin: SupabaseClient<any, any, any>,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  auth: SupabaseClient<any, any, any>,
   email: string,
   statePath: string,
-  role: "student" | "parent" = "student"
+  role: "student" | "parent" | "educator" = "student"
 ): Promise<void> {
   // Create user — falls back to listUsers+update if already exists.
-  const { data: newUser } = await supabase.auth.admin.createUser({
+  const { data: newUser } = await admin.auth.admin.createUser({
     email,
     password: TEST_PASSWORD,
     email_confirm: true,
@@ -24,11 +90,11 @@ async function signInAndSave(
 
   let userId = newUser?.user?.id;
   if (!userId) {
-    const { data: { users }, error: listError } = await supabase.auth.admin.listUsers({ perPage: 1000 });
+    const { data: { users }, error: listError } = await admin.auth.admin.listUsers({ perPage: 1000 });
     if (listError) throw new Error(`[global-setup] listUsers failed: ${listError.message}`);
     const existing = users.find((u) => u.email === email);
     if (!existing) throw new Error(`[global-setup] test user not found: ${email}`);
-    const { error: updateError } = await supabase.auth.admin.updateUserById(existing.id, {
+    const { error: updateError } = await admin.auth.admin.updateUserById(existing.id, {
       password: TEST_PASSWORD,
       email_confirm: true,
     });
@@ -43,12 +109,12 @@ async function signInAndSave(
   // run before signInWithPassword below: the session object it returns
   // embeds a user.factors snapshot at sign-in time, so cleaning up after
   // would still leave a stale factor baked into the stored session.
-  const { data: factorData } = await supabase.auth.admin.mfa.listFactors({ userId });
+  const { data: factorData } = await admin.auth.admin.mfa.listFactors({ userId });
   for (const factor of factorData?.factors ?? []) {
-    await supabase.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
+    await admin.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
   }
 
-  const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+  const { data: signInData, error: signInError } = await auth.auth.signInWithPassword({
     email,
     password: TEST_PASSWORD,
   });
@@ -61,16 +127,30 @@ async function signInAndSave(
   // Always set role explicitly so role-based redirects see the correct value.
   // birth_month/birth_year set to an adult so the onboarding age gate doesn't
   // redirect test users away from the routes under test.
-  await supabase.from("users").upsert(
+  const { error: userError } = await admin.from("users").upsert(
     { id: userId, email, name: email.split("@")[0], role, birth_month: 1, birth_year: 1990 },
     { onConflict: "id" }
   );
+  // Checked, unlike before: this upsert writes `email`, which isn't in the
+  // authenticated UPDATE allowlist (048_lock_down_users_column_privileges),
+  // so it silently no-opped for years while this ran on a signed-in client.
+  // Nothing noticed because `role` only ever needed to be the default
+  // 'student'. A parent/educator fixture that skips it lands on the wrong
+  // role and fails much later in an unrelated-looking spec.
+  if (userError) {
+    throw new Error(`[global-setup] users upsert failed for ${email}: ${userError.message}`);
+  }
+
+  if (role === "educator") {
+    await ensureEducatorFixtureSchool(admin, userId, email);
+  }
+
   // Reset (not ignoreDuplicates) — otherwise level/xp accumulate across every
   // CI run forever and eventually cross the free entitlement cap, causing the
   // paywall to appear mid-suite instead of a deterministic, always-playable
   // level 1 state. This was the actual cause of intermittent session-flow
   // failures once the shared account leveled past the cap.
-  await supabase.from("subject_levels").upsert(
+  await admin.from("subject_levels").upsert(
     ["math", "reading", "science", "writing", "coding"].map((subject) => ({
       user_id: userId,
       subject,
@@ -82,7 +162,7 @@ async function signInAndSave(
 
   // Close any open game sessions left from previous CI runs so session tests
   // don't pick up stale state and corrupt the queue.
-  await supabase
+  await admin
     .from("game_sessions")
     .update({ ended_at: new Date().toISOString() })
     .eq("user_id", userId)
@@ -116,7 +196,7 @@ async function signInAndSave(
 export default async function globalSetup() {
   // Ensure all auth state files always exist so Playwright never crashes on a
   // missing storageState path. Real credentials below will overwrite these.
-  for (const statePath of [AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE, AUTH_STATE_FILE_PARENT]) {
+  for (const statePath of [AUTH_STATE_FILE, AUTH_STATE_FILE_MOBILE, AUTH_STATE_FILE_PARENT, AUTH_STATE_FILE_EDUCATOR]) {
     if (!fs.existsSync(statePath)) {
       fs.mkdirSync(path.dirname(statePath), { recursive: true });
       fs.writeFileSync(statePath, JSON.stringify({ cookies: [], origins: [] }, null, 2));
@@ -129,19 +209,29 @@ export default async function globalSetup() {
   // constructor doesn't throw on Node < 22 which lacks native WebSocket.
   const { createClient } = await import("@supabase/supabase-js");
   const ws = await import("ws");
-  const supabase = createClient(
-    process.env["NEXT_PUBLIC_SUPABASE_URL"]!,
-    process.env["SUPABASE_SERVICE_ROLE_KEY"]!,
-    { realtime: { transport: ws.default as unknown as typeof WebSocket } }
-  );
+  const clientOptions = { realtime: { transport: ws.default as unknown as typeof WebSocket } };
+  const url = process.env["NEXT_PUBLIC_SUPABASE_URL"]!;
+  const serviceRoleKey = process.env["SUPABASE_SERVICE_ROLE_KEY"]!;
+
+  // Two clients, deliberately. supabase-js resolves the PostgREST auth header
+  // as `session?.access_token ?? supabaseKey`, so a client only acts as
+  // service_role while it has NO session — the first signInWithPassword on it
+  // silently demotes every later .from() call to that signed-in user. A single
+  // shared client therefore can't both mint sessions and do fixture writes:
+  // `admin` never signs in and stays service_role; `auth` only mints sessions.
+  const admin = createClient(url, serviceRoleKey, clientOptions);
+  const auth = createClient(url, serviceRoleKey, clientOptions);
 
   if (process.env["TEST_USER_EMAIL"]) {
-    await signInAndSave(supabase, process.env["TEST_USER_EMAIL"], AUTH_STATE_FILE, "student");
+    await signInAndSave(admin, auth, process.env["TEST_USER_EMAIL"], AUTH_STATE_FILE, "student");
   }
   if (process.env["TEST_USER_EMAIL_MOBILE"]) {
-    await signInAndSave(supabase, process.env["TEST_USER_EMAIL_MOBILE"], AUTH_STATE_FILE_MOBILE, "student");
+    await signInAndSave(admin, auth, process.env["TEST_USER_EMAIL_MOBILE"], AUTH_STATE_FILE_MOBILE, "student");
   }
   if (process.env["TEST_USER_EMAIL_PARENT"]) {
-    await signInAndSave(supabase, process.env["TEST_USER_EMAIL_PARENT"], AUTH_STATE_FILE_PARENT, "parent");
+    await signInAndSave(admin, auth, process.env["TEST_USER_EMAIL_PARENT"], AUTH_STATE_FILE_PARENT, "parent");
+  }
+  if (process.env["TEST_USER_EMAIL_EDUCATOR"]) {
+    await signInAndSave(admin, auth, process.env["TEST_USER_EMAIL_EDUCATOR"], AUTH_STATE_FILE_EDUCATOR, "educator");
   }
 }

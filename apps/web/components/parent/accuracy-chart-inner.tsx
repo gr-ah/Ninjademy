@@ -9,14 +9,20 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import type { DailyAccuracyPoint, Subject } from "@ninjademy/types";
+import type { DailyAccuracyPoint, WeeklyAccuracyPoint, Subject } from "@ninjademy/types";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 
 function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-export function AccuracyChartInner({ data }: { data: DailyAccuracyPoint[] }) {
+interface Props {
+  data: DailyAccuracyPoint[];
+  weeklyData: WeeklyAccuracyPoint[];
+  sessionCount: number;
+}
+
+export function AccuracyChartInner({ data, weeklyData, sessionCount }: Props) {
   const subjectsWithData = SUBJECTS.filter((s) => data.some((d) => d.subject === s));
   const [active, setActive] = useState<Set<Subject>>(() => new Set(subjectsWithData));
 
@@ -28,6 +34,20 @@ export function AccuracyChartInner({ data }: { data: DailyAccuracyPoint[] }) {
       return next;
     });
   }
+
+  // Only subjects currently toggled on count toward each week's average,
+  // mirroring how the daily line above blends active subjects.
+  const weeks = [...new Set(weeklyData.map((w) => w.weekStart))].sort();
+  function weekAvg(week: string | undefined): number | null {
+    if (!week) return null;
+    const values = weeklyData
+      .filter((w) => w.weekStart === week && active.has(w.subject))
+      .map((w) => Math.round(w.accuracy * 100));
+    return values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null;
+  }
+  const thisWeekAvg = weekAvg(weeks[weeks.length - 1]);
+  const lastWeekAvg = weekAvg(weeks[weeks.length - 2]);
+  const delta = thisWeekAvg !== null && lastWeekAvg !== null ? thisWeekAvg - lastWeekAvg : null;
 
   if (!data.length) {
     return (
@@ -59,6 +79,18 @@ export function AccuracyChartInner({ data }: { data: DailyAccuracyPoint[] }) {
 
   return (
     <div>
+      {delta !== null && (
+        <div className="flex justify-end mb-2">
+          <span
+            className={`text-xs font-bold px-2.5 py-1 rounded-full ${
+              delta >= 0 ? "bg-brand-400/14 text-brand-400" : "bg-error/14 text-error"
+            }`}
+          >
+            {delta >= 0 ? "+" : ""}
+            {delta}% vs last week
+          </span>
+        </div>
+      )}
       {active.size === 0 ? (
         <div className="h-48 flex items-center justify-center text-sm text-kid-text-tertiary">
           No subjects selected.
@@ -95,6 +127,11 @@ export function AccuracyChartInner({ data }: { data: DailyAccuracyPoint[] }) {
             />
           </LineChart>
         </ResponsiveContainer>
+      )}
+      {sessionCount < 3 && (
+        <p className="text-center text-[11px] text-kid-text-tertiary mt-2">
+          Trends appear after 3+ sessions — keep practicing
+        </p>
       )}
       <div className="flex gap-1.5 flex-wrap justify-center mt-2">
         {subjectsWithData.map((subject) => {

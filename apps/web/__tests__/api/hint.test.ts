@@ -56,6 +56,7 @@ function makeSupabase({
   session = { data: defaultSession as unknown },
   question = { data: defaultQuestion as unknown },
   answeredCount = 4,
+  hintsDisabled = false,
 } = {}) {
   return {
     rpc: vi.fn((fn: string) => {
@@ -64,6 +65,7 @@ function makeSupabase({
     }),
     from: vi.fn((table: string) => {
       if (table === "game_sessions") return chain(session);
+      if (table === "users") return chain({ data: { hints_disabled: hintsDisabled } });
       if (table === "session_questions") {
         return {
           select: (_cols: string, opts?: { count: string; head: boolean }) => {
@@ -110,5 +112,40 @@ describe("POST /api/sessions/[id]/hint — eliminate", () => {
     );
     await POST(postReq({ questionId: "q-1", type: "eliminate" }), routeParams);
     expect(getAnthropicClient).not.toHaveBeenCalled();
+  });
+});
+
+describe("POST /api/sessions/[id]/hint — hint", () => {
+  it("returns a cached hint when hints are enabled", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({
+        question: { data: { ...defaultQuestion, hint: "Think about doubling." } },
+        hintsDisabled: false,
+      }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", type: "hint" }), routeParams);
+    const { data } = await res.json();
+    expect(data.hint).toBe("Think about doubling.");
+  });
+
+  it("returns 403 and does not call the AI hint generator when hints are disabled", async () => {
+    const { getAnthropicClient } = await import("@/lib/ai");
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({ hintsDisabled: true }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", type: "hint" }), routeParams);
+    const json = await res.json();
+    expect(res.status).toBe(403);
+    expect(json.data).toBeNull();
+    expect(getAnthropicClient).not.toHaveBeenCalled();
+  });
+
+  it("does not block the eliminate power-up when hints are disabled", async () => {
+    vi.mocked(createClient).mockResolvedValue(
+      makeSupabase({ hintsDisabled: true, answeredCount: 4 }) as unknown as Awaited<ReturnType<typeof createClient>>
+    );
+    const res = await POST(postReq({ questionId: "q-1", type: "eliminate" }), routeParams);
+    const { data } = await res.json();
+    expect(data.eliminateOption).not.toBeNull();
   });
 });

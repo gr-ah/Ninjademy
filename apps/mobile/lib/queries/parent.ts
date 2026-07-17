@@ -6,6 +6,8 @@ export type ChildRow = {
   name: string;
   email: string;
   paused: boolean;
+  leaderboard_opt_out: boolean;
+  hints_disabled: boolean;
 };
 
 export type SubjectLevelRow = {
@@ -27,7 +29,7 @@ export type SessionRow = {
 export async function getChildren(parentId: string): Promise<ChildRow[]> {
   const { data } = await supabase
     .from("users")
-    .select("id, name, email, paused")
+    .select("id, name, email, paused, leaderboard_opt_out, hints_disabled")
     .eq("parent_id", parentId)
     .order("created_at", { ascending: true });
   return ((data ?? []) as ChildRow[]).map((c) => ({
@@ -35,6 +37,8 @@ export async function getChildren(parentId: string): Promise<ChildRow[]> {
     name: c.name ?? "",
     email: c.email ?? "",
     paused: c.paused ?? false,
+    leaderboard_opt_out: c.leaderboard_opt_out ?? false,
+    hints_disabled: c.hints_disabled ?? false,
   }));
 }
 

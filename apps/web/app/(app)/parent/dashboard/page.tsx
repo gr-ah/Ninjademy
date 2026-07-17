@@ -8,10 +8,26 @@ import { SubjectLevelGrid } from "@/components/parent/subject-level-grid";
 import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
+import {
+  pauseChild,
+  updateChildLeaderboardOptOut,
+  updateChildHintsDisabled,
+  resetSubjectProgress,
+  resetSessionHistory,
+} from "@/app/(app)/parent/actions";
 import { SwitchToChildButton } from "@/components/parent/switch-to-child-button";
-import type { ChildProfile, SessionSummary, SubjectLevelReset, DailyAccuracyPoint, Subject } from "@ninjademy/types";
+import { WeekSummaryStrip } from "@/components/parent/week-summary-strip";
+import { AchievementBanner } from "@/components/parent/achievement-banner";
+import { computeWeekSummary } from "@/lib/week-summary";
+import { getCertificatesForChild } from "@/lib/queries/certificates";
+import { SUBJECTS } from "@/lib/subject-config";
+import type { ChildProfile, SessionSummary, SubjectLevelReset, DailyAccuracyPoint, WeeklyAccuracyPoint, Subject } from "@ninjademy/types";
 
 const PAGE_SIZE = 20;
+// Independent of the session-history table's own pagination — used only to
+// compute the "this week" strip and day streak, both bounded to 30 days
+// server-side by get_child_session_history regardless of this limit.
+const RECENT_SESSIONS_LIMIT = 200;
 
 export default async function ParentDashboardPage({
   searchParams,
@@ -26,10 +42,10 @@ export default async function ParentDashboardPage({
 
   const supabase = await createClient();
 
-  type ChildRow = { id: string; email: string | null; name: string | null; paused: boolean | null; leaderboard_opt_out: boolean | null; created_at: string };
+  type ChildRow = { id: string; email: string | null; name: string | null; paused: boolean | null; leaderboard_opt_out: boolean | null; hints_disabled: boolean | null; created_at: string };
   const { data: childRows } = (await supabase
     .from("users")
-    .select("id, email, name, paused, leaderboard_opt_out, created_at")
+    .select("id, email, name, paused, leaderboard_opt_out, hints_disabled, created_at")
     .eq("parent_id", user.id)
     .order("created_at", { ascending: true })) as { data: ChildRow[] | null };
 
@@ -39,6 +55,7 @@ export default async function ParentDashboardPage({
     name: c.name ?? "",
     paused: c.paused ?? false,
     leaderboardOptOut: c.leaderboard_opt_out ?? false,
+    hintsDisabled: c.hints_disabled ?? false,
     createdAt: c.created_at,
   }));
 
@@ -66,27 +83,36 @@ export default async function ParentDashboardPage({
 
   const selectedChild = children.find((c) => c.id === childId)!;
 
-  const [{ data: levelRows }, historyResult, resetsResult, accuracyResult] = await Promise.all([
-    supabase
-      .from("subject_levels")
-      .select("subject, level, xp")
-      .eq("user_id", childId),
-    supabase.rpc("get_child_session_history", {
-      p_child_id: childId,
-      p_limit: PAGE_SIZE + 1,
-      p_offset: (page - 1) * PAGE_SIZE,
-    }),
-    supabase.rpc("get_child_reset_history", {
-      p_child_id: childId,
-      p_limit: PAGE_SIZE,
-      p_offset: (page - 1) * PAGE_SIZE,
-    }),
-    supabase.rpc("get_child_daily_accuracy", { p_child_id: childId }),
-  ]);
+  const [{ data: levelRows }, historyResult, resetsResult, accuracyResult, weeklyAccuracyResult, recentSessionsResult, certificates] =
+    await Promise.all([
+      supabase
+        .from("subject_levels")
+        .select("subject, level, xp")
+        .eq("user_id", childId),
+      supabase.rpc("get_child_session_history", {
+        p_child_id: childId,
+        p_limit: PAGE_SIZE + 1,
+        p_offset: (page - 1) * PAGE_SIZE,
+      }),
+      supabase.rpc("get_child_reset_history", {
+        p_child_id: childId,
+        p_limit: PAGE_SIZE,
+        p_offset: (page - 1) * PAGE_SIZE,
+      }),
+      supabase.rpc("get_child_daily_accuracy", { p_child_id: childId }),
+      supabase.rpc("get_child_weekly_accuracy", { p_child_id: childId }),
+      supabase.rpc("get_child_session_history", {
+        p_child_id: childId,
+        p_limit: RECENT_SESSIONS_LIMIT,
+        p_offset: 0,
+      }),
+      getCertificatesForChild(supabase, childId, selectedChild.name),
+    ]);
 
   type SessionRow = { id: string; subject: string; started_at: string; ended_at: string; duration_seconds: number; question_count: number; correct_count: number };
   type ResetRow = { id: string; subject: string; previous_level: number; target_level: number; reset_at: string };
   type AccuracyRow = { day_start: string; subject: string; accuracy: number };
+  type WeeklyAccuracyRow = { week_start: string; subject: string; accuracy: number };
 
   const rawSessions: SessionRow[] = (historyResult.data ?? []) as SessionRow[];
   const hasMore = rawSessions.length > PAGE_SIZE;
@@ -109,6 +135,20 @@ export default async function ParentDashboardPage({
     resetAt: r.reset_at,
   }));
 
+  const recentSessions = (recentSessionsResult.data ?? []) as SessionRow[];
+  const weekSummary = computeWeekSummary(
+    recentSessions.map((s) => ({ startedAt: s.started_at, durationSeconds: s.duration_seconds ?? 0 }))
+  );
+  const subjectsStarted = (levelRows ?? []).filter((l: { xp: number }) => l.xp > 0).length;
+
+  const weeklyChartData: WeeklyAccuracyPoint[] = ((weeklyAccuracyResult.data ?? []) as WeeklyAccuracyRow[]).map((r) => ({
+    weekStart: r.week_start,
+    subject: r.subject as Subject,
+    accuracy: Number(r.accuracy),
+  }));
+
+  const latestCertificate = certificates[0];
+
   const chartData: DailyAccuracyPoint[] = ((accuracyResult.data ?? []) as AccuracyRow[]).map((r) => ({
     dayStart: r.day_start,
     subject: r.subject as Subject,
@@ -124,6 +164,12 @@ export default async function ParentDashboardPage({
 
   return (
     <div className="flex flex-col gap-8">
+      <WeekSummaryStrip
+        summary={weekSummary}
+        subjectsStarted={subjectsStarted}
+        totalSubjects={SUBJECTS.length}
+      />
+
       {/* Child selector + actions */}
       <div
         className="flex items-center justify-between px-5 py-4"
@@ -141,6 +187,12 @@ export default async function ParentDashboardPage({
             Edit
           </Link>
           <Link
+            href={`/parent/children/${childId}/certificates`}
+            className="text-xs text-kid-text-tertiary hover:text-kid-text-secondary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Certificates
+          </Link>
+          <Link
             href="/parent/children/new"
             className="text-xs text-brand-400 hover:text-brand-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
@@ -148,6 +200,15 @@ export default async function ParentDashboardPage({
           </Link>
         </div>
       </div>
+
+      {latestCertificate && (
+        <AchievementBanner
+          childId={childId}
+          subject={latestCertificate.subject}
+          beltName={latestCertificate.belt.name}
+          achievedAt={latestCertificate.dateEarned}
+        />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Left column */}
@@ -162,9 +223,15 @@ export default async function ParentDashboardPage({
           <section style={card}>
             <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Controls</h2>
             <PrivacyControls
-              childId={childId}
+              userId={childId}
               paused={selectedChild.paused}
               leaderboardOptOut={selectedChild.leaderboardOptOut}
+              hintsDisabled={selectedChild.hintsDisabled}
+              onTogglePause={pauseChild}
+              onToggleLeaderboardOptOut={updateChildLeaderboardOptOut}
+              onToggleHintsDisabled={updateChildHintsDisabled}
+              onResetSubject={resetSubjectProgress}
+              onResetHistory={resetSessionHistory}
             />
           </section>
         </div>
@@ -178,7 +245,7 @@ export default async function ParentDashboardPage({
             {/* Keyed by childId so switching children remounts the chart —
                 it holds its own subject-toggle state internally, which
                 otherwise wouldn't reset for the newly selected child. */}
-            <AccuracyChart key={childId} data={chartData} />
+            <AccuracyChart key={childId} data={chartData} weeklyData={weeklyChartData} sessionCount={recentSessions.length} />
           </section>
 
           <section style={card}>

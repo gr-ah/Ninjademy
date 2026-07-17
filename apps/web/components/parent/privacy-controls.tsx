@@ -1,25 +1,48 @@
 "use client";
 
 import { useTransition, useRef, useState } from "react";
-import { pauseChild, resetSubjectProgress, resetSessionHistory, updateChildLeaderboardOptOut } from "@/app/(app)/parent/actions";
 import type { Subject } from "@ninjademy/types";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
 
+// Shared by the parent and educator dashboards — the 5 controls and their
+// confirmation dialogs are identical between "child" and "student", only the
+// underlying mutation (and its ownership check) differs, so those are
+// injected as props rather than importing @/app/(app)/parent/actions
+// directly. The parent dashboard passes pauseChild/etc.; the educator
+// dashboard passes pauseStudent/etc.
 interface Props {
-  childId: string;
+  userId: string;
   paused: boolean;
   leaderboardOptOut: boolean;
+  hintsDisabled: boolean;
+  onTogglePause: (userId: string, paused: boolean) => Promise<void> | void;
+  onToggleLeaderboardOptOut: (userId: string, optOut: boolean) => Promise<void> | void;
+  onToggleHintsDisabled: (userId: string, disabled: boolean) => Promise<void> | void;
+  onResetSubject: (userId: string, subject: Subject) => Promise<void> | void;
+  onResetHistory: (userId: string) => Promise<void> | void;
 }
 
-export function PrivacyControls({ childId, paused, leaderboardOptOut }: Props) {
+export function PrivacyControls({
+  userId,
+  paused,
+  leaderboardOptOut,
+  hintsDisabled,
+  onTogglePause,
+  onToggleLeaderboardOptOut,
+  onToggleHintsDisabled,
+  onResetSubject,
+  onResetHistory,
+}: Props) {
   const [pausePending, startPauseTransition] = useTransition();
   const [resetPending, startResetTransition] = useTransition();
   const [historyPending, startHistoryTransition] = useTransition();
   const [leaderboardPending, startLeaderboardTransition] = useTransition();
+  const [hintsPending, startHintsTransition] = useTransition();
   const [pauseError, setPauseError] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
+  const [hintsError, setHintsError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const historyDialogRef = useRef<HTMLDialogElement>(null);
   const pendingSubjectRef = useRef<Subject | null>(null);
@@ -28,7 +51,7 @@ export function PrivacyControls({ childId, paused, leaderboardOptOut }: Props) {
     setPauseError(null);
     startPauseTransition(async () => {
       try {
-        await pauseChild(childId, !paused);
+        await onTogglePause(userId, !paused);
       } catch (e) {
         setPauseError(e instanceof Error ? e.message : "Failed to update status");
       }
@@ -39,9 +62,20 @@ export function PrivacyControls({ childId, paused, leaderboardOptOut }: Props) {
     setLeaderboardError(null);
     startLeaderboardTransition(async () => {
       try {
-        await updateChildLeaderboardOptOut(childId, !leaderboardOptOut);
+        await onToggleLeaderboardOptOut(userId, !leaderboardOptOut);
       } catch (e) {
         setLeaderboardError(e instanceof Error ? e.message : "Failed to update status");
+      }
+    });
+  };
+
+  const toggleHintsDisabled = () => {
+    setHintsError(null);
+    startHintsTransition(async () => {
+      try {
+        await onToggleHintsDisabled(userId, !hintsDisabled);
+      } catch (e) {
+        setHintsError(e instanceof Error ? e.message : "Failed to update status");
       }
     });
   };
@@ -58,7 +92,7 @@ export function PrivacyControls({ childId, paused, leaderboardOptOut }: Props) {
     setResetError(null);
     startResetTransition(async () => {
       try {
-        await resetSubjectProgress(childId, subject);
+        await onResetSubject(userId, subject);
       } catch (e) {
         setResetError(e instanceof Error ? e.message : "Failed to reset progress");
       }
@@ -70,7 +104,7 @@ export function PrivacyControls({ childId, paused, leaderboardOptOut }: Props) {
     setHistoryError(null);
     startHistoryTransition(async () => {
       try {
-        await resetSessionHistory(childId);
+        await onResetHistory(userId);
       } catch (e) {
         setHistoryError(e instanceof Error ? e.message : "Failed to reset history");
       }
@@ -121,6 +155,28 @@ export function PrivacyControls({ childId, paused, leaderboardOptOut }: Props) {
           </button>
         </div>
         {leaderboardError && <p className="text-xs text-error">{leaderboardError}</p>}
+      </div>
+
+      {/* Hints toggle */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-kid-text">Hints</p>
+            <p className="text-xs text-kid-text-tertiary">Let this child request a hint during questions.</p>
+          </div>
+          <button
+            onClick={toggleHintsDisabled}
+            disabled={hintsPending}
+            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 ${
+              hintsDisabled
+                ? "bg-error/14 text-error hover:bg-error/20"
+                : "bg-brand-400/14 text-brand-400 hover:bg-brand-400/20"
+            }`}
+          >
+            {hintsPending ? "…" : hintsDisabled ? "Disabled" : "Enabled"}
+          </button>
+        </div>
+        {hintsError && <p className="text-xs text-error">{hintsError}</p>}
       </div>
 
       {/* Subject resets */}

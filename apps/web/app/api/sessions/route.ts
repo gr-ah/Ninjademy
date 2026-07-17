@@ -4,7 +4,7 @@ import { authRequest } from "@/lib/api-auth";
 import { selectAdaptiveQuestions, type ClientQuestion } from "@/lib/questions";
 import { SUBJECTS } from "@/lib/subject-config";
 import { getSubjectLevel } from "@/lib/queries/subject-levels";
-import { getEntitlement } from "@/lib/queries/users";
+import { getEntitlement, getHintsDisabled } from "@/lib/queries/users";
 import { canAccessLevel } from "@/lib/entitlements";
 import { getBeltDifficulty, getQuestionsPerLevel, PASS_THRESHOLD } from "@/lib/belts";
 import {
@@ -25,6 +25,7 @@ interface SessionResponse {
   currentLevel: number;
   currentXp: number;
   firstAttemptsAnswered: number;
+  hintsDisabled: boolean;
 }
 
 export async function POST(req: Request) {
@@ -55,9 +56,10 @@ export async function POST(req: Request) {
     );
   }
 
-  const [subjectLevel, openSession] = await Promise.all([
+  const [subjectLevel, openSession, hintsDisabled] = await Promise.all([
     getSubjectLevel(supabase, userId, subject as Subject),
     getOpenSession(supabase, userId, subject as Subject),
+    getHintsDisabled(supabase, userId),
   ]);
 
   const currentLevel = subjectLevel?.level ?? 1;
@@ -140,7 +142,7 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json<ApiResponse<SessionResponse>>({
-    data: { sessionId: sessionId!, questions: questions!, currentLevel, currentXp, firstAttemptsAnswered },
+    data: { sessionId: sessionId!, questions: questions!, currentLevel, currentXp, firstAttemptsAnswered, hintsDisabled },
     error: null,
   });
 }

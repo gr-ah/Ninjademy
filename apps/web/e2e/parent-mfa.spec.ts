@@ -21,6 +21,15 @@ function base32Decode(input: string): Buffer {
   return Buffer.from(bytes);
 }
 
+// Removal re-proves possession with a second challenge/verify, so it needs a
+// code the enrollment above didn't already consume. Sleeping to the next step
+// boundary guarantees a different one regardless of whether GoTrue rejects
+// replays — bounded by timeStepSeconds, and only paid once in this spec.
+function msUntilNextTotpWindow(timeStepSeconds = 30): number {
+  const stepMs = timeStepSeconds * 1000;
+  return stepMs - (Date.now() % stepMs) + 500;
+}
+
 function generateTotp(secret: string, timeStepSeconds = 30, digits = 6): string {
   const key = base32Decode(secret);
   const counter = Math.floor(Date.now() / 1000 / timeStepSeconds);
@@ -99,12 +108,20 @@ test.describe("Parent MFA (TOTP) setup", () => {
     await page.getByPlaceholder("6-digit code").fill(generateTotp(secret));
     await page.getByRole("button", { name: "Confirm" }).click();
 
-    await expect(page.getByRole("button", { name: "Remove" })).toBeVisible({ timeout: 10000 });
+    // Scoped to the Security card: the Passcode card renders its own "Remove"
+    // button whenever a passcode is set, so an unscoped one is ambiguous (and
+    // `exact` can't disambiguate — both are literally "Remove").
+    const security = page.locator("section").filter({ hasText: "Security" });
+    await expect(security.getByRole("button", { name: "Remove" })).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/^Enabled/)).toBeVisible();
 
     // Cleanup — remove the factor so the shared test account stays reusable.
-    await page.getByRole("button", { name: "Remove" }).click();
-    await page.getByRole("button", { name: "Remove", exact: true }).click();
+    // Leaving one enrolled strands the fixture at aal2-required, which sends
+    // every other parent spec to /mfa-verify (see global-setup).
+    await security.getByRole("button", { name: "Remove" }).click();
+    await page.waitForTimeout(msUntilNextTotpWindow());
+    await page.getByPlaceholder("6-digit code").fill(generateTotp(secret));
+    await security.getByRole("button", { name: "Remove" }).click();
     await expect(page.getByText("Not enabled.")).toBeVisible({ timeout: 10000 });
   });
 });

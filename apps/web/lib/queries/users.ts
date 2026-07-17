@@ -33,6 +33,13 @@ function toEntitlementRow(row: ParentEntitlementRPCRow | null): EntitlementRow {
 // parent hop goes through a SECURITY DEFINER RPC (see migration 038), not a
 // raw select, so a child's own RLS-scoped session can't read anything on the
 // parent's row beyond these four columns.
+//
+// TODO(educator-billing): students added by an educator have parent_id =
+// null, so this falls through to their own row's entitlement_status, which
+// defaults to "free" and is never otherwise set — school students get free
+// access indefinitely today. Seat/volume billing for schools is explicitly
+// out of scope for the educator dashboard's first pass (see
+// docs/PHASE1_STATUS.md's "Educator Role" backlog entry).
 export async function getEntitlement(supabase: DBClient, userId: string): Promise<EntitlementRow> {
   const { data } = await supabase
     .from("users")
@@ -101,4 +108,27 @@ export async function setChildLeaderboardOptOut(
     .eq("id", childId)
     .eq("parent_id", parentId);
   return { error };
+}
+
+export async function setChildHintsDisabled(
+  supabase: DBClient,
+  childId: string,
+  parentId: string,
+  disabled: boolean
+) {
+  const { error } = await supabase
+    .from("users")
+    .update({ hints_disabled: disabled })
+    .eq("id", childId)
+    .eq("parent_id", parentId);
+  return { error };
+}
+
+export async function getHintsDisabled(supabase: DBClient, userId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("users")
+    .select("hints_disabled")
+    .eq("id", userId)
+    .single();
+  return (data as { hints_disabled: boolean | null } | null)?.hints_disabled ?? false;
 }

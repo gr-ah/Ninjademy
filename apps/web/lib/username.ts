@@ -34,6 +34,20 @@ export function isSyntheticEmail(email: string): boolean {
   return email.trim().toLowerCase().endsWith(`@${SYNTHETIC_EMAIL_DOMAIN}`);
 }
 
+// Slugifies a display name into a username candidate for auto-generated
+// (school-roster bulk import) accounts — parents type a username by hand,
+// but a classroom roster needs one generated per row. `attempt` produces a
+// numbered fallback (alexsmith, alexsmith2, alexsmith3, …) for the caller to
+// retry with on a reserved-word hit or a 23505 collision.
+export function generateUsernameCandidate(name: string, attempt = 0): string {
+  const cleaned = normalizeUsername(name)
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const base = (cleaned.length >= 3 ? cleaned : `student_${cleaned}`).slice(0, 16) || "student";
+  const suffix = attempt > 0 ? String(attempt + 1) : "";
+  return `${base}${suffix}`.slice(0, 20);
+}
+
 export type LoginIdentifier =
   | { kind: "email"; email: string }
   | { kind: "username"; email: string; username: string };

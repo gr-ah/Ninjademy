@@ -52,6 +52,7 @@ export interface SessionData {
   currentLevel: number;
   currentXp: number;
   firstAttemptsAnswered: number;
+  hintsDisabled: boolean;
 }
 
 export interface AnswerResult {

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ninjademy — Enhanced Parent Dashboard (Concept)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#111127;
+    --panel:#1a1a3a;
+    --panel-alt:#22224a;
+    --border:rgba(255,255,255,0.08);
+    --text:#f3f3fb;
+    --text-muted:#9797bf;
+    --text-dim:#6d6d94;
+    --accent:#4ade80;
+    --accent-dim:rgba(74,222,128,0.14);
+    --accent-line:rgba(74,222,128,0.35);
+    --amber:#f5b942;
+    --amber-dim:rgba(245,185,66,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    background-image:radial-gradient(circle at 15% 8%, rgba(74,222,128,0.05), transparent 40%),
+                      radial-gradient(circle at 85% 60%, rgba(74,222,128,0.04), transparent 45%);
+    color:var(--text);
+    font-family:'Inter',system-ui,sans-serif;
+    padding:28px 32px 60px;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid var(--border);margin-bottom:22px;}
+  .logo{font-family:'Space Grotesk';font-weight:700;font-size:20px;color:var(--accent);letter-spacing:0.2px;}
+  .tabs{display:flex;gap:26px;margin-top:18px;}
+  .tab{font-size:14px;color:var(--text-muted);padding-bottom:10px;}
+  .tab.active{color:var(--text);border-bottom:2px solid var(--accent);font-weight:600;}
+  .newtag{display:inline-flex;align-items:center;font-size:10px;font-weight:700;letter-spacing:0.4px;color:#0e2418;background:var(--accent);padding:2px 7px;border-radius:20px;margin-left:8px;vertical-align:2px;}
+  .section-label{font-size:11px;letter-spacing:1.2px;color:var(--text-dim);text-transform:uppercase;margin-bottom:12px;font-weight:600;}
+
+  /* THIS WEEK STRIP */
+  .week-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px 22px;margin-bottom:22px;position:relative;overflow:hidden;}
+  .week-strip::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);}
+  .week-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;}
+  .week-head h3{margin:0;font-size:15px;}
+  .week-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .stat{padding:6px 0;}
+  .stat .num{font-family:'Space Grotesk';font-size:26px;font-weight:600;}
+  .stat .lbl{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .flame{color:var(--amber);}
+
+  .row{display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:start;}
+
+  .child-row{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px 20px;margin-bottom:18px;}
+  .pill{background:var(--accent);color:#0e2418;font-weight:700;padding:8px 16px;border-radius:20px;font-size:14px;}
+  .streakbadge{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--amber);background:var(--amber-dim);padding:4px 10px;border-radius:20px;margin-left:10px;font-weight:600;}
+  .links{display:flex;gap:18px;font-size:13px;color:var(--text-muted);}
+  .links a{color:inherit;text-decoration:none;}
+  .links .go{color:var(--accent);font-weight:600;}
+
+  /* ACHIEVEMENT BANNER */
+  .achieve{display:flex;align-items:center;gap:16px;background:linear-gradient(90deg, rgba(74,222,128,0.10), rgba(74,222,128,0.02));border:1px solid var(--accent-line);border-radius:14px;padding:16px 20px;margin-bottom:22px;}
+  .achieve .icon{font-size:26px;width:46px;height:46px;background:var(--accent-dim);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .achieve .body{flex:1;}
+  .achieve .title{font-weight:600;font-size:14px;}
+  .achieve .meta{font-size:12.5px;color:var(--text-muted);margin-top:2px;}
+  .achieve a{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;}
+
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px 22px;margin-bottom:18px;}
+  .grid5{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .card{background:var(--panel-alt);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;}
+  .card .head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text-muted);margin-bottom:10px;}
+  .belt{display:inline-block;background:#f3f3fb;color:#161630;font-weight:700;font-size:13px;padding:5px 12px;border-radius:20px;margin-bottom:10px;}
+  .belt.dim{background:#2c2c54;color:var(--text-dim);}
+  .lv{font-size:12.5px;color:var(--text-muted);margin-bottom:6px;}
+  .bar{height:5px;background:#31315c;border-radius:4px;overflow:hidden;margin-bottom:8px;}
+  .bar > div{height:100%;background:var(--accent);}
+  .xp{font-size:12px;color:var(--text-dim);margin-bottom:10px;}
+  .milestone{font-size:11.5px;color:var(--accent);background:var(--accent-dim);border-radius:8px;padding:6px 8px;margin-bottom:8px;font-weight:600;}
+  .skillchip{font-size:11px;color:var(--text-muted);border:1px solid var(--border);border-radius:8px;padding:6px 8px;line-height:1.4;}
+  .nudge{font-size:11.5px;color:var(--text-dim);border:1px dashed var(--border);border-radius:8px;padding:8px;text-align:center;}
+
+  .acc-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;}
+  .delta{font-size:12px;background:var(--accent-dim);color:var(--accent);padding:3px 9px;border-radius:20px;font-weight:700;}
+  .chartbox{height:150px;position:relative;border-bottom:1px solid var(--border);margin-bottom:8px;}
+  .dot{position:absolute;width:9px;height:9px;background:var(--accent);border-radius:50%;top:14px;right:26%;box-shadow:0 0 0 4px var(--accent-dim);}
+  .emptynote{position:absolute;bottom:36px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--text-dim);}
+  .gridlines{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;}
+  .gridlines div{border-top:1px dashed rgba(255,255,255,0.05);}
+
+  table{width:100%;border-collapse:collapse;margin-top:6px;}
+  th{text-align:left;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.6px;padding:8px 6px;border-bottom:1px solid var(--border);}
+  td{padding:12px 6px;font-size:13.5px;border-bottom:1px solid var(--border);}
+  td.acc{color:var(--accent);font-weight:700;}
+  td.sub{font-weight:600;}
+  .focustag{font-size:11px;color:var(--text-muted);}
+
+  .controls-row{display:flex;justify-content:space-between;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border);}
+  .controls-row:last-child{border-bottom:none;}
+  .controls-row .t{font-weight:600;font-size:14px;}
+  .controls-row .d{font-size:12.5px;color:var(--text-muted);margin-top:3px;max-width:420px;}
+  .toggle{background:var(--accent-dim);color:var(--accent);font-weight:700;font-size:12.5px;padding:6px 14px;border-radius:20px;white-space:nowrap;}
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="logo">Ninjademy</div>
+    <div style="font-size:13px;color:var(--text-muted);">alanvho@icloud.com</div>
+  </div>
+  <div class="tabs">
+    <div class="tab active">Overview</div>
+    <div class="tab">Add child</div>
+    <div class="tab">Settings</div>
+  </div>
+
+  <div style="height:24px;"></div>
+
+  <!-- NEW: THIS WEEK SUMMARY -->
+  <div class="week-strip">
+    <div class="week-head">
+      <div>
+        <h3>This week <span class="newtag">NEW</span></h3>
+        <div class="week-sub">Jul 8 – Jul 14 · framed as practice time, not screen time</div>
+      </div>
+    </div>
+    <div class="stat"><div class="num">42<span style="font-size:14px;color:var(--text-muted);"> min</span></div><div class="lbl">Focused practice time</div></div>
+    <div class="stat"><div class="num">5</div><div class="lbl">Sessions completed</div></div>
+    <div class="stat"><div class="num"><span class="flame">🔥</span> 3</div><div class="lbl">Day streak</div></div>
+    <div class="stat"><div class="num">1 <span style="font-size:14px;color:var(--text-muted);">of 5</span></div><div class="lbl">Subjects explored</div></div>
+  </div>
+
+  <div class="child-row">
+    <div>
+      <span class="pill">alan_01</span>
+      <span class="streakbadge">🔥 3-day streak</span>
+    </div>
+    <div class="links">
+      <a class="go">▶ Play as alan_01</a>
+      <a>Edit</a>
+      <a>Certificates</a>
+      <a>+ Add child</a>
+    </div>
+  </div>
+
+  <!-- NEW: RECENT ACHIEVEMENT -->
+  <div class="achieve">
+    <div class="icon">🥋</div>
+    <div class="body">
+      <div class="title">Reached Math Level 2 — 175 XP earned <span class="newtag">NEW</span></div>
+      <div class="meta">Jul 13 · Mastered: 2-digit addition without regrouping · 5 lessons to Yellow Belt</div>
+    </div>
+    <a href="#">View certificate →</a>
+  </div>
+
+  <div class="row">
+    <div>
+      <div class="panel">
+        <div class="section-label">alan_01's Progress</div>
+        <div class="grid5">
+          <div class="card">
+            <div class="head">MATH <span>➕</span></div>
+            <div class="belt">White Belt</div>
+            <div class="lv">Lv 2/10</div>
+            <div class="bar"><div style="width:35%;"></div></div>
+            <div class="xp">175 XP</div>
+            <div class="milestone">🎯 5 lessons to Yellow Belt <span class="newtag" style="margin-left:4px;">NEW</span></div>
+            <div class="skillchip">Mastered: 2-digit addition</div>
+          </div>
+          <div class="card">
+            <div class="head">READING <span>📖</span></div>
+            <div class="belt dim">White Belt</div>
+            <div class="lv">Lv 1/10</div>
+            <div class="bar"><div style="width:0%;"></div></div>
+            <div class="xp">0 XP</div>
+            <div class="nudge">Not started · ~10 min first lesson <span class="newtag">NEW</span></div>
+          </div>
+          <div class="card">
+            <div class="head">SCIENCE <span>🧪</span></div>
+            <div class="belt dim">White Belt</div>
+            <div class="lv">Lv 1/10</div>
+            <div class="bar"><div style="width:0%;"></div></div>
+            <div class="xp">0 XP</div>
+            <div class="nudge">Not started · ~10 min first lesson</div>
+          </div>
+        </div>
+        <div style="height:14px;"></div>
+        <div class="grid5" style="grid-template-columns:repeat(3,1fr);">
+          <div class="card">
+            <div class="head">WRITING <span>✏️</span></div>
+            <div class="belt dim">White Belt</div>
+            <div class="lv">Lv 1/10</div>
+            <div class="bar"><div style="width:0%;"></div></div>
+            <div class="xp">0 XP</div>
+            <div class="nudge">Not started · ~10 min first lesson</div>
+          </div>
+          <div class="card">
+            <div class="head">CODING <span>&lt;/&gt;</span></div>
+            <div class="belt dim">White Belt</div>
+            <div class="lv">Lv 1/10</div>
+            <div class="bar"><div style="width:0%;"></div></div>
+            <div class="xp">0 XP</div>
+            <div class="nudge">Not started · ~10 min first lesson</div>
+          </div>
+          <div class="card" style="display:flex;align-items:center;justify-content:center;border-style:dashed;color:var(--text-dim);font-size:12.5px;text-align:center;">
+            Curriculum note: Math &amp; Reading levels align to Grade 2 standards <span class="newtag" style="margin-top:6px;">NEW</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-label">Session History (Last 30 Days)</div>
+        <table>
+          <tr><th>Subject</th><th>Date</th><th>Duration</th><th>Questions</th><th>Accuracy</th><th>Focus <span class="newtag">NEW</span></th></tr>
+          <tr>
+            <td class="sub">Math</td><td>Jul 14</td><td>2m 12s</td><td>10</td><td class="acc">100%</td>
+            <td class="focustag">Addition</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <div class="acc-head">
+          <div class="section-label" style="margin:0;">Daily Accuracy</div>
+          <span class="delta">+8% vs last week <span style="opacity:0.7;">· NEW</span></span>
+        </div>
+        <div class="chartbox">
+          <div class="gridlines"><div></div><div></div><div></div><div></div></div>
+          <div class="dot"></div>
+          <div class="emptynote">Trends appear after 3+ sessions — keep practicing <span class="newtag">NEW</span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);">
+          <span>Jul 13</span><span>Math</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-label">Controls</div>
+        <div class="controls-row">
+          <div><div class="t">Account status</div><div class="d">Paused accounts cannot start or resume sessions.</div></div>
+          <div class="toggle">Active</div>
+        </div>
+        <div class="controls-row">
+          <div><div class="t">Leaderboard &amp; Hall of Fame</div><div class="d">Hide this child from the public leaderboard and hall of fame.</div></div>
+          <div class="toggle">Visible</div>
+        </div>
+        <div class="controls-row">
+          <div><div class="t">Weekly email summary <span class="newtag">NEW</span></div><div class="d">Send a Sunday recap of practice time, belts, and skills mastered to alanvho@icloud.com.</div></div>
+          <div class="toggle">On</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

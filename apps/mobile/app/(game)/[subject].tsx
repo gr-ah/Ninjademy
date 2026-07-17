@@ -26,6 +26,8 @@ import { DojoBackground } from "@/components/DojoBackground";
 import { BeltIcon } from "@/components/BeltIcon";
 import { LevelPath } from "@/components/LevelPath";
 import { PowerUpPicker } from "@/components/PowerUpPicker";
+import { BeltUpModal } from "@/components/game/BeltUpModal";
+import { useSound } from "@/lib/sound/use-sound";
 
 type Phase = "loading" | "question" | "feedback" | "powerup" | "summary";
 
@@ -70,6 +72,7 @@ export default function GameScreen() {
   const [results, setResults] = useState<ResultEntry[]>([]);
   const [currentLevel, setCurrentLevel] = useState(1);
   const [firstAttemptsAnswered, setFirstAttemptsAnswered] = useState(0);
+  const [hintsDisabled, setHintsDisabled] = useState(false);
   const [submittedQuestion, setSubmittedQuestion] = useState<ClientQuestion | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   const [loadingHint, setLoadingHint] = useState(false);
@@ -77,9 +80,26 @@ export default function GameScreen() {
   const [powerUp, setPowerUp] = useState<PowerUp | null>(null);
   const [eliminatedOption, setEliminatedOption] = useState<string | null>(null);
   const [loadingPowerUp, setLoadingPowerUp] = useState(false);
+  const [streak, setStreak] = useState(0);
+  const [showBeltUp, setShowBeltUp] = useState(false);
   const sessionIdRef = useRef<string>("");
   const { width, height } = useWindowDimensions();
   const isLandscape = width > height;
+  const { play } = useSound();
+
+  // Tracks the deferred xpTick/streakPop/beltUp timeouts from handleSubmit so
+  // they can be cancelled if the player moves on (or quits) before they fire —
+  // otherwise a stale setShowBeltUp(true) can pop the modal over an unrelated
+  // later question, or after the screen has unmounted.
+  const soundTimeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const scheduleSound = (fn: () => void, delay: number) => {
+    soundTimeoutsRef.current.push(setTimeout(fn, delay));
+  };
+  const clearScheduledSounds = () => {
+    soundTimeoutsRef.current.forEach(clearTimeout);
+    soundTimeoutsRef.current = [];
+  };
+  useEffect(() => clearScheduledSounds, []);
 
   const startSession = (isCancelled: () => boolean) => {
     createSession(subject as Subject)
@@ -92,12 +112,15 @@ export default function GameScreen() {
           currentLevel: data.currentLevel,
           currentXp: data.currentXp,
           firstAttemptsAnswered: data.firstAttemptsAnswered,
+          hintsDisabled: data.hintsDisabled,
         });
         syncOfflineQueue();
         sessionIdRef.current = data.sessionId;
         initSession(data.sessionId, data.questions, data.currentXp);
         setCurrentLevel(data.currentLevel);
         setFirstAttemptsAnswered(data.firstAttemptsAnswered);
+        setHintsDisabled(data.hintsDisabled);
+        play("sessionStart");
         // A resumed session can land exactly on a boss-question boundary.
         setPhase(isBossUpcoming(data.firstAttemptsAnswered) ? "powerup" : "question");
       })
@@ -121,6 +144,7 @@ export default function GameScreen() {
               initSession(batch.sessionId, remaining, batch.currentXp);
               setCurrentLevel(batch.currentLevel);
               setFirstAttemptsAnswered(batch.firstAttemptsAnswered);
+              setHintsDisabled(batch.hintsDisabled);
               setPhase(isBossUpcoming(batch.firstAttemptsAnswered) ? "powerup" : "question");
               return;
             }
@@ -140,6 +164,7 @@ export default function GameScreen() {
 
   const handleSubmit = async () => {
     if (!selectedAnswer || !question) return;
+    play("tap");
     const questionSnapshot = question;
     setSubmitting(true);
     setSubmitError(null);
@@ -153,8 +178,31 @@ export default function GameScreen() {
       setFirstAttemptsAnswered(result.firstAttemptsAnswered);
       setSubmittedQuestion(questionSnapshot);
       setPhase("feedback");
+
+      const newStreak = result.correct ? streak + 1 : 0;
+      setStreak(newStreak);
+      const isMilestone = result.correct && newStreak > 0 && newStreak % 5 === 0;
+      const beltChanged = result.leveledUp && getBeltForLevel(result.newLevel).name !== getBeltForLevel(currentLevel).name;
+
       if (result.correct) {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        // Timing mirrors the sound design spec: correct chime immediate, XP
+        // tick +250ms, streak-pop +380ms, belt-up fanfare +500ms.
+        play("correct");
+        scheduleSound(() => play("xpTick"), 250);
+        if (isMilestone) {
+          scheduleSound(() => {
+            play("streakPop");
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          }, 380);
+        }
+        if (beltChanged) {
+          scheduleSound(() => {
+            play("beltUp");
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+            setShowBeltUp(true);
+          }, 500);
+        }
       } else {
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
       }
@@ -194,6 +242,8 @@ export default function GameScreen() {
   };
 
   const handleNext = async () => {
+    play("tap");
+    clearScheduledSounds();
     if (currentIndex + 1 >= queue.length) {
       await endSession(sessionIdRef.current);
       clearBatch();
@@ -229,6 +279,8 @@ export default function GameScreen() {
   };
 
   const handleQuit = async () => {
+    play("tap");
+    clearScheduledSounds();
     await endSession(sessionIdRef.current);
     router.back();
   };
@@ -393,7 +445,7 @@ export default function GameScreen() {
 
   const hintSection = phase === "question" && !scribbleOpen ? (
     <>
-      {hint ? (
+      {!hintsDisabled && (hint ? (
         <View style={[styles.banner, { borderColor: "rgba(99,102,241,.3)", backgroundColor: "rgba(99,102,241,.08)" }]}>
           <Text style={[styles.bannerExplanation, { color: colors.brand }]}>{hint}</Text>
         </View>
@@ -403,7 +455,7 @@ export default function GameScreen() {
             {loadingHint ? "Getting hint…" : "Get a Hint"}
           </Text>
         </Pressable>
-      )}
+      ))}
       {/* Own row: the hint banner above (once fetched) is a wide, possibly
           multi-line box, so the toggle can't safely share a flex row with it. */}
       <Pressable onPress={() => setScribbleOpen(true)} style={[styles.hintBtn, { alignSelf: "center" }]}>
@@ -479,6 +531,13 @@ export default function GameScreen() {
           )}
         </ScrollView>
       </View>
+      {showBeltUp && lastResult && !isQueued(lastResult) && (
+        <BeltUpModal
+          newLevel={lastResult.newLevel}
+          xpEarned={lastResult.xpEarned}
+          onContinue={() => { play("tap"); setShowBeltUp(false); }}
+        />
+      )}
       </DojoBackground>
     );
   }
@@ -528,6 +587,13 @@ export default function GameScreen() {
       {/* Action buttons */}
       {actionButtons}
     </ScrollView>
+    {showBeltUp && lastResult && !isQueued(lastResult) && (
+      <BeltUpModal
+        newLevel={lastResult.newLevel}
+        xpEarned={lastResult.xpEarned}
+        onContinue={() => { play("tap"); setShowBeltUp(false); }}
+      />
+    )}
     </DojoBackground>
   );
 }

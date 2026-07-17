@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Subject } from "@ninjademy/types";
-import { verifyChildOwnership, setChildPaused, setChildLeaderboardOptOut, getChildren } from "@/lib/queries/users";
+import { verifyChildOwnership, setChildPaused, setChildLeaderboardOptOut, setChildHintsDisabled, getChildren } from "@/lib/queries/users";
 import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
@@ -152,6 +152,15 @@ export async function updateChildLeaderboardOptOut(childId: string, optOut: bool
   revalidatePath("/parent/dashboard");
 }
 
+export async function updateChildHintsDisabled(childId: string, disabled: boolean) {
+  const user = await getUser();
+  if (!user) return;
+  const supabase = await createClient();
+  const { error } = await setChildHintsDisabled(supabase, childId, user.id, disabled);
+  if (error) throw new Error(error.message);
+  revalidatePath("/parent/dashboard");
+}
+
 export async function resetSubjectProgress(childId: string, subject: Subject) {
   const user = await getUser();
   if (!user) return;
@@ -290,6 +299,22 @@ export async function updateReminderOptIn(
   const { error } = await supabase
     .from("users")
     .update({ daily_reminder_opt_in: enabled })
+    .eq("id", profile.id);
+  if (error) return { error: error.message };
+  revalidatePath("/parent/settings");
+  return { error: null };
+}
+
+// Gates the Sunday weekly-report email (get_weekly_report_data).
+export async function updateWeeklyReportOptIn(
+  enabled: boolean
+): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "parent") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("users")
+    .update({ weekly_report_opt_in: enabled })
     .eq("id", profile.id);
   if (error) return { error: error.message };
   revalidatePath("/parent/settings");

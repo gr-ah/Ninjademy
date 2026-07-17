@@ -22,6 +22,7 @@ const batch = {
   currentLevel: 2,
   currentXp: 120,
   firstAttemptsAnswered: 1,
+  hintsDisabled: false,
 };
 
 beforeEach(() => {

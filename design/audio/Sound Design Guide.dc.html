@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+
+<helmet>
+  <link rel="stylesheet" href="_ds/ninjademy-design-system-8d4be7b0-4ec5-4c91-8d41-74ca83347c6e/tokens/colors.css">
+  <link rel="stylesheet" href="_ds/ninjademy-design-system-8d4be7b0-4ec5-4c91-8d41-74ca83347c6e/tokens/typography.css">
+  <link rel="stylesheet" href="_ds/ninjademy-design-system-8d4be7b0-4ec5-4c91-8d41-74ca83347c6e/tokens/spacing.css">
+  <link rel="stylesheet" href="_ds/ninjademy-design-system-8d4be7b0-4ec5-4c91-8d41-74ca83347c6e/tokens/belts.css">
+  <link rel="stylesheet" href="_ds/ninjademy-design-system-8d4be7b0-4ec5-4c91-8d41-74ca83347c6e/tokens/kidzone.css">
+  <link rel="stylesheet" href="_ds/ninjademy-design-system-8d4be7b0-4ec5-4c91-8d41-74ca83347c6e/styles.css">
+  <script src="_ds/ninjademy-design-system-8d4be7b0-4ec5-4c91-8d41-74ca83347c6e/_ds_bundle.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css">
+  <style>
+    body { margin: 0; background: #0f0f0f; }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(420px) rotate(360deg); opacity: 0; }
+    }
+    @keyframes popIn {
+      0% { transform: scale(.7); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes flashCorrect {
+      0%, 100% { box-shadow: none; }
+      50% { box-shadow: 0 0 0 4px rgba(74,222,128,.35); }
+    }
+  </style>
+</helmet>
+
+<div style="display:flex;min-height:900px;background:#0f0f0f;font-family:var(--font-system);color:var(--foreground)">
+
+  <div style="flex:0 0 460px;min-width:0;background:var(--kid-bg);padding:28px;display:flex;flex-direction:column;gap:20px;position:relative;overflow:hidden">
+
+    <div style="display:none">
+      <audio id="audio-session-start" preload="none" src="sfx/session-start.wav"></audio>
+      <audio id="audio-dojo-select" preload="none" src="sfx/dojo-select.wav"></audio>
+      <audio id="audio-locked-thud" preload="none" src="sfx/locked-thud.wav"></audio>
+      <audio id="audio-unlock-chime" preload="none" src="sfx/unlock-chime.wav"></audio>
+      <audio id="audio-ui-tap" preload="none" src="sfx/ui-tap.wav"></audio>
+      <audio id="audio-correct-chime" preload="none" src="sfx/correct-chime.wav"></audio>
+      <audio id="audio-xp-tick" preload="none" src="sfx/xp-tick.wav"></audio>
+      <audio id="audio-streak-pop" preload="none" src="sfx/streak-pop.wav"></audio>
+      <audio id="audio-belt-up-fanfare" preload="none" src="sfx/belt-up-fanfare.wav"></audio>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:36px;height:36px;border-radius:var(--kid-radius-pill);background:{{ currentDojoBg }};display:flex;align-items:center;justify-content:center">
+          <div style="width:26px;height:26px;border-radius:999px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center">
+            <i class="ti {{ currentDojoIcon }}" style="font-size:15px;color:{{ currentDojoFg }}"></i>
+          </div>
+        </div>
+        <div style="font:var(--kid-heading);color:var(--kid-text)">{{ currentDojoLabel }}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <input type="range" min="0" max="1" step="0.01" value="{{ volume }}" onChange="{{ setVolume }}" style="width:90px;accent-color:var(--brand-400)"/>
+        <button onClick="{{ toggleMute }}" style="display:flex;align-items:center;gap:6px;background:var(--kid-surface-raised);border:1px solid var(--kid-border);border-radius:var(--kid-radius-pill);padding:8px 14px;color:var(--kid-text);font:var(--kid-label);cursor:pointer">
+          <i class="{{ muteIconClass }}" style="font-size:16px"></i>
+          {{ muteLabel }}
+        </button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;overflow-x:auto">
+      <sc-for list="{{ dojos }}" as="d" hint-placeholder-count="3">
+        <button onClick="{{ d.onSelect }}" style="{{ d.chipStyle }}">
+          <i class="ti {{ d.icon }}" style="font-size:14px"></i>{{ d.label }}
+        </button>
+      </sc-for>
+    </div>
+
+    <div style="display:flex;gap:12px">
+      <div style="flex:1;background:var(--kid-surface-sunken);border:1px solid var(--kid-border);border-radius:var(--kid-radius-tile);padding:12px 14px;display:flex;align-items:center;gap:8px">
+        <i class="ti ti-flame" style="color:var(--accent-bright);font-size:20px"></i>
+        <div style="font:var(--kid-body-strong);color:var(--kid-text)">{{ streak }} streak</div>
+      </div>
+      <div style="flex:2;background:var(--kid-surface-sunken);border:1px solid var(--kid-border);border-radius:var(--kid-radius-tile);padding:12px 14px;display:flex;flex-direction:column;gap:6px;justify-content:center">
+        <div style="display:flex;justify-content:space-between;font:var(--kid-label);color:var(--kid-text-secondary)">
+          <span>XP</span><span>{{ xp }}/100</span>
+        </div>
+        <div style="height:8px;border-radius:999px;background:var(--kid-surface-raised);overflow:hidden">
+          <div style="height:100%;background:var(--accent-bright);border-radius:999px;width:{{ xpPct }}%;transition:width .5s ease"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1;background:var(--kid-surface);border:1px solid var(--kid-border);border-radius:var(--kid-radius-hero);padding:28px;display:flex;flex-direction:column;gap:22px">
+      <div style="display:flex;align-items:center;justify-content:between;gap:10px">
+        <button onClick="{{ playHear }}" style="display:flex;align-items:center;gap:6px;background:var(--kid-surface-raised);border:1px solid var(--kid-border);border-radius:var(--kid-radius-pill);padding:8px 14px;color:var(--kid-text-secondary);font:var(--kid-label);cursor:pointer">
+          <i class="ti ti-volume"></i> Hear it
+        </button>
+      </div>
+      <div style="font:var(--kid-question);color:var(--kid-text);text-align:center;letter-spacing:-0.01em">{{ question.q }}</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <sc-for list="{{ question.options }}" as="opt" hint-placeholder-count="4">
+          <button
+            onClick="{{ opt.onPick }}"
+            disabled="{{ answered }}"
+            style="{{ opt.tileStyle }}">
+            {{ opt.label }}
+          </button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ answered }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ nextQuestion }}" style="align-self:center;background:var(--kid-action);color:#fff;border:none;border-radius:var(--kid-radius-pill);padding:14px 32px;font:var(--kid-body-strong);cursor:pointer">
+          Next <i class="ti ti-arrow-right"></i>
+        </button>
+      </sc-if>
+    </div>
+
+    <div style="font:var(--kid-label);color:var(--kid-text-tertiary);text-align:center">Answer 3 in a row to trigger a belt-up demo</div>
+
+    <sc-if value="{{ showConfetti }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;pointer-events:none;overflow:hidden">
+        <sc-for list="{{ confettiPieces }}" as="p" hint-placeholder-count="0">
+          <div style="{{ p.style }}"></div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showBeltUp }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;inset:0;background:rgba(15,13,35,.72);display:flex;align-items:center;justify-content:center;z-index:5">
+        <div style="animation:popIn .35s ease;background:var(--kid-surface);border:1px solid var(--kid-border-strong);border-radius:var(--kid-radius-modal);padding:36px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:320px">
+          <div style="width:72px;height:72px;border-radius:999px;background:#f59e0b;display:flex;align-items:center;justify-content:center">
+            <i class="ti ti-star" style="font-size:34px;color:#78350f"></i>
+          </div>
+          <div style="font:var(--kid-celebrate);color:var(--kid-text)">Belt up!</div>
+          <div style="font:var(--kid-body);color:var(--kid-text-secondary)">You earned your orange belt</div>
+          <div style="font:var(--kid-body-strong);color:var(--accent-bright)">+50 XP</div>
+          <button onClick="{{ closeBeltUp }}" style="margin-top:6px;background:var(--kid-action);color:#fff;border:none;border-radius:var(--kid-radius-pill);padding:12px 28px;font:var(--kid-body-strong);cursor:pointer">Keep training</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="flex:1;min-width:0;padding:40px 32px;display:flex;flex-direction:column;gap:28px">
+    <div>
+      <div style="font:var(--pz-label-sm);letter-spacing:var(--pz-tracking-wide);color:var(--neutral-500);text-transform:uppercase;margin-bottom:6px">Implementation guide</div>
+      <div style="font:var(--pz-display);color:var(--foreground)">Adding sound to Ninjademy</div>
+      <div style="font:var(--pz-body-md);color:var(--neutral-400);margin-top:8px;max-width:520px">Try the demo on the left — every tap, correct answer, streak tick and belt-up plays a sound. The panels below explain how each moment maps to real audio in production.</div>
+    </div>
+
+    <div style="background:var(--surface-raised);border:1px solid var(--neutral-800);border-radius:8px;padding:18px 22px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div style="font:var(--pz-label-sm);letter-spacing:var(--pz-tracking-wide);color:var(--neutral-500);text-transform:uppercase">Controls</div>
+        <button onClick="{{ openSettings }}" style="display:flex;align-items:center;gap:6px;background:transparent;border:none;color:var(--pz-action);font:var(--pz-label-sm);cursor:pointer;padding:0">
+          <i class="ti ti-settings" style="font-size:14px"></i> Settings
+        </button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+        <div>
+          <div style="font:var(--pz-body-sm);font-weight:500;color:var(--foreground)">Game sounds</div>
+          <div style="font:var(--pz-label-sm);color:var(--neutral-500);margin-top:2px">Applies to this child's Kid Zone sessions</div>
+        </div>
+        <button onClick="{{ toggleMute }}" style="width:40px;height:22px;border-radius:999px;border:1px solid var(--neutral-700);background:{{ pzToggleBg }};position:relative;cursor:pointer;padding:0;flex:0 0 auto">
+          <div style="position:absolute;top:1px;left:{{ pzKnobLeft }};width:18px;height:18px;border-radius:999px;background:#fff;transition:left .15s ease"></div>
+        </button>
+      </div>
+    </div>
+
+    <sc-if value="{{ showSettings }}" hint-placeholder-val="{{ false }}">
+      <div style="position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:20">
+        <div style="background:var(--surface-raised);border:1px solid var(--neutral-800);border-radius:8px;padding:24px;width:360px;display:flex;flex-direction:column;gap:18px">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="font:var(--pz-headline-lg);color:var(--foreground)">Sound settings</div>
+            <button onClick="{{ closeSettings }}" style="background:transparent;border:none;color:var(--neutral-400);cursor:pointer;font-size:18px;line-height:1;padding:0">
+              <i class="ti ti-x"></i>
+            </button>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;border-top:1px solid var(--neutral-800)">
+            <div style="font:var(--pz-body-sm);font-weight:500;color:var(--foreground)">Game sounds</div>
+            <button onClick="{{ toggleMute }}" style="width:40px;height:22px;border-radius:999px;border:1px solid var(--neutral-700);background:{{ pzToggleBg }};position:relative;cursor:pointer;padding:0;flex:0 0 auto">
+              <div style="position:absolute;top:1px;left:{{ pzKnobLeft }};width:18px;height:18px;border-radius:999px;background:#fff;transition:left .15s ease"></div>
+            </button>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;font:var(--pz-body-sm);color:var(--foreground)">
+              <span>Volume</span><span style="color:var(--neutral-400)">{{ volumePercent }}%</span>
+            </div>
+            <input type="range" min="0" max="1" step="0.01" value="{{ volume }}" onChange="{{ setVolume }}" style="width:100%;accent-color:var(--pz-action)"/>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:14px;border-top:1px solid var(--neutral-800)">
+            <div>
+              <div style="font:var(--pz-body-sm);font-weight:500;color:var(--foreground)">Button tap sounds</div>
+              <div style="font:var(--pz-label-sm);color:var(--neutral-500);margin-top:2px">Taps, dojo picks, "Hear it"</div>
+            </div>
+            <button onClick="{{ toggleTapSounds }}" style="width:40px;height:22px;border-radius:999px;border:1px solid var(--neutral-700);background:{{ tapToggleBg }};position:relative;cursor:pointer;padding:0;flex:0 0 auto">
+              <div style="position:absolute;top:1px;left:{{ tapKnobLeft }};width:18px;height:18px;border-radius:999px;background:#fff;transition:left .15s ease"></div>
+            </button>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px">
+            <div>
+              <div style="font:var(--pz-body-sm);font-weight:500;color:var(--foreground)">Celebration sounds</div>
+              <div style="font:var(--pz-label-sm);color:var(--neutral-500);margin-top:2px">Belt-up fanfare and lesson unlocks</div>
+            </div>
+            <button onClick="{{ toggleCelebrationSounds }}" style="width:40px;height:22px;border-radius:999px;border:1px solid var(--neutral-700);background:{{ celebToggleBg }};position:relative;cursor:pointer;padding:0;flex:0 0 auto">
+              <div style="position:absolute;top:1px;left:{{ celebKnobLeft }};width:18px;height:18px;border-radius:999px;background:#fff;transition:left .15s ease"></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="background:var(--surface-raised);border:1px solid var(--neutral-800);border-radius:8px;padding:20px 22px">
+      <div style="font:var(--pz-headline-md);color:var(--foreground);margin-bottom:14px">Sound event map</div>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{ eventMap }}" as="row" hint-placeholder-count="5">
+          <div style="display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--neutral-800)">
+            <div style="display:flex;justify-content:space-between;gap:10px">
+              <div style="font:var(--pz-body-sm);font-weight:600;color:var(--foreground)">{{ row.event }}</div>
+              <div style="font:12px/1.4 monospace;color:var(--brand-400);white-space:nowrap">{{ row.file }}</div>
+            </div>
+            <div style="font:var(--pz-body-sm);color:var(--neutral-400)">{{ row.desc }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="background:var(--surface-raised);border:1px solid var(--neutral-800);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+      <div style="font:var(--pz-headline-md);color:var(--foreground)">Recommended stack</div>
+      <div style="font:var(--pz-body-sm);color:var(--neutral-400)">
+        <strong style="color:var(--foreground)">Web (Next.js):</strong> Howler.js — handles the mobile-Safari "unlock on first tap" problem, sprite-based playback from one file, per-sound volume.
+      </div>
+      <div style="font:var(--pz-body-sm);color:var(--neutral-400)">
+        <strong style="color:var(--foreground)">Expo / React Native:</strong> <code style="font-family:monospace;color:var(--brand-400)">expo-audio</code> — preload each clip once at app start, keep instances alive and call <code style="font-family:monospace;color:var(--brand-400)">.replay()</code> rather than re-loading per tap.
+      </div>
+      <div style="font:var(--pz-body-sm);color:var(--neutral-400)">Every event above now plays a real rendered <code style="font-family:monospace;color:var(--brand-400)">sfx/&#123;name&#125;.wav</code> reference clip (still stand-in tones, not final produced audio) — replace them with produced clips in the same slots for launch, compressed to mp3/aac for smaller downloads.</div>
+    </div>
+
+    <div style="background:#0a0a0a;border:1px solid var(--neutral-800);border-radius:8px;padding:18px 20px">
+      <div style="font:var(--pz-label-sm);letter-spacing:var(--pz-tracking-wide);color:var(--neutral-500);text-transform:uppercase;margin-bottom:10px">Hook pattern (web)</div>
+      <pre style="margin:0;font:12.5px/1.6 'SF Mono', monospace;color:#d4d4d4;white-space:pre-wrap">{{ codeSnippet }}</pre>
+    </div>
+
+    <div style="background:var(--surface-raised);border:1px solid var(--neutral-800);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+      <div style="font:var(--pz-headline-md);color:var(--foreground)">Mute, volume &amp; assets</div>
+      <div style="font:var(--pz-body-sm);color:var(--neutral-400)">Persist the mute toggle (localStorage on web, AsyncStorage/SecureStore on native) and default new installs to <strong style="color:var(--foreground)">on</strong> — respect the device's silent switch on iOS instead of a hard mute.</div>
+      <div style="font:var(--pz-body-sm);color:var(--neutral-400)">Keep clips under 1s except belt-up (~2s with the fanfare tail). Normalize loudness across the set so no single sound feels louder than the rest. Ship one bright, one neutral and one celebratory tier — never a "wrong answer" buzzer; a miss stays silent or re-queues quietly per the Kid Zone tone.</div>
+    </div>
+
+    <div style="background:var(--surface-raised);border:1px solid var(--neutral-800);border-radius:8px;padding:20px 22px;display:flex;flex-direction:column;gap:10px">
+      <div style="font:var(--pz-headline-md);color:var(--foreground)">Pair with haptics (native)</div>
+      <div style="font:var(--pz-body-sm);color:var(--neutral-400)">On Expo/React Native, fire a matching <code style="font-family:monospace;color:var(--brand-400)">expo-haptics</code> call alongside each sound — the two read as one event to a kid's hands and ears. Tap → <code style="font-family:monospace;color:var(--brand-400)">impactAsync(Light)</code>. Correct → <code style="font-family:monospace;color:var(--brand-400)">notificationAsync(Success)</code>. Streak milestone → <code style="font-family:monospace;color:var(--brand-400)">impactAsync(Medium)</code>. Belt up → <code style="font-family:monospace;color:var(--brand-400)">impactAsync(Heavy)</code> once, then a light double-tap on the confetti settle.</div>
+      <div style="font:var(--pz-body-sm);color:var(--neutral-400)">Gate haptics behind the same mute toggle as sound, and behind the OS's reduce-motion/haptics setting where exposed. Web has no true haptics API — the Vibration API only reaches installed PWAs on Android Chrome, so treat it as a bonus, not a requirement.</div>
+    </div>
+  </div>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+
+const QUESTIONS = [
+  { q: '7 + 6 = ?', options: ['12', '13', '14', '11'], correct: 1 },
+  { q: '9 × 3 = ?', options: ['27', '24', '18', '30'], correct: 0 },
+  { q: '45 ÷ 5 = ?', options: ['8', '10', '9', '7'], correct: 2 },
+];
+
+const DOJOS = [
+  { key: 'math', label: 'Math dojo', icon: 'ti-calculator', bg: 'var(--subject-math)', fg: 'var(--subject-math-text)' },
+  { key: 'reading', label: 'Reading dojo', icon: 'ti-book', bg: 'var(--subject-reading)', fg: 'var(--subject-reading-text)' },
+  { key: 'science', label: 'Science dojo', icon: 'ti-flask', bg: 'var(--subject-science)', fg: 'var(--subject-science-text)' },
+];
+
+const EVENT_MAP = [
+  { event: 'Session start', desc: 'Practice session begins right after picking a dojo', file: 'session-start.wav' },
+  { event: 'Lesson unlock', desc: 'A locked dojo/lesson opens up, usually right after a belt-up', file: 'unlock-chime.wav' },
+  { event: 'Lesson locked', desc: 'Child taps a dojo/lesson that isn\u2019t open yet', file: 'locked-thud.wav' },
+  { event: 'Dojo select', desc: 'Child picks a subject dojo from the home grid', file: 'dojo-select.wav' },
+  { event: 'Button tap', desc: 'Any nav / primary button, and answer-tile selection', file: 'ui-tap.wav' },
+  { event: 'Correct', desc: 'Answer tile flips green, streak +1', file: 'correct-chime.wav' },
+  { event: 'XP gain', desc: 'XP bar animates up on any correct answer', file: 'xp-tick.wav' },
+  { event: 'Streak', desc: 'Every 3rd correct in a row, subtle emphasis layer', file: 'streak-pop.wav' },
+  { event: 'Belt up', desc: 'Full-screen celebration modal + confetti', file: 'belt-up-fanfare.wav' },
+];
+
+const CODE_SNIPPET = [
+  "import { Howl } from 'howler';",
+  "",
+  "const sounds = {",
+  "  tap: new Howl({ src: ['/sfx/ui-tap.mp3'], volume: 0.5 }),",
+  "  correct: new Howl({ src: ['/sfx/correct-chime.mp3'] }),",
+  "  beltUp: new Howl({ src: ['/sfx/belt-up-fanfare.mp3'] }),",
+  "};",
+  "",
+  "export function playSound(name) {",
+  "  if (localStorage.getItem('muted') === '1') return;",
+  "  sounds[name] && sounds[name].play();",
+  "}",
+  "",
+  "// on any button:",
+  "// onClick: () => { playSound('tap'); onPress(); }",
+].join('\n');
+
+class Component extends DCLogic {
+  state = {
+    qIndex: 0,
+    answered: false,
+    selected: null,
+    streak: 0,
+    correctStreakSinceBelt: 0,
+    xp: 40,
+    dojoIndex: 0,
+    unlockedDojos: ['math', 'reading'],
+    justUnlocked: null,
+    showSettings: false,
+    tapSoundsEnabled: true,
+    celebrationSoundEnabled: true,
+    muted: (function () { try { return localStorage.getItem('ninjademy-sound-muted') === '1'; } catch (e) { return false; } })(),
+    volume: (function () { try { const v = parseFloat(localStorage.getItem('ninjademy-sound-volume')); return isNaN(v) ? 0.7 : v; } catch (e) { return 0.7; } })(),
+    showBeltUp: false,
+    showConfetti: false,
+    confettiPieces: [],
+  };
+
+  ctx = null;
+
+  getCtx() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.reverb = this.buildReverb(this.ctx);
+      this.reverb.connect(this.ctx.destination);
+    }
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    return this.ctx;
+  }
+
+  // Short synthetic room impulse — gives every tone a hint of polish instead
+  // of landing bone-dry (which reads as "jarring" the way raw oscillators do).
+  buildReverb(ctx) {
+    const dur = 0.9;
+    const rate = ctx.sampleRate;
+    const buf = ctx.createBuffer(2, rate * dur, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < data.length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2.5);
+      }
+    }
+    const convolver = ctx.createConvolver();
+    convolver.buffer = buf;
+    const wet = ctx.createGain();
+    wet.gain.value = 0.16;
+    convolver.connect(wet);
+    return wet;
+  }
+
+  // Bell/marimba-style tone: soft attack, warm low-gain overtone, gentle
+  // lowpass to round off harsh highs, plus a touch of reverb send.
+  tone(freq, start, dur, type, gainPeak) {
+    if (this.state.muted) return;
+    type = type || 'sine';
+    gainPeak = (gainPeak || 0.18) * this.state.volume;
+    const ctx = this.getCtx();
+    const t0 = ctx.currentTime + start;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = Math.min(freq * 5, 6000);
+    filter.Q.value = 0.4;
+    filter.connect(ctx.destination);
+    if (this.reverb) filter.connect(this.reverb);
+
+    const makeVoice = (f, peak, det) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = f;
+      if (det) osc.detune.value = det;
+      osc.connect(gain);
+      gain.connect(filter);
+      gain.gain.setValueAtTime(0, t0);
+      gain.gain.linearRampToValueAtTime(peak, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.05);
+    };
+
+    makeVoice(freq, gainPeak, 0);
+    makeVoice(freq * 2, gainPeak * 0.22, 4);
+  }
+
+  // Tries the real clip in sfx/ first; falls back to a synthesized reference
+  // tone when the file is missing (e.g. before production audio is dropped in).
+  playFile(id, fallback) {
+    if (this.state.muted) return;
+    const el = document.getElementById(id);
+    if (!el) { fallback(); return; }
+    const node = el.cloneNode(true);
+    node.volume = this.state.volume;
+    node.addEventListener('error', fallback, { once: true });
+    const p = node.play();
+    if (p && p.catch) p.catch(fallback);
+  }
+
+  playTap = () => { if (!this.state.tapSoundsEnabled) return; this.playFile('audio-ui-tap', () => this.tone(660, 0, 0.09, 'sine', 0.11)); };
+  playHear = () => { if (!this.state.tapSoundsEnabled) return; this.playFile('audio-ui-tap', () => { this.tone(440, 0, 0.15, 'sine', 0.12); this.tone(440, 0.16, 0.15, 'sine', 0.1); }); };
+  playCorrect = () => this.playFile('audio-correct-chime', () => { this.tone(523, 0, 0.12, 'triangle'); this.tone(659, 0.1, 0.12, 'triangle'); this.tone(784, 0.2, 0.18, 'triangle'); });
+  playXpTick = () => this.playFile('audio-xp-tick', () => this.tone(740, 0.05, 0.14, 'sine', 0.045));
+  playStreakPop = () => this.playFile('audio-streak-pop', () => { this.tone(880, 0, 0.1, 'triangle', 0.13); this.tone(1175, 0.07, 0.16, 'triangle', 0.14); });
+  playDojoSelect = () => { if (!this.state.tapSoundsEnabled) return; this.playFile('audio-dojo-select', () => { this.tone(494, 0, 0.1, 'sine', 0.13); this.tone(659, 0.09, 0.16, 'sine', 0.13); }); };
+  playLocked = () => this.playFile('audio-locked-thud', () => { this.tone(220, 0, 0.09, 'sine', 0.09); this.tone(196, 0.07, 0.12, 'sine', 0.07); });
+  playUnlock = () => { if (!this.state.celebrationSoundEnabled) return; this.playFile('audio-unlock-chime', () => { this.tone(587, 0, 0.1, 'triangle', 0.14); this.tone(880, 0.09, 0.14, 'triangle', 0.14); this.tone(1175, 0.17, 0.2, 'sine', 0.12); }); };
+  playSessionStart = () => this.playFile('audio-session-start', () => { this.tone(392, 0, 0.16, 'sine', 0.1); this.tone(494, 0.1, 0.16, 'sine', 0.11); this.tone(587, 0.2, 0.22, 'sine', 0.12); });
+  playBeltUpFanfare = () => { if (!this.state.celebrationSoundEnabled) return; this.playFile('audio-belt-up-fanfare', () => {
+    [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, i * 0.1, 0.32, 'triangle', 0.2));
+    [1046, 1318, 1568].forEach((f, i) => this.tone(f, 0.4 + i * 0.09, 0.4, 'sine', 0.14));
+    for (let i = 0; i < 8; i++) {
+      this.tone(1800 + Math.random() * 1400, Math.random() * 0.5, 0.09, 'sine', 0.035);
+    }
+  }); };
+
+  selectDojo = (i) => {
+    const dojo = DOJOS[i];
+    if (this.state.unlockedDojos.indexOf(dojo.key) === -1) {
+      this.playLocked();
+      return;
+    }
+    this.playDojoSelect();
+    this.setState({ dojoIndex: i, qIndex: 0, answered: false, selected: null });
+    setTimeout(() => this.playSessionStart(), 260);
+  };
+
+  openSettings = () => this.setState({ showSettings: true });
+  closeSettings = () => this.setState({ showSettings: false });
+  toggleTapSounds = () => this.setState(s => ({ tapSoundsEnabled: !s.tapSoundsEnabled }));
+  toggleCelebrationSounds = () => this.setState(s => ({ celebrationSoundEnabled: !s.celebrationSoundEnabled }));
+
+  toggleMute = () => this.setState(s => {
+    const muted = !s.muted;
+    try { localStorage.setItem('ninjademy-sound-muted', muted ? '1' : '0'); } catch (e) {}
+    return { muted: muted };
+  });
+  setVolume = (e) => {
+    const v = parseFloat(e.target.value);
+    try { localStorage.setItem('ninjademy-sound-volume', String(v)); } catch (e) {}
+    this.setState({ volume: v });
+  };
+
+  pick = (i) => {
+    if (this.state.answered) return;
+    this.playTap();
+    const q = QUESTIONS[this.state.qIndex];
+    const isCorrect = i === q.correct;
+    const nextStreak = isCorrect ? this.state.streak + 1 : 0;
+    const isMilestone = isCorrect && nextStreak > 0 && nextStreak % 3 === 0;
+    this.setState(s => {
+      const nextBeltProgress = isCorrect ? s.correctStreakSinceBelt + 1 : s.correctStreakSinceBelt;
+      return { answered: true, selected: i, streak: nextStreak, correctStreakSinceBelt: nextBeltProgress, xp: Math.min(100, s.xp + (isCorrect ? 12 : 0)) };
+    });
+    if (isCorrect) {
+      this.playCorrect();
+      setTimeout(() => this.playXpTick(), 250);
+      if (isMilestone) setTimeout(() => this.playStreakPop(), 380);
+      setTimeout(() => {
+        if (this.state.correctStreakSinceBelt >= 3) this.triggerBeltUp();
+      }, 500);
+    }
+  };
+
+  triggerBeltUp = () => {
+    const colors = ['#4ade80', '#f59e0b', '#38bdf8', '#fb7185'];
+    const pieces = [];
+    for (let i = 0; i < 24; i++) {
+      const left = Math.random() * 100;
+      const dur = (1.2 + Math.random()).toFixed(2);
+      const delay = (Math.random() * 0.4).toFixed(2);
+      const color = colors[i % 4];
+      pieces.push({ style: 'position:absolute;top:-20px;left:' + left + '%;width:8px;height:14px;background:' + color + ';border-radius:2px;animation:confettiFall ' + dur + 's ease-in forwards;animation-delay:' + delay + 's' });
+    }
+    const locked = DOJOS.filter(d => this.state.unlockedDojos.indexOf(d.key) === -1);
+    const toUnlock = locked.length ? locked[0].key : null;
+    this.setState(s => ({
+      showBeltUp: true,
+      showConfetti: true,
+      confettiPieces: pieces,
+      correctStreakSinceBelt: 0,
+      unlockedDojos: toUnlock ? s.unlockedDojos.concat([toUnlock]) : s.unlockedDojos,
+      justUnlocked: toUnlock,
+    }));
+    this.playBeltUpFanfare();
+    if (toUnlock) setTimeout(() => this.playUnlock(), 900);
+  };
+
+  closeBeltUp = () => {
+    this.playTap();
+    this.setState({ showBeltUp: false, showConfetti: false });
+  };
+
+  nextQuestion = () => {
+    this.playTap();
+    this.setState(s => ({ qIndex: (s.qIndex + 1) % QUESTIONS.length, answered: false, selected: null }));
+  };
+
+  renderVals() {
+    const q = QUESTIONS[this.state.qIndex];
+    const options = q.options.map((label, i) => {
+      const isCorrectTile = this.state.answered && i === q.correct;
+      const isWrongPick = this.state.answered && i === this.state.selected && i !== q.correct;
+      let bg = 'var(--kid-surface-raised)';
+      let border = '1px solid var(--kid-border)';
+      let color = 'var(--kid-text-tile)';
+      if (isCorrectTile) { bg = 'var(--kid-correct)'; border = '2px solid var(--kid-correct-ring)'; color = '#fff'; }
+      else if (isWrongPick) { border = '2px solid var(--kid-border-strong)'; }
+      return {
+        label: label,
+        onPick: () => this.pick(i),
+        tileStyle: 'background:' + bg + ';border:' + border + ';color:' + color + ';border-radius:var(--kid-radius-tile);padding:18px;font:var(--kid-numeral);cursor:' + (this.state.answered ? 'default' : 'pointer') + ';transition:background .2s ease;' + (isCorrectTile ? 'animation:flashCorrect .5s ease' : ''),
+      };
+    });
+
+    const dojos = DOJOS.map((d, i) => {
+      const locked = this.state.unlockedDojos.indexOf(d.key) === -1;
+      const active = i === this.state.dojoIndex;
+      return {
+        key: d.key,
+        label: d.label,
+        icon: locked ? 'ti-lock' : d.icon,
+        active: active,
+        locked: locked,
+        onSelect: () => this.selectDojo(i),
+        chipStyle: 'display:flex;align-items:center;gap:6px;background:' + (active ? d.bg : 'var(--kid-surface-raised)') + ';color:' + (locked ? 'var(--kid-text-tertiary)' : (active ? d.fg : 'var(--kid-text-secondary)')) + ';border:1px solid var(--kid-border);border-radius:var(--kid-radius-pill);padding:6px 12px;font:var(--kid-label);cursor:pointer;flex:0 0 auto;opacity:' + (locked ? '0.6' : '1'),
+      };
+    });
+    const currentDojo = DOJOS[this.state.dojoIndex];
+
+    return {
+      dojos: dojos,
+      currentDojoLabel: currentDojo.label,
+      currentDojoIcon: currentDojo.icon,
+      currentDojoBg: currentDojo.bg,
+      currentDojoFg: currentDojo.fg,
+      question: { q: q.q, options: options },
+      answered: this.state.answered,
+      streak: this.state.streak,
+      xp: this.state.xp,
+      xpPct: this.state.xp,
+      muted: this.state.muted,
+      pzToggleBg: this.state.muted ? 'var(--neutral-700)' : 'var(--pz-action)',
+      pzKnobLeft: this.state.muted ? '2px' : '19px',
+      showSettings: this.state.showSettings,
+      openSettings: this.openSettings,
+      closeSettings: this.closeSettings,
+      volumePercent: Math.round(this.state.volume * 100),
+      tapToggleBg: this.state.tapSoundsEnabled ? 'var(--pz-action)' : 'var(--neutral-700)',
+      tapKnobLeft: this.state.tapSoundsEnabled ? '19px' : '2px',
+      toggleTapSounds: this.toggleTapSounds,
+      celebToggleBg: this.state.celebrationSoundEnabled ? 'var(--pz-action)' : 'var(--neutral-700)',
+      celebKnobLeft: this.state.celebrationSoundEnabled ? '19px' : '2px',
+      toggleCelebrationSounds: this.toggleCelebrationSounds,
+      volume: this.state.volume,
+      setVolume: this.setVolume,
+      muteLabel: this.state.muted ? 'Muted' : 'Sound on',
+      muteIconClass: this.state.muted ? 'ti ti-volume-3' : 'ti ti-volume',
+      showBeltUp: this.state.showBeltUp,
+      showConfetti: this.state.showConfetti,
+      confettiPieces: this.state.confettiPieces,
+      toggleMute: this.toggleMute,
+      nextQuestion: this.nextQuestion,
+      closeBeltUp: this.closeBeltUp,
+      playHear: this.playHear,
+      eventMap: EVENT_MAP,
+      codeSnippet: CODE_SNIPPET,
+    };
+  }
+}
+
+</script>
+</body>
+</html>

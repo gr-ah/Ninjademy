@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Subject } from "@ninjademy/types";
 import { BELTS, getBeltIndexForLevel, getBeltDifficulty, readableTextOn } from "@/lib/belts";
 import { getCurriculumTier } from "@/lib/curriculum";
+import { soundManager } from "@/lib/sound/sound-manager";
 
 interface BeltPathProps {
   subject: Subject;
@@ -66,7 +67,10 @@ export function BeltPath({ subject, currentLevel }: BeltPathProps) {
             <button
               key={b.name}
               type="button"
-              onClick={() => setSelected(index)}
+              onClick={() => {
+                soundManager.play(status === "locked" ? "locked" : "tap");
+                setSelected(index);
+              }}
               aria-label={`${b.name}${status === "locked" ? ", locked" : status === "current" ? ", current" : ", earned"}`}
               aria-pressed={selected === index}
               className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"

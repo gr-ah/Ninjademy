@@ -11,10 +11,14 @@ export type OnboardingResult =
   | { ok: false; minor: true }
   | { ok: false; minor: false; error: string };
 
-// Captures birth month/year (+ parent vs learner intent) for a self-signup.
-// Under-13 is blocked here (no birth persisted, account stays gated) and routed
-// to the parental-consent flow in Phase 2. 13+ has their age recorded and, if
-// they're a parent, is promoted via the existing upgradeToParent path.
+// Captures birth month/year (+ learner/parent/educator intent) for a
+// self-signup. Under-13 is blocked here (no birth persisted, account stays
+// gated) and routed to the parental-consent flow in Phase 2. 13+ has their
+// age recorded and, if they're a parent, is promoted via the existing
+// upgradeToParent path. "educator" intent is deliberately a no-op here —
+// createSchoolAndUpgrade needs a school name this form doesn't collect, so
+// the role flip happens when they land on /educator's self-serve banner
+// instead (OnboardingForm redirects there for that intent).
 export async function submitOnboarding(
   month: unknown,
   year: unknown,

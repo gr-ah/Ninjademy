@@ -73,6 +73,63 @@ describe("SubjectLevelGrid", () => {
     expect(bar).toBeTruthy();
   });
 
+  it("shows a not-started nudge for subjects with 0 XP", () => {
+    render(<SubjectLevelGrid levels={[]} {...props} />);
+    expect(screen.getAllByText("Not started · ~10 min first lesson")).toHaveLength(5);
+  });
+
+  it("shows levels-to-next-belt for a started subject", () => {
+    // level 3 within White Belt (levels 1-10) → 10 - 3 + 1 = 8 levels to Yellow Belt
+    render(<SubjectLevelGrid levels={[{ subject: "math", level: 3, xp: 250 }]} {...props} />);
+    expect(screen.getByText("🎯 8 levels to Yellow Belt")).toBeInTheDocument();
+  });
+
+  it("uses singular 'level' when exactly one level remains", () => {
+    // level 10 within White Belt → 10 - 10 + 1 = 1 level to Yellow Belt
+    render(<SubjectLevelGrid levels={[{ subject: "math", level: 10, xp: 50 }]} {...props} />);
+    expect(screen.getByText("🎯 1 level to Yellow Belt")).toBeInTheDocument();
+  });
+
+  it("shows the milestone only for the subject closest to the next belt when several share a belt", () => {
+    // All three are White Belt; math (Lv 3) is closest to Yellow Belt, so only it gets the callout.
+    render(<SubjectLevelGrid levels={[
+      { subject: "math", level: 3, xp: 250 },
+      { subject: "reading", level: 2, xp: 45 },
+      { subject: "science", level: 1, xp: 30 },
+    ]} {...props} />);
+    expect(screen.getByText("🎯 8 levels to Yellow Belt")).toBeInTheDocument();
+    expect(screen.queryByText(/9 levels to Yellow Belt/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/10 levels to Yellow Belt/)).not.toBeInTheDocument();
+  });
+
+  it("shows one milestone per belt when subjects are on different belts", () => {
+    // math is Yellow Belt (level 11), reading stays White Belt (level 2) — each gets its own callout.
+    render(<SubjectLevelGrid levels={[
+      { subject: "math", level: 11, xp: 10 },
+      { subject: "reading", level: 2, xp: 45 },
+    ]} {...props} />);
+    expect(screen.getByText("🎯 10 levels to Orange Belt")).toBeInTheDocument();
+    expect(screen.getByText("🎯 9 levels to Yellow Belt")).toBeInTheDocument();
+  });
+
+  it("omits the milestone once a subject is at the final belt", () => {
+    // level 100 = Black Belt, level 10 within belt — no next belt to show
+    render(<SubjectLevelGrid levels={[{ subject: "math", level: 100, xp: 50 }]} {...props} />);
+    expect(screen.queryByText(/levels? to/)).not.toBeInTheDocument();
+  });
+
+  it("shows a single Kindergarten-standards note when no subjects have progressed", () => {
+    render(<SubjectLevelGrid levels={[]} {...props} />);
+    expect(screen.getByText("Math, Reading, Science, Writing & Coding — Kindergarten standards")).toBeInTheDocument();
+  });
+
+  it("splits subjects into separate grade notes once they diverge", () => {
+    // level 21 -> tier 3 -> Grade 2; the other subjects stay at the K default
+    render(<SubjectLevelGrid levels={[{ subject: "math", level: 21, xp: 50 }]} {...props} />);
+    expect(screen.getByText("Math — Grade 2 standards")).toBeInTheDocument();
+    expect(screen.getByText("Reading, Science, Writing & Coding — Kindergarten standards")).toBeInTheDocument();
+  });
+
   it("clicking a subject tile opens a confirmation instead of switching immediately", async () => {
     render(<SubjectLevelGrid levels={[]} {...props} />);
     await userEvent.click(screen.getByRole("button", { name: /Play as Alex in Math/i }));

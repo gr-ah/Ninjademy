@@ -53,5 +53,9 @@ export async function getEffectiveProfile(profile: UserProfile): Promise<Effecti
 
   if (profile.role === "parent") redirect("/parent/dashboard");
   if (profile.role === "admin") redirect("/admin");
+  // Educators have no delegate/"play as a student" mode in this dashboard —
+  // don't fold them into the parent branch above, and don't let them fall
+  // through to the kid-facing return below.
+  if (profile.role === "educator") redirect("/educator");
   return { effectiveProfile: profile, delegateChildId: null };
 }

@@ -1,5 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { AUTH_STATE_FILE_PARENT } from "./global-setup";
+
+// Not `locator("input").first()`: Next.js injects a hidden
+// <input name="$ACTION_ID_..."> into every server-action form, and it sorts
+// first in the DOM, so .first() resolves to an element that can never become
+// visible and the action just times out. Scope to the form instead.
+const displayNameInput = (page: Page) =>
+  page.locator("form").filter({ hasText: "Display name" }).getByRole("textbox");
 
 // Tests actual save actions on /parent/settings — not just that the forms render.
 // Serial to avoid cross-test state leakage (name change must clean up after itself).
@@ -20,7 +27,7 @@ test.describe("Parent settings save actions", () => {
 
   test("display name save shows success message", async ({ page }) => {
     await page.goto("/parent/settings");
-    const nameInput = page.locator("input").first();
+    const nameInput = displayNameInput(page);
     await nameInput.clear();
     await nameInput.fill("TestParentName");
     await page.getByRole("button", { name: "Save" }).click();
@@ -29,13 +36,13 @@ test.describe("Parent settings save actions", () => {
 
   test("saved display name persists after page reload", async ({ page }) => {
     await page.goto("/parent/settings");
-    await expect(page.locator("input").first()).toHaveValue("TestParentName", { timeout: 8000 });
+    await expect(displayNameInput(page)).toHaveValue("TestParentName", { timeout: 8000 });
   });
 
   test("display name cleanup: restore to original", async ({ page }) => {
     const originalName = (process.env["TEST_USER_EMAIL_PARENT"] ?? "").split("@")[0] ?? "parent";
     await page.goto("/parent/settings");
-    const nameInput = page.locator("input").first();
+    const nameInput = displayNameInput(page);
     await nameInput.clear();
     await nameInput.fill(originalName);
     await page.getByRole("button", { name: "Save" }).click();

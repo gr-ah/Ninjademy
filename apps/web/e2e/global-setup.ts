@@ -9,12 +9,21 @@ export const AUTH_STATE_FILE_EDUCATOR = path.join(__dirname, "../playwright/.aut
 
 const TEST_PASSWORD = process.env["TEST_USER_PASSWORD"] ?? "E2e-Test_Local#1!";
 
+const FIXTURE_SCHOOL_NAME = "E2E Test School";
+
 // Ensures the educator fixture has a school + owner staff row — unlike
 // parent/student, /educator/dashboard redirects to /educator/onboarding
-// without one. Idempotent: a prior run's school_staff row is reused as-is.
+// without one.
+//
+// Reuses an existing school_staff row but normalizes the school back to known
+// values, rather than trusting whatever is already there. Same reasoning as
+// the subject_levels reset below: this account is shared, and anything that
+// touched it before (the branding spec's accent color, or a human manually
+// exercising the self-serve "create a school" flow against dev) otherwise
+// leaves the fixture in a state the specs don't expect.
 //
 // `admin` must be a service_role client with no session attached. Neither
-// statement below can pass as a signed-in user: the insert's `.select("id")`
+// write below can pass as a signed-in user: the insert's `.select("id")`
 // makes it an INSERT...RETURNING, whose SELECT policy needs a school_staff row
 // that only exists after the *next* statement, and school_staff has no
 // authenticated INSERT grant at all (061_schools.sql).
@@ -29,11 +38,21 @@ async function ensureEducatorFixtureSchool(
     .select("school_id")
     .eq("user_id", userId)
     .single();
-  if (existing) return;
+  if (existing) {
+    const schoolId = (existing as { school_id: string }).school_id;
+    const { error: resetError } = await admin
+      .from("schools")
+      .update({ name: FIXTURE_SCHOOL_NAME, accent_color: null, logo_url: null })
+      .eq("id", schoolId);
+    if (resetError) {
+      throw new Error(`[global-setup] failed to reset fixture school for ${email}: ${resetError.message}`);
+    }
+    return;
+  }
 
   const { data: school, error: schoolError } = await admin
     .from("schools")
-    .insert({ name: "E2E Test School", created_by: userId })
+    .insert({ name: FIXTURE_SCHOOL_NAME, created_by: userId })
     .select("id")
     .single();
   if (schoolError || !school) {

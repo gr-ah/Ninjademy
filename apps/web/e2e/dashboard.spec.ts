@@ -107,9 +107,12 @@ test.describe("Parent role routing", () => {
   test("/parent/dashboard shows parent nav — not role-gate banner", async ({ page }) => {
     await page.goto("/parent/dashboard");
     await page.waitForURL(/\/parent\/dashboard/, { timeout: 8000 });
-    await expect(page.getByRole("link", { name: "Overview" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Add child" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+    // Scoped to the nav: the dashboard body also renders a "+ Add child" link
+    // to the same route, which an unscoped "Add child" matches too.
+    const nav = page.getByRole("navigation");
+    await expect(nav.getByRole("link", { name: "Overview" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Add child" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Settings" })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Set up parent account" })
     ).not.toBeVisible();

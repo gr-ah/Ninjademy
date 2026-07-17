@@ -1,6 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { AUTH_STATE_FILE_EDUCATOR } from "./global-setup";
 
+// Requires a class id, not any segment — /educator/classes/new would match a
+// permissive [^/]+ and pass before the redirect fires. See educator-bulk-import.
+const CLASS_URL = /\/educator\/classes\/[0-9a-f-]{36}$/;
+
 test.describe("Educator dashboard (unauthenticated)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -40,7 +44,7 @@ test.describe("Educator dashboard", () => {
     await page.goto("/educator/classes/new");
     await page.getByLabel("Class name").fill(className);
     await page.getByRole("button", { name: "Create class" }).click();
-    await expect(page).toHaveURL(/\/educator\/classes\/[^/]+$/, { timeout: 10000 });
+    await expect(page).toHaveURL(CLASS_URL, { timeout: 10000 });
     await expect(page.getByRole("heading", { name: className })).toBeVisible();
 
     await page.goto("/educator/dashboard");
@@ -52,12 +56,15 @@ test.describe("Educator dashboard", () => {
     await page.goto("/educator/classes/new");
     await page.getByLabel("Class name").fill(className);
     await page.getByRole("button", { name: "Create class" }).click();
-    await expect(page).toHaveURL(/\/educator\/classes\/[^/]+$/, { timeout: 10000 });
+    await expect(page).toHaveURL(CLASS_URL, { timeout: 10000 });
 
     await page.getByLabel("Name").fill(`E2E Student ${Date.now()}`);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByText("Student account created.")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText("Username")).toBeVisible();
-    await expect(page.getByText("Temporary password")).toBeVisible();
+    // Scoped to the credentials panel: once the roster refreshes it lists the
+    // student just created, and the table's column header is "Username" too.
+    const credentials = page.locator("div").filter({ hasText: "Student account created." }).last();
+    await expect(credentials.getByText("Username")).toBeVisible();
+    await expect(credentials.getByText("Temporary password")).toBeVisible();
   });
 });

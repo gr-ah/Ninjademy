@@ -51,6 +51,12 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY_DEV }}
       TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL_DEV }}
       TEST_USER_EMAIL_MOBILE: ${{ secrets.TEST_USER_EMAIL_MOBILE_DEV }}
+      # Gate the authenticated parent/educator E2E specs (see global-setup.ts) —
+      # both secrets already existed in the "ci" environment (TEST_USER_EMAIL_PARENT
+      # since 2026-06-22) but were never forwarded here, so those suites were
+      # silently skipped in every CI run.
+      TEST_USER_EMAIL_PARENT: ${{ secrets.TEST_USER_EMAIL_PARENT }}
+      TEST_USER_EMAIL_EDUCATOR: ${{ secrets.TEST_USER_EMAIL_EDUCATOR }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

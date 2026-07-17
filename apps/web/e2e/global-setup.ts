@@ -18,11 +18,20 @@ async function ensureEducatorFixtureSchool(
   userId: string,
   email: string
 ): Promise<void> {
-  const { data: existing } = await supabase
+  const { data: existing, error: existingError } = await supabase
     .from("school_staff")
     .select("school_id")
     .eq("user_id", userId)
     .single();
+  // TEMP DIAGNOSTIC (remove once the RLS failure below is root-caused): the
+  // idempotency check above silently swallowed its error before, so a
+  // false-negative here (e.g. the SELECT itself getting RLS-blocked) would
+  // look identical to "no row yet" — surfacing it narrows down whether the
+  // service-role client is failing to bypass RLS at all, vs a real
+  // policy-logic bug specific to the INSERT.
+  console.log(
+    `[global-setup] educator fixture check for ${email}: existing=${JSON.stringify(existing)} error=${JSON.stringify(existingError)}`
+  );
   if (existing) return;
 
   const { data: school, error: schoolError } = await supabase
@@ -31,7 +40,9 @@ async function ensureEducatorFixtureSchool(
     .select("id")
     .single();
   if (schoolError || !school) {
-    throw new Error(`[global-setup] failed to create fixture school for ${email}: ${schoolError?.message}`);
+    throw new Error(
+      `[global-setup] failed to create fixture school for ${email}: ${JSON.stringify(schoolError)}`
+    );
   }
 
   const { error: staffError } = await supabase

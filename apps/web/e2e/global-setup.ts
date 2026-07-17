@@ -18,20 +18,11 @@ async function ensureEducatorFixtureSchool(
   userId: string,
   email: string
 ): Promise<void> {
-  const { data: existing, error: existingError } = await supabase
+  const { data: existing } = await supabase
     .from("school_staff")
     .select("school_id")
     .eq("user_id", userId)
     .single();
-  // TEMP DIAGNOSTIC (remove once the RLS failure below is root-caused): the
-  // idempotency check above silently swallowed its error before, so a
-  // false-negative here (e.g. the SELECT itself getting RLS-blocked) would
-  // look identical to "no row yet" — surfacing it narrows down whether the
-  // service-role client is failing to bypass RLS at all, vs a real
-  // policy-logic bug specific to the INSERT.
-  console.log(
-    `[global-setup] educator fixture check for ${email}: existing=${JSON.stringify(existing)} error=${JSON.stringify(existingError)}`
-  );
   if (existing) return;
 
   const { data: school, error: schoolError } = await supabase
@@ -93,13 +84,13 @@ async function signInAndSave(
     await supabase.auth.admin.mfa.deleteFactor({ userId, id: factor.id });
   }
 
-  // Must run before signInWithPassword below: schools' INSERT...RETURNING
-  // needs the *service-role* auth context to bypass RLS (its own SELECT
-  // policy can't pass yet — the school_staff row proving membership is
-  // created in the very next statement). Once signInWithPassword succeeds,
-  // this same client switches to using the signed-in user's session for all
-  // .from() calls, same as any supabase-js client — service role stops
-  // applying, which is exactly the ordering bug that broke this in CI.
+  // Runs before signInWithPassword below on general principle (service-role-only
+  // work stays clearly separated from the user session established a few lines
+  // down) — not because it was the fix for a real bug. The RLS failure this used
+  // to hit turned out to be a transient service-role JWT verification issue on
+  // Supabase's side (confirmed via a direct `SET ROLE service_role` INSERT in
+  // the SQL editor, which succeeded once the underlying issue cleared), not a
+  // client/ordering problem in this file.
   if (role === "educator") {
     await ensureEducatorFixtureSchool(supabase, userId, email);
   }

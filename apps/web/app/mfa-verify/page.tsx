@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { needsMfaStepUp } from "@/lib/mfa";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { StarField } from "@/components/landing/StarField";
 import { MfaChallenge } from "@/components/auth/mfa-challenge";
 
@@ -19,8 +20,7 @@ export default async function MfaVerifyPage({
   if (!(await needsMfaStepUp(supabase))) redirect("/dashboard");
 
   const { next } = await searchParams;
-  // Only ever redirect to a same-site relative path, never an absolute URL.
-  const safeNext = next && next.startsWith("/") ? next : "/dashboard";
+  const safeNext = safeRedirectPath(next, "/dashboard");
 
   return (
     <div

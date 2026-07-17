@@ -49,16 +49,12 @@ test.describe("Parent settings save actions", () => {
     await expect(page.getByText("Name updated.")).toBeVisible({ timeout: 10000 });
   });
 
-  test("Update password button is gated on 8+ characters", async ({ page }) => {
-    await page.goto("/parent/settings");
-    const passwordInput = page.getByPlaceholder("New password");
-    const updateBtn = page.getByRole("button", { name: "Update password" });
-    await expect(updateBtn).toBeDisabled();
-    await passwordInput.fill("1234567"); // 7 chars
-    await expect(updateBtn).toBeDisabled();
-    await passwordInput.fill("12345678"); // 8 chars
-    await expect(updateBtn).toBeEnabled();
-  });
+  // No "Update password" test: /parent/settings hasn't had a password form
+  // since 45339bb (v1.0.12) removed it along with the updateParentPassword
+  // action — parents authenticate by magic link/OAuth. The spec kept asserting
+  // it for a year because this file's env var was never wired into CI, so it
+  // never ran. The equivalent control that does still exist is the child
+  // password reset on edit-child-form, which is a different page.
 
   test("Update email button is enabled when email is changed", async ({ page }) => {
     await page.goto("/parent/settings");

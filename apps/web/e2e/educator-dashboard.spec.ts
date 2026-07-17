@@ -61,7 +61,10 @@ test.describe("Educator dashboard", () => {
     await page.getByLabel("Name").fill(`E2E Student ${Date.now()}`);
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByText("Student account created.")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByText("Username")).toBeVisible();
-    await expect(page.getByText("Temporary password")).toBeVisible();
+    // Scoped to the credentials panel: once the roster refreshes it lists the
+    // student just created, and the table's column header is "Username" too.
+    const credentials = page.locator("div").filter({ hasText: "Student account created." }).last();
+    await expect(credentials.getByText("Username")).toBeVisible();
+    await expect(credentials.getByText("Temporary password")).toBeVisible();
   });
 });

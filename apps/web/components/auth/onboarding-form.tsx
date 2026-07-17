@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { submitOnboarding } from "@/app/onboarding/actions";
 import { signOut } from "@/app/(app)/actions";
 import { ConsentCaptureForm } from "@/components/auth/consent-capture-form";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -19,7 +20,7 @@ const inputClass =
 
 type Intent = "student" | "parent";
 
-export function OnboardingForm() {
+export function OnboardingForm({ next }: { next?: string | undefined } = {}) {
   const router = useRouter();
   const [month, setMonth] = useState("");
   const [year, setYear] = useState("");
@@ -35,7 +36,10 @@ export function OnboardingForm() {
     const result = await submitOnboarding(month, year, intent);
     setLoading(false);
     if (result.ok) {
-      router.replace("/dashboard");
+      // Re-validated here too (already checked once by the page that passed
+      // it down) — this is a reusable client component, so it shouldn't rely
+      // on every future caller remembering to pre-validate next itself.
+      router.replace(safeRedirectPath(next, "/dashboard"));
       return;
     }
     if (result.minor) {

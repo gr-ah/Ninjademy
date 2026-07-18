@@ -19,7 +19,13 @@ export default async function StaffPage() {
 
   const admin = createAdminClient();
   const [staff, pendingInvites] = await Promise.all([
-    getStaffMembers(supabase, school.id),
+    // Admin client, not `supabase`: there's no RLS policy letting a staff
+    // member read a co-staff member's row in public.users (063's "staff can
+    // read students" policy only covers students), so the nested
+    // users(name, email) join in getStaffMembers silently returned null for
+    // anyone but the viewer's own row. Access to this data is still gated —
+    // by getStaffSchool/getStaffRole above, same as getPendingStaffInvites.
+    getStaffMembers(admin, school.id),
     getPendingStaffInvites(admin, school.id),
   ]);
 

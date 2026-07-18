@@ -2,6 +2,7 @@
 
 import { useTransition, useState } from "react";
 import { removeStaffMember, revokeStaffInvite } from "@/app/(app)/educator/actions";
+import { STAFF_ROLE_LABELS } from "@/lib/staff-roles";
 import type { SchoolStaffMember, SchoolStaffRole } from "@ninjademy/types";
 
 interface PendingInvite {
@@ -50,8 +51,8 @@ export function StaffList({ staff, pendingInvites, currentUserId, isOwner }: Pro
               <p className="text-sm text-kid-text">
                 {member.name} {member.userId === currentUserId && <span className="text-kid-text-tertiary">(you)</span>}
               </p>
-              <p className="text-xs text-kid-text-tertiary capitalize">
-                {member.email} · {member.staffRole}
+              <p className="text-xs text-kid-text-tertiary">
+                {member.email} · {STAFF_ROLE_LABELS[member.staffRole]}
               </p>
             </div>
             {isOwner && member.userId !== currentUserId && (
@@ -75,8 +76,8 @@ export function StaffList({ staff, pendingInvites, currentUserId, isOwner }: Pro
               key={invite.id}
               className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-kid-surface-sunken"
             >
-              <p className="text-sm text-kid-text-tertiary capitalize">
-                {invite.email} · {invite.staffRole}
+              <p className="text-sm text-kid-text-tertiary">
+                {invite.email} · {STAFF_ROLE_LABELS[invite.staffRole]}
               </p>
               {isOwner && (
                 <button

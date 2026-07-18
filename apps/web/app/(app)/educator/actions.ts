@@ -23,6 +23,11 @@ const MAX_USERNAME_ATTEMPTS = 20;
 // 068_school_class_name_length.sql — enforced here too so a too-long name
 // surfaces as a friendly error instead of a raw Postgres constraint message.
 const MAX_NAME_LENGTH = 100;
+// Matches 069_school_address_class_location.sql's CHECK constraints.
+const MAX_ADDRESS_LENGTH = 300;
+const MAX_COUNTRY_LENGTH = 100;
+const MAX_FLOOR_LENGTH = 50;
+const MAX_BUILDING_LENGTH = 100;
 
 // See parent/actions.ts's identical helper for the fail-closed rationale —
 // these actions are the destructive/sensitive mutations, called far less
@@ -158,22 +163,33 @@ export async function createSchoolAndUpgrade(name: string): Promise<{ error: str
 export async function updateSchoolBranding(
   schoolId: string,
   name: string,
-  accentColor: string | null
+  accentColor: string | null,
+  address: string | null,
+  country: string | null
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
   const supabase = await createClient();
   const role = await getStaffRole(supabase, profile.id);
-  if (role !== "owner") return { error: "Only the school owner can update branding" };
+  if (role !== "owner") return { error: "Only the School Admin can update branding" };
 
   const trimmedName = name.trim();
   if (!trimmedName) return { error: "Enter a school name" };
   if (trimmedName.length > MAX_NAME_LENGTH) return { error: `School name must be ${MAX_NAME_LENGTH} characters or fewer` };
   if (accentColor && !/^#[0-9a-fA-F]{6}$/.test(accentColor)) return { error: "Enter a valid hex color" };
 
+  const trimmedAddress = address?.trim() || null;
+  if (trimmedAddress && trimmedAddress.length > MAX_ADDRESS_LENGTH) {
+    return { error: `Address must be ${MAX_ADDRESS_LENGTH} characters or fewer` };
+  }
+  const trimmedCountry = country?.trim() || null;
+  if (trimmedCountry && trimmedCountry.length > MAX_COUNTRY_LENGTH) {
+    return { error: `Country must be ${MAX_COUNTRY_LENGTH} characters or fewer` };
+  }
+
   const { error } = await supabase
     .from("schools")
-    .update({ name: trimmedName, accent_color: accentColor })
+    .update({ name: trimmedName, accent_color: accentColor, address: trimmedAddress, country: trimmedCountry })
     .eq("id", schoolId);
   if (error) return { error: error.message };
   revalidatePath("/educator");
@@ -188,7 +204,7 @@ export async function uploadSchoolLogo(
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
   const supabase = await createClient();
   const role = await getStaffRole(supabase, profile.id);
-  if (role !== "owner") return { error: "Only the school owner can update branding" };
+  if (role !== "owner") return { error: "Only the School Admin can update branding" };
   // getStaffRole only confirms the caller owns *a* school — everything below
   // runs through the admin client (bypasses RLS), so schoolId must be
   // checked explicitly or an owner could overwrite a different school's logo.
@@ -249,7 +265,11 @@ export async function updateEducatorEmail(email: string): Promise<{ error: strin
 
 // ── Classes ──────────────────────────────────────────────────────────────────
 
-export async function createClass(name: string): Promise<{ error: string | null; classId?: string }> {
+export async function createClass(
+  name: string,
+  floor?: string | null,
+  building?: string | null
+): Promise<{ error: string | null; classId?: string }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
   const supabase = await createClient();
@@ -259,9 +279,24 @@ export async function createClass(name: string): Promise<{ error: string | null;
   if (!trimmedName) return { error: "Enter a class name" };
   if (trimmedName.length > MAX_NAME_LENGTH) return { error: `Class name must be ${MAX_NAME_LENGTH} characters or fewer` };
 
+  const trimmedFloor = floor?.trim() || null;
+  if (trimmedFloor && trimmedFloor.length > MAX_FLOOR_LENGTH) {
+    return { error: `Floor must be ${MAX_FLOOR_LENGTH} characters or fewer` };
+  }
+  const trimmedBuilding = building?.trim() || null;
+  if (trimmedBuilding && trimmedBuilding.length > MAX_BUILDING_LENGTH) {
+    return { error: `Building must be ${MAX_BUILDING_LENGTH} characters or fewer` };
+  }
+
   const { data, error } = await supabase
     .from("classes")
-    .insert({ school_id: school.id, name: trimmedName, created_by: profile.id })
+    .insert({
+      school_id: school.id,
+      name: trimmedName,
+      floor: trimmedFloor,
+      building: trimmedBuilding,
+      created_by: profile.id,
+    })
     .select("id")
     .single();
   if (error || !data) return { error: "Failed to create class" };
@@ -527,7 +562,7 @@ export async function inviteStaffMember(
   // other staff-membership mutations.
   if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const role = await getStaffRole(supabase, profile.id);
-  if (role !== "owner") return { error: "Only the school owner can invite staff" };
+  if (role !== "owner") return { error: "Only the School Admin can invite staff" };
   const school = await getStaffSchool(supabase, profile.id);
   if (!school) return { error: "Unauthorized" };
 
@@ -613,7 +648,7 @@ export async function revokeStaffInvite(inviteId: string): Promise<{ error: stri
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
   const supabase = await createClient();
   const role = await getStaffRole(supabase, profile.id);
-  if (role !== "owner") return { error: "Only the school owner can manage invites" };
+  if (role !== "owner") return { error: "Only the School Admin can manage invites" };
   const school = await getStaffSchool(supabase, profile.id);
   if (!school) return { error: "Unauthorized" };
 
@@ -634,7 +669,7 @@ export async function removeStaffMember(userId: string): Promise<{ error: string
   const supabase = await createClient();
   if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const role = await getStaffRole(supabase, profile.id);
-  if (role !== "owner") return { error: "Only the school owner can remove staff" };
+  if (role !== "owner") return { error: "Only the School Admin can remove staff" };
   const school = await getStaffSchool(supabase, profile.id);
   if (!school) return { error: "Unauthorized" };
 
@@ -653,7 +688,7 @@ export async function removeStaffMember(userId: string): Promise<{ error: string
       .select("user_id", { count: "exact", head: true })
       .eq("school_id", school.id)
       .eq("staff_role", "owner");
-    if ((count ?? 0) <= 1) return { error: "A school must have at least one owner" };
+    if ((count ?? 0) <= 1) return { error: "A school must have at least one School Admin" };
   }
 
   const { error } = await admin.from("school_staff").delete().eq("user_id", userId).eq("school_id", school.id);

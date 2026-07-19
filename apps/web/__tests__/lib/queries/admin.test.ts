@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { getAllUsers } from "@/lib/queries/admin";
+import { getAllUsers, getFamilyUsers } from "@/lib/queries/admin";
 
 type UsersRow = {
   id: string;
@@ -144,5 +144,74 @@ describe("getAllUsers", () => {
     });
     const supabase = { from } as unknown as Parameters<typeof getAllUsers>[0];
     await expect(getAllUsers(supabase)).resolves.toHaveLength(1);
+  });
+});
+
+function makeSupabaseWithRoster(
+  usersRows: UsersRow[],
+  rosteredStudentIds: string[] = [],
+  subjectLevelRows: { user_id: string; level: number }[] = []
+) {
+  const from = vi.fn((table: string) => {
+    if (table === "users") {
+      return { select: () => ({ order: () => Promise.resolve({ data: usersRows }) }) };
+    }
+    if (table === "subject_levels") {
+      return { select: () => ({ in: () => Promise.resolve({ data: subjectLevelRows }) }) };
+    }
+    if (table === "class_students") {
+      return { select: () => Promise.resolve({ data: rosteredStudentIds.map((id) => ({ student_id: id })) }) };
+    }
+    throw new Error(`unexpected table ${table}`);
+  });
+  return { from } as unknown as Parameters<typeof getFamilyUsers>[0];
+}
+
+function userRow(overrides: Partial<UsersRow> & Pick<UsersRow, "id" | "role">): UsersRow {
+  return {
+    email: `${overrides.id}@x.com`,
+    name: null,
+    username: null,
+    paused: false,
+    parent_id: null,
+    created_at: "2026-01-01T00:00:00Z",
+    entitlement_status: null,
+    current_period_ends_at: null,
+    paddle_customer_id: null,
+    ...overrides,
+  };
+}
+
+describe("getFamilyUsers", () => {
+  it("excludes educator-role rows (school staff)", async () => {
+    const supabase = makeSupabaseWithRoster([
+      userRow({ id: "parent-1", role: "parent" }),
+      userRow({ id: "educator-1", role: "educator" }),
+    ]);
+    const rows = await getFamilyUsers(supabase);
+    expect(rows.map((r) => r.id)).toEqual(["parent-1"]);
+  });
+
+  it("excludes students rostered in class_students (school students)", async () => {
+    const supabase = makeSupabaseWithRoster(
+      [
+        userRow({ id: "student-1", role: "student", parent_id: "parent-1" }),
+        userRow({ id: "school-student-1", role: "student", parent_id: null }),
+      ],
+      ["school-student-1"]
+    );
+    const rows = await getFamilyUsers(supabase);
+    expect(rows.map((r) => r.id)).toEqual(["student-1"]);
+  });
+
+  it("keeps genuine parent/child and orphaned-student rows untouched", async () => {
+    const supabase = makeSupabaseWithRoster([
+      userRow({ id: "parent-1", role: "parent" }),
+      userRow({ id: "student-1", role: "student", parent_id: "parent-1" }),
+      userRow({ id: "orphan-1", role: "student", parent_id: null }),
+      userRow({ id: "admin-1", role: "admin" }),
+    ]);
+    const rows = await getFamilyUsers(supabase);
+    expect(rows.map((r) => r.id).sort()).toEqual(["admin-1", "orphan-1", "parent-1", "student-1"]);
   });
 });

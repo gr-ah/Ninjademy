@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import type { SchoolWithRoster } from "@/lib/queries/schools";
 import { STAFF_ROLE_LABELS } from "@/lib/staff-roles";
+import { setSchoolDisabled, deleteSchool } from "@/app/(app)/admin/schools/actions";
 
 interface Props {
   schoolGroups: SchoolWithRoster[];
@@ -46,7 +47,14 @@ function SchoolListRow({
       }`}
     >
       <div className="min-w-0">
-        <p className="text-sm font-medium text-kid-text truncate">{school.name}</p>
+        <p className="text-sm font-medium text-kid-text truncate flex items-center gap-1.5">
+          {school.name}
+          {school.disabledAt && (
+            <span className="flex-none px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-error/14 text-error">
+              Disabled
+            </span>
+          )}
+        </p>
         <p className="text-xs text-kid-text-tertiary mt-0.5 truncate">
           {[school.address, school.country].filter(Boolean).join(" · ") || "No address on file"}
         </p>
@@ -123,16 +131,93 @@ function ClassRoster({ classGroup }: { classGroup: SchoolWithRoster["classGroups
   );
 }
 
+function SchoolControls({ school }: { school: SchoolWithRoster["school"] }) {
+  const [togglePending, startToggleTransition] = useTransition();
+  const [deletePending, startDeleteTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  const toggleDisabled = () => {
+    setError(null);
+    startToggleTransition(async () => {
+      const { error } = await setSchoolDisabled(school.id, !school.disabledAt);
+      if (error) setError(error);
+    });
+  };
+
+  const confirmDelete = () => {
+    dialogRef.current?.close();
+    setError(null);
+    startDeleteTransition(async () => {
+      const { error } = await deleteSchool(school.id);
+      if (error) setError(error);
+    });
+  };
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        onClick={toggleDisabled}
+        disabled={togglePending}
+        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 ${
+          school.disabledAt
+            ? "bg-error/14 text-error hover:bg-error/20"
+            : "bg-brand-400/14 text-brand-400 hover:bg-brand-400/20"
+        }`}
+      >
+        {togglePending ? "…" : school.disabledAt ? "Disabled" : "Active"}
+      </button>
+      <button
+        onClick={() => dialogRef.current?.showModal()}
+        disabled={deletePending}
+        className="px-3 py-1.5 rounded-full text-xs font-semibold text-error bg-error/14 hover:bg-error/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
+      >
+        {deletePending ? "…" : "Delete"}
+      </button>
+      {error && <p className="w-full text-xs text-error">{error}</p>}
+
+      <dialog
+        ref={dialogRef}
+        className="rounded-2xl bg-kid-surface-raised text-kid-text p-5 max-w-xs w-full backdrop:bg-black/60"
+        style={{ border: "1px solid var(--kid-border-strong)" }}
+      >
+        <p className="text-sm font-medium mb-1">Delete {school.name}?</p>
+        <p className="text-xs text-kid-text-tertiary mb-4">
+          This permanently deletes the school and its classes. Staff and student accounts aren&apos;t deleted — they&apos;ll
+          just no longer be linked to this school. This cannot be undone.
+        </p>
+        <div className="flex gap-2 justify-end">
+          <button
+            onClick={() => dialogRef.current?.close()}
+            className="px-3 py-1.5 rounded-full bg-kid-surface-sunken text-xs text-kid-text-tertiary hover:text-kid-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Cancel
+          </button>
+          <button
+            onClick={confirmDelete}
+            className="px-3 py-1.5 rounded-full bg-error text-white text-xs font-medium hover:bg-error/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Delete
+          </button>
+        </div>
+      </dialog>
+    </div>
+  );
+}
+
 function SchoolDetail({ group }: { group: SchoolWithRoster }) {
   const { school, staff, classGroups } = group;
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <p className="text-base font-extrabold text-kid-text">{school.name}</p>
-        <p className="text-xs text-kid-text-tertiary">
-          {[school.address, school.country].filter(Boolean).join(" · ") || "No address on file"} · joined{" "}
-          {formatDate(school.createdAt)}
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-base font-extrabold text-kid-text">{school.name}</p>
+          <p className="text-xs text-kid-text-tertiary">
+            {[school.address, school.country].filter(Boolean).join(" · ") || "No address on file"} · joined{" "}
+            {formatDate(school.createdAt)}
+          </p>
+        </div>
+        <SchoolControls school={school} />
       </div>
 
       <div>

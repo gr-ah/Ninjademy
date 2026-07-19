@@ -1,7 +1,8 @@
 import { cache } from "react";
-import type { User } from "@supabase/supabase-js";
+import type { User, SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "./supabase";
 import { createAdminClient } from "./supabase-admin";
+import { getStaffSchool, isStudentSchoolDisabled } from "./queries/schools";
 
 export type UserProfile = {
   id: string;
@@ -18,7 +19,18 @@ export type UserProfile = {
   weekly_report_opt_in: boolean;
   created_at: string;
   paddle_customer_id: string | null;
+  // True when a rostered student's school (or an educator's own school) has
+  // been disabled by an admin — checked fresh on every getProfile() call
+  // (not a stored column), same "recheck every render" posture as `paused`.
+  schoolDisabled: boolean;
 };
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function resolveSchoolDisabled(supabase: SupabaseClient<any, any>, role: string, userId: string): Promise<boolean> {
+  if (role === "educator") return !!(await getStaffSchool(supabase, userId))?.disabledAt;
+  if (role === "student") return isStudentSchoolDisabled(supabase, userId);
+  return false;
+}
 
 const PROFILE_COLUMNS =
   "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, username, daily_reminder_opt_in, weekly_report_opt_in, created_at, paddle_customer_id";
@@ -63,7 +75,11 @@ export const getProfile = cache(async (): Promise<UserProfile | null> => {
   if (error && error.code !== "PGRST116") {
     throw new Error(`getProfile failed for ${user.id}: ${error.message}`);
   }
-  if (data) return data as UserProfile;
+  if (data) {
+    const row = data as Omit<UserProfile, "schoolDisabled">;
+    const schoolDisabled = await resolveSchoolDisabled(supabase, row.role, row.id);
+    return { ...row, schoolDisabled };
+  }
   // Authenticated but no profile row. handle_new_user creates it on signup, but
   // if it's ever missing (deleted account, trigger didn't fire) the user would
   // be trapped in a /dashboard <-> / redirect loop. Provision it as a safety net.
@@ -87,5 +103,8 @@ async function provisionProfile(user: User): Promise<UserProfile | null> {
     );
 
   const { data } = await admin.from("users").select(PROFILE_COLUMNS).eq("id", user.id).single();
-  return (data as UserProfile | null) ?? null;
+  if (!data) return null;
+  const row = data as Omit<UserProfile, "schoolDisabled">;
+  const schoolDisabled = await resolveSchoolDisabled(admin, row.role, row.id);
+  return { ...row, schoolDisabled };
 }

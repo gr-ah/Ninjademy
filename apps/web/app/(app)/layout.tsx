@@ -13,7 +13,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) redirect("/");
   const profile = await getProfile();
   if (needsOnboarding(profile)) redirect("/onboarding");
-  if (profile?.paused) redirect("/account-disabled");
+  if (profile?.paused || profile?.schoolDisabled) redirect("/account-disabled");
 
   return (
     <div

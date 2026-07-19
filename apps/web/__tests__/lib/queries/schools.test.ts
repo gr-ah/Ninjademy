@@ -7,6 +7,7 @@ import {
   getClassesForSchool,
   getRosterForClass,
   getAllSchoolsWithRosters,
+  isStudentSchoolDisabled,
 } from "@/lib/queries/schools";
 
 // Chainable mock resolving to `result` from whichever terminal method
@@ -108,6 +109,54 @@ describe("getStaffSchool", () => {
       createdBy: "staff-1",
       createdAt: "2026-01-01T00:00:00Z",
     });
+  });
+});
+
+describe("getStaffSchool disabledAt mapping", () => {
+  it("maps a non-null disabled_at to disabledAt", async () => {
+    const supabase = makeSupabase({
+      school_staff: {
+        data: {
+          schools: {
+            id: "school-1",
+            name: "Lincoln Elementary",
+            logo_url: null,
+            accent_color: null,
+            created_by: "staff-1",
+            created_at: "2026-01-01T00:00:00Z",
+            disabled_at: "2026-02-01T00:00:00Z",
+          },
+        },
+      },
+    });
+    const school = await getStaffSchool(supabase, "staff-1");
+    expect(school?.disabledAt).toBe("2026-02-01T00:00:00Z");
+  });
+});
+
+describe("isStudentSchoolDisabled", () => {
+  it("returns false when the student has no rostered classes", async () => {
+    const supabase = makeSupabase({ class_students: { data: [] } });
+    expect(await isStudentSchoolDisabled(supabase, "student-1")).toBe(false);
+  });
+
+  it("returns false when every rostered school is active", async () => {
+    const supabase = makeSupabase({
+      class_students: { data: [{ classes: { schools: { disabled_at: null } } }] },
+    });
+    expect(await isStudentSchoolDisabled(supabase, "student-1")).toBe(false);
+  });
+
+  it("returns true when any rostered school is disabled", async () => {
+    const supabase = makeSupabase({
+      class_students: {
+        data: [
+          { classes: { schools: { disabled_at: null } } },
+          { classes: { schools: { disabled_at: "2026-02-01T00:00:00Z" } } },
+        ],
+      },
+    });
+    expect(await isStudentSchoolDisabled(supabase, "student-1")).toBe(true);
   });
 });
 

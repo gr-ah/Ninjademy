@@ -14,9 +14,10 @@ type SchoolRow = {
   country: string | null;
   created_by: string | null;
   created_at: string;
+  disabled_at: string | null;
 };
 
-const SCHOOL_COLUMNS = "id, name, logo_url, accent_color, address, country, created_by, created_at";
+const SCHOOL_COLUMNS = "id, name, logo_url, accent_color, address, country, created_by, created_at, disabled_at";
 
 function toSchool(row: SchoolRow): School {
   return {
@@ -28,6 +29,7 @@ function toSchool(row: SchoolRow): School {
     country: row.country,
     createdBy: row.created_by,
     createdAt: row.created_at,
+    disabledAt: row.disabled_at,
   };
 }
 
@@ -199,6 +201,20 @@ export async function verifyStudentAccess(
     .eq("classes.school_id", schoolId)
     .limit(1);
   return !!data && data.length > 0;
+}
+
+type RosteredSchoolRow = { classes: { schools: { disabled_at: string | null } | null } | null };
+
+// Unlike verifyStudentAccess's two-hop staff check, this follows a single
+// direct FK chain (class_students -> classes -> schools) so PostgREST can
+// embed it in one round trip. Used by getProfile() to gate a rostered
+// student's access the same way `paused` already does.
+export async function isStudentSchoolDisabled(supabase: DBClient, studentId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("class_students")
+    .select("classes(schools(disabled_at))")
+    .eq("student_id", studentId);
+  return ((data ?? []) as unknown as RosteredSchoolRow[]).some((row) => !!row.classes?.schools?.disabled_at);
 }
 
 export interface SchoolWithRoster {

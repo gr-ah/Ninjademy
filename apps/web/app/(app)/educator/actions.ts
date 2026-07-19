@@ -304,7 +304,12 @@ export async function createClass(
   return { error: null, classId: (data as { id: string }).id };
 }
 
-export async function renameClass(classId: string, name: string): Promise<{ error: string | null }> {
+export async function updateClass(
+  classId: string,
+  name: string,
+  floor?: string | null,
+  building?: string | null
+): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
   const supabase = await createClient();
@@ -314,7 +319,19 @@ export async function renameClass(classId: string, name: string): Promise<{ erro
   if (!trimmedName) return { error: "Enter a class name" };
   if (trimmedName.length > MAX_NAME_LENGTH) return { error: `Class name must be ${MAX_NAME_LENGTH} characters or fewer` };
 
-  const { error } = await supabase.from("classes").update({ name: trimmedName }).eq("id", classId);
+  const trimmedFloor = floor?.trim() || null;
+  if (trimmedFloor && trimmedFloor.length > MAX_FLOOR_LENGTH) {
+    return { error: `Floor must be ${MAX_FLOOR_LENGTH} characters or fewer` };
+  }
+  const trimmedBuilding = building?.trim() || null;
+  if (trimmedBuilding && trimmedBuilding.length > MAX_BUILDING_LENGTH) {
+    return { error: `Building must be ${MAX_BUILDING_LENGTH} characters or fewer` };
+  }
+
+  const { error } = await supabase
+    .from("classes")
+    .update({ name: trimmedName, floor: trimmedFloor, building: trimmedBuilding })
+    .eq("id", classId);
   if (error) return { error: error.message };
   revalidatePath("/educator/dashboard");
   revalidatePath(`/educator/classes/${classId}`);

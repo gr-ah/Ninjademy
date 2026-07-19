@@ -27,6 +27,7 @@ import {
   deleteStudentAccount,
   removeStudentFromClass,
   createClass,
+  updateClass,
   updateSchoolBranding,
 } from "@/app/(app)/educator/actions";
 
@@ -210,6 +211,60 @@ describe("createClass", () => {
     const result = await createClass("Room 4", " 2nd floor ", " Main building ");
     expect(result.error).toBeNull();
     expect(inserted).toMatchObject({ name: "Room 4", floor: "2nd floor", building: "Main building" });
+  });
+});
+
+describe("updateClass", () => {
+  it("rejects a caller who doesn't own the class", async () => {
+    vi.mocked(verifyClassOwnership).mockResolvedValue(false);
+    const result = await updateClass("class-1", "Room 4");
+    expect(result.error).toBe("Not your class");
+  });
+
+  it("rejects a floor longer than 50 characters", async () => {
+    const result = await updateClass("class-1", "Room 4", "F".repeat(51), null);
+    expect(result.error).toBe("Floor must be 50 characters or fewer");
+  });
+
+  it("rejects a building longer than 100 characters", async () => {
+    const result = await updateClass("class-1", "Room 4", null, "B".repeat(101));
+    expect(result.error).toBe("Building must be 100 characters or fewer");
+  });
+
+  it("treats blank floor/building as null rather than empty-string", async () => {
+    let updated: Record<string, unknown> | undefined;
+    vi.mocked(createClient).mockResolvedValue({
+      from: vi.fn(() => {
+        const c = chain({ data: null, error: null });
+        c["update"] = (row: Record<string, unknown>) => {
+          updated = row;
+          return c;
+        };
+        return c;
+      }),
+    } as never);
+
+    const result = await updateClass("class-1", "Room 4", "  ", "");
+    expect(result.error).toBeNull();
+    expect(updated).toMatchObject({ name: "Room 4", floor: null, building: null });
+  });
+
+  it("passes trimmed name, floor, and building through to the update", async () => {
+    let updated: Record<string, unknown> | undefined;
+    vi.mocked(createClient).mockResolvedValue({
+      from: vi.fn(() => {
+        const c = chain({ data: null, error: null });
+        c["update"] = (row: Record<string, unknown>) => {
+          updated = row;
+          return c;
+        };
+        return c;
+      }),
+    } as never);
+
+    const result = await updateClass("class-1", " Room 4 ", " 2nd floor ", " Main building ");
+    expect(result.error).toBeNull();
+    expect(updated).toMatchObject({ name: "Room 4", floor: "2nd floor", building: "Main building" });
   });
 });
 

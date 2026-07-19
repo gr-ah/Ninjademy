@@ -41,7 +41,12 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ cl
           <h1 className="text-base font-semibold text-kid-text">{classRow.name}</h1>
           {location && <p className="text-xs text-kid-text-tertiary mt-0.5">{location}</p>}
         </div>
-        <ClassControls classId={classId} currentName={classRow.name} />
+        <ClassControls
+          classId={classId}
+          currentName={classRow.name}
+          currentFloor={classRow.floor}
+          currentBuilding={classRow.building}
+        />
       </div>
 
       <section style={card}>

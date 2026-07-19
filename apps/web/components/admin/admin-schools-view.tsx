@@ -68,20 +68,24 @@ function StaffTable({ staff }: { staff: SchoolWithRoster["staff"] }) {
   if (staff.length === 0) return <p className="text-sm text-kid-text-tertiary">No staff yet.</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="w-full text-sm table-fixed">
         <thead>
           <tr className="text-xs text-kid-text-tertiary border-b border-[color:var(--kid-border)]">
-            <th className="text-left pb-2 font-normal">Name</th>
-            <th className="text-left pb-2 font-normal">Email</th>
-            <th className="text-left pb-2 font-normal">Role</th>
+            <th className="w-[35%] text-left pb-2 font-normal">Name</th>
+            <th className="w-[45%] text-left pb-2 font-normal">Email</th>
+            <th className="w-[20%] text-left pb-2 font-normal">Role</th>
           </tr>
         </thead>
         <tbody>
           {staff.map((member) => (
             <tr key={member.userId} className="border-b border-[color:var(--kid-border)] last:border-0">
-              <td className="py-3 pr-3 text-kid-text-secondary">{member.name}</td>
-              <td className="py-3 pr-3 text-kid-text-tertiary">{member.email}</td>
-              <td className="py-3 pr-3 text-kid-text-tertiary">{STAFF_ROLE_LABELS[member.staffRole]}</td>
+              <td className="py-3 pr-3 text-kid-text-secondary truncate" title={member.name}>
+                {member.name}
+              </td>
+              <td className="py-3 pr-3 text-kid-text-tertiary truncate" title={member.email}>
+                {member.email}
+              </td>
+              <td className="py-3 pr-3 text-kid-text-tertiary truncate">{STAFF_ROLE_LABELS[member.staffRole]}</td>
             </tr>
           ))}
         </tbody>
@@ -107,20 +111,26 @@ function ClassRoster({ classGroup }: { classGroup: SchoolWithRoster["classGroups
         <p className="text-sm text-kid-text-tertiary">No students yet.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm table-fixed">
             <thead>
               <tr className="text-xs text-kid-text-tertiary border-b border-[color:var(--kid-border)]">
-                <th className="text-left pb-2 font-normal">Student</th>
-                <th className="text-left pb-2 font-normal">Username</th>
-                <th className="text-left pb-2 font-normal">Status</th>
+                <th className="w-[40%] text-left pb-2 font-normal">Student</th>
+                <th className="w-[35%] text-left pb-2 font-normal">Username</th>
+                <th className="w-[25%] text-left pb-2 font-normal">Status</th>
               </tr>
             </thead>
             <tbody>
               {students.map((student) => (
                 <tr key={student.id} className="border-b border-[color:var(--kid-border)] last:border-0">
-                  <td className="py-3 pr-3 text-kid-text-secondary">{student.name}</td>
-                  <td className="py-3 pr-3 text-kid-text-tertiary">{student.username ?? "—"}</td>
-                  <td className="py-3 pr-3 text-kid-text-tertiary">{student.paused ? "Paused" : "Active"}</td>
+                  <td className="py-3 pr-3 text-kid-text-secondary truncate" title={student.name}>
+                    {student.name}
+                  </td>
+                  <td className="py-3 pr-3 text-kid-text-tertiary truncate" title={student.username ?? undefined}>
+                    {student.username ?? "—"}
+                  </td>
+                  <td className="py-3 pr-3 text-kid-text-tertiary truncate">
+                    {student.paused ? "Paused" : "Active"}
+                  </td>
                 </tr>
               ))}
             </tbody>

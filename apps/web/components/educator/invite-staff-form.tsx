@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { inviteStaffMember } from "@/app/(app)/educator/actions";
+import { STAFF_ROLE_LABELS } from "@/lib/staff-roles";
 import type { SchoolStaffRole } from "@ninjademy/types";
 
 export function InviteStaffForm() {
@@ -56,8 +57,8 @@ export function InviteStaffForm() {
           disabled={isPending}
           className={inputClass}
         >
-          <option value="teacher">Teacher</option>
-          <option value="owner">Owner</option>
+          <option value="teacher">{STAFF_ROLE_LABELS.teacher}</option>
+          <option value="owner">{STAFF_ROLE_LABELS.owner}</option>
         </select>
       </div>
       {error && <p className="text-xs text-error">{error}</p>}

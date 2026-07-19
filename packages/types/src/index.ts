@@ -167,6 +167,10 @@ export interface School {
   name: string;
   logoUrl: string | null;
   accentColor: string | null;
+  address: string | null;
+  // Kept separate from `address` so it stays a clean, filterable value —
+  // used for tax logic, not just display.
+  country: string | null;
   // Nullable: audit reference only, set null if the creating account is
   // later deleted — the school and its other staff outlive it.
   createdBy: string | null;
@@ -186,6 +190,8 @@ export interface SchoolClass {
   id: string;
   schoolId: string;
   name: string;
+  floor: string | null;
+  building: string | null;
   studentCount: number;
   createdAt: string;
 }

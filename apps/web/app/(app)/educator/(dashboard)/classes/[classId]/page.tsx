@@ -18,10 +18,12 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ cl
 
   const { data: classRow } = (await supabase
     .from("classes")
-    .select("id, name")
+    .select("id, name, floor, building")
     .eq("id", classId)
-    .single()) as { data: { id: string; name: string } | null };
+    .single()) as { data: { id: string; name: string; floor: string | null; building: string | null } | null };
   if (!classRow) notFound();
+
+  const location = [classRow.building, classRow.floor].filter(Boolean).join(" · ");
 
   const roster = await getRosterForClass(supabase, classId);
 
@@ -35,7 +37,10 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ cl
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-base font-semibold text-kid-text">{classRow.name}</h1>
+        <div>
+          <h1 className="text-base font-semibold text-kid-text">{classRow.name}</h1>
+          {location && <p className="text-xs text-kid-text-tertiary mt-0.5">{location}</p>}
+        </div>
         <ClassControls classId={classId} currentName={classRow.name} />
       </div>
 

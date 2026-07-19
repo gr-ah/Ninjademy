@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getUser } from "@/lib/auth";
 import { EducatorInviteApproval } from "@/components/educator/educator-invite-approval";
+import { STAFF_ROLE_LABELS } from "@/lib/staff-roles";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export default async function EducatorInvitePage({
   } else if (pending.status === "revoked") {
     body = <Notice message="This invite has been revoked." />;
   } else if (pending.status === "expired" || new Date(pending.expires_at) < new Date()) {
-    body = <Notice message="This invite has expired. Ask the school owner to send a new one." />;
+    body = <Notice message={`This invite has expired. Ask the ${STAFF_ROLE_LABELS.owner} to send a new one.`} />;
   } else {
     const { data: schoolRow } = await admin
       .from("schools")

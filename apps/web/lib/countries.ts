@@ -1,0 +1,36 @@
+// Static ISO 3166-1 short-name list — kept as plain data (no dependency) so
+// schools.country stays a consistent, filterable value rather than free text
+// an educator could type inconsistently (e.g. "USA" vs "United States" vs
+// "U.S.A."), which would break future per-country tax logic.
+export const COUNTRIES = [
+  "United States",
+  "Canada",
+  "United Kingdom",
+  "Australia",
+  "New Zealand",
+  "Ireland",
+  "Mexico",
+  "Germany",
+  "France",
+  "Spain",
+  "Italy",
+  "Netherlands",
+  "Sweden",
+  "Norway",
+  "Denmark",
+  "Finland",
+  "Switzerland",
+  "Austria",
+  "Belgium",
+  "Portugal",
+  "Poland",
+  "Japan",
+  "South Korea",
+  "Singapore",
+  "India",
+  "Philippines",
+  "South Africa",
+  "Brazil",
+  "Argentina",
+  "United Arab Emirates",
+] as const;

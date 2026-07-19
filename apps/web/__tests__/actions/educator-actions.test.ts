@@ -26,6 +26,8 @@ import {
   uploadSchoolLogo,
   deleteStudentAccount,
   removeStudentFromClass,
+  createClass,
+  updateSchoolBranding,
 } from "@/app/(app)/educator/actions";
 
 // A chainable mock that resolves to `result` when awaited or when a
@@ -148,6 +150,114 @@ describe("createSchoolAndUpgrade", () => {
     const result = await createSchoolAndUpgrade("Lincoln Elementary");
     expect(result.error).toBe("Failed to create school");
     expect(deleteSchoolChain).toHaveBeenCalled();
+  });
+});
+
+// ── createClass ──────────────────────────────────────────────────────────────
+
+describe("createClass", () => {
+  beforeEach(() => {
+    vi.mocked(getStaffSchool).mockResolvedValue({ id: "school-1" } as never);
+  });
+
+  it("requires an existing school", async () => {
+    vi.mocked(getStaffSchool).mockResolvedValue(null);
+    const result = await createClass("Room 4");
+    expect(result.error).toBe("Create a school first");
+  });
+
+  it("rejects a floor longer than 50 characters", async () => {
+    const result = await createClass("Room 4", "F".repeat(51), null);
+    expect(result.error).toBe("Floor must be 50 characters or fewer");
+  });
+
+  it("rejects a building longer than 100 characters", async () => {
+    const result = await createClass("Room 4", null, "B".repeat(101));
+    expect(result.error).toBe("Building must be 100 characters or fewer");
+  });
+
+  it("treats blank floor/building as null rather than empty-string", async () => {
+    let inserted: Record<string, unknown> | undefined;
+    vi.mocked(createClient).mockResolvedValue({
+      from: vi.fn(() => {
+        const c = chain({ data: { id: "class-1" }, error: null });
+        c["insert"] = (row: Record<string, unknown>) => {
+          inserted = row;
+          return c;
+        };
+        return c;
+      }),
+    } as never);
+
+    const result = await createClass("Room 4", "  ", "");
+    expect(result.error).toBeNull();
+    expect(inserted).toMatchObject({ name: "Room 4", floor: null, building: null });
+  });
+
+  it("passes trimmed floor and building through to the insert", async () => {
+    let inserted: Record<string, unknown> | undefined;
+    vi.mocked(createClient).mockResolvedValue({
+      from: vi.fn(() => {
+        const c = chain({ data: { id: "class-1" }, error: null });
+        c["insert"] = (row: Record<string, unknown>) => {
+          inserted = row;
+          return c;
+        };
+        return c;
+      }),
+    } as never);
+
+    const result = await createClass("Room 4", " 2nd floor ", " Main building ");
+    expect(result.error).toBeNull();
+    expect(inserted).toMatchObject({ name: "Room 4", floor: "2nd floor", building: "Main building" });
+  });
+});
+
+// ── updateSchoolBranding ─────────────────────────────────────────────────────
+
+describe("updateSchoolBranding", () => {
+  beforeEach(() => {
+    vi.mocked(getStaffRole).mockResolvedValue("owner" as never);
+  });
+
+  it("blocks a non-owner", async () => {
+    vi.mocked(getStaffRole).mockResolvedValue("teacher" as never);
+    const result = await updateSchoolBranding("school-1", "Lincoln Elementary", null, null, null);
+    expect(result.error).toBe("Only the School Admin can update branding");
+  });
+
+  it("rejects an address longer than 300 characters", async () => {
+    const result = await updateSchoolBranding("school-1", "Lincoln Elementary", null, "A".repeat(301), null);
+    expect(result.error).toBe("Address must be 300 characters or fewer");
+  });
+
+  it("rejects a country longer than 100 characters", async () => {
+    const result = await updateSchoolBranding("school-1", "Lincoln Elementary", null, null, "C".repeat(101));
+    expect(result.error).toBe("Country must be 100 characters or fewer");
+  });
+
+  it("passes trimmed address and country through to the update", async () => {
+    let updated: Record<string, unknown> | undefined;
+    vi.mocked(createClient).mockResolvedValue({
+      from: vi.fn(() => {
+        const c = chain({ data: null, error: null });
+        c["update"] = (row: Record<string, unknown>) => {
+          updated = row;
+          return c;
+        };
+        return c;
+      }),
+    } as never);
+
+    const result = await updateSchoolBranding(
+      "school-1",
+      "Lincoln Elementary",
+      "#4ade80",
+      " 123 Main St ",
+      " United States "
+    );
+    expect(result.error).toBeNull();
+    expect(updated).toMatchObject({ address: "123 Main St", country: "United States" });
   });
 });
 
@@ -275,7 +385,7 @@ describe("removeStaffMember", () => {
   it("rejects when the caller isn't the school owner", async () => {
     vi.mocked(getStaffRole).mockResolvedValue("teacher");
     const result = await removeStaffMember("target-1");
-    expect(result.error).toBe("Only the school owner can remove staff");
+    expect(result.error).toBe("Only the School Admin can remove staff");
   });
 
   // removeStaffMember makes two sequential .select() calls on school_staff
@@ -304,7 +414,7 @@ describe("removeStaffMember", () => {
     adminMock.from = vi.fn((table: string) => (table === "school_staff" ? schoolStaffMock : chain({ data: null, error: null })));
     vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
     const result = await removeStaffMember("target-1");
-    expect(result.error).toBe("A school must have at least one owner");
+    expect(result.error).toBe("A school must have at least one School Admin");
   });
 
   it("allows removing a non-owner staff member", async () => {

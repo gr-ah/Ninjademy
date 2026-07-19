@@ -15,9 +15,9 @@ export async function GET(request: Request) {
     if (!error) {
       // A brand-new (or not-yet-onboarded) account must capture a birth date
       // before reaching anything under (app)/(kid) — those layouts redirect
-      // to /onboarding anyway, which would otherwise silently drop `next`
-      // (e.g. the Educator tab's /educator destination) and strand the user
-      // on /dashboard after they finish. Preserve it through that detour.
+      // to /onboarding anyway, which would otherwise silently drop a
+      // non-default `next` and strand the user on /dashboard after they
+      // finish. Preserve it through that detour.
       if (needsOnboarding(await getProfile())) {
         const onboardingUrl = new URL("/onboarding", origin);
         onboardingUrl.searchParams.set("next", next);

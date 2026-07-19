@@ -1,9 +1,30 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AdminSchoolsView } from "@/components/admin/admin-schools-view";
 import type { School, SchoolClass, SchoolStaffMember, StudentRosterRow } from "@ninjademy/types";
 import type { SchoolWithRoster } from "@/lib/queries/schools";
+
+const mockSetSchoolDisabled = vi.fn();
+const mockDeleteSchool = vi.fn();
+
+vi.mock("@/app/(app)/admin/schools/actions", () => ({
+  setSchoolDisabled: (...args: unknown[]) => mockSetSchoolDisabled(...args),
+  deleteSchool: (...args: unknown[]) => mockDeleteSchool(...args),
+}));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockSetSchoolDisabled.mockResolvedValue({ error: null });
+  mockDeleteSchool.mockResolvedValue({ error: null });
+  // jsdom does not implement showModal / close — provide minimal stubs
+  HTMLDialogElement.prototype.showModal = vi.fn().mockImplementation(function (this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  });
+  HTMLDialogElement.prototype.close = vi.fn().mockImplementation(function (this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  });
+});
 
 function school(overrides: Partial<School>): School {
   return {
@@ -15,6 +36,7 @@ function school(overrides: Partial<School>): School {
     country: null,
     createdBy: null,
     createdAt: "2026-01-01T00:00:00Z",
+    disabledAt: null,
     ...overrides,
   };
 }
@@ -175,5 +197,42 @@ describe("AdminSchoolsView", () => {
     await userEvent.click(screen.getByText("Roosevelt High"));
     expect(screen.getByText("Sam Rivera")).toBeInTheDocument();
     expect(screen.queryByText("Jamie Lin")).not.toBeInTheDocument();
+  });
+
+  it("shows a Disabled badge in the list for a disabled school", () => {
+    const groups = [group({ school: { name: "Lincoln Elementary", disabledAt: "2026-02-01T00:00:00Z" } })];
+    render(<AdminSchoolsView schoolGroups={groups} />);
+    expect(screen.getAllByText("Disabled").length).toBeGreaterThan(0);
+  });
+
+  it("shows an Active toggle for an enabled school and disables it on click", async () => {
+    const groups = [group({ school: { id: "1", disabledAt: null } })];
+    render(<AdminSchoolsView schoolGroups={groups} />);
+    await userEvent.click(screen.getByRole("button", { name: "Active" }));
+    expect(mockSetSchoolDisabled).toHaveBeenCalledWith("1", true);
+  });
+
+  it("shows a Disabled toggle for a disabled school and re-enables it on click", async () => {
+    const groups = [group({ school: { id: "1", disabledAt: "2026-02-01T00:00:00Z" } })];
+    render(<AdminSchoolsView schoolGroups={groups} />);
+    await userEvent.click(screen.getByRole("button", { name: "Disabled" }));
+    expect(mockSetSchoolDisabled).toHaveBeenCalledWith("1", false);
+  });
+
+  it("does not delete without confirming the dialog", async () => {
+    const groups = [group({ school: { id: "1", name: "Lincoln Elementary" } })];
+    render(<AdminSchoolsView schoolGroups={groups} />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(mockDeleteSchool).not.toHaveBeenCalled();
+  });
+
+  it("deletes the school after confirming the dialog", async () => {
+    const groups = [group({ school: { id: "1", name: "Lincoln Elementary" } })];
+    render(<AdminSchoolsView schoolGroups={groups} />);
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
+    expect(mockDeleteSchool).toHaveBeenCalledWith("1");
   });
 });

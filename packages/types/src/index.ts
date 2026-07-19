@@ -175,6 +175,8 @@ export interface School {
   // later deleted — the school and its other staff outlive it.
   createdBy: string | null;
   createdAt: string;
+  // Admin-only kill switch — non-null blocks staff/student sign-in access.
+  disabledAt: string | null;
 }
 
 export interface SchoolStaffMember {

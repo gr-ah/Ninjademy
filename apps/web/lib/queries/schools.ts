@@ -201,6 +201,36 @@ export async function verifyStudentAccess(
   return !!data && data.length > 0;
 }
 
+export interface SchoolWithRoster {
+  school: School;
+  staff: SchoolStaffMember[];
+  classGroups: { class: SchoolClass; students: StudentRosterRow[] }[];
+}
+
+// Admin oversight view: every school with its staff and class rosters,
+// composed from the same per-school queries the educator's own dashboard
+// uses. Fine as N+1-per-school here — this is a single admin-page load, not
+// a hot path, and schools has no authenticated SELECT-all policy so the
+// service-role client is required regardless.
+export async function getAllSchoolsWithRosters(admin: DBClient): Promise<SchoolWithRoster[]> {
+  const schools = await getAllSchools(admin);
+  return Promise.all(
+    schools.map(async (school) => {
+      const [staff, classes] = await Promise.all([
+        getStaffMembers(admin, school.id),
+        getClassesForSchool(admin, school.id),
+      ]);
+      const classGroups = await Promise.all(
+        classes.map(async (schoolClass) => ({
+          class: schoolClass,
+          students: await getRosterForClass(admin, schoolClass.id),
+        }))
+      );
+      return { school, staff, classGroups };
+    })
+  );
+}
+
 export async function verifyClassOwnership(
   supabase: DBClient,
   classId: string,

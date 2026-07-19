@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 
-export function OAuthButtons({ next }: { next?: string | undefined } = {}) {
+export function OAuthButtons() {
   const [loading, setLoading] = useState<"google" | "apple" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const supabase = createClient();
@@ -13,7 +13,6 @@ export function OAuthButtons({ next }: { next?: string | undefined } = {}) {
     setLoading(provider);
     try {
       const redirectUrl = new URL("/auth/callback", window.location.origin);
-      if (next) redirectUrl.searchParams.set("next", next);
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {

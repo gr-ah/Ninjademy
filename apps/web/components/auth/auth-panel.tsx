@@ -5,12 +5,11 @@ import { EmailSignIn } from "@/components/auth/email-sign-in";
 import { OAuthButtons } from "@/components/auth/oauth-buttons";
 import { StudentAuth } from "@/components/auth/student-auth";
 
-type Tab = "parent" | "student" | "educator";
+type Tab = "parent" | "student";
 
 const TAB_LABEL: Record<Tab, string> = {
-  parent: "Parent",
+  parent: "Parent / Educator",
   student: "Student",
-  educator: "Educator",
 };
 
 export function AuthPanel() {
@@ -19,7 +18,7 @@ export function AuthPanel() {
   return (
     <div className="flex flex-col gap-3">
       <div role="tablist" aria-label="Sign in as" className="flex gap-1 p-0.5 rounded-full border border-border bg-surface">
-        {(["parent", "student", "educator"] as Tab[]).map((t) => (
+        {(["parent", "student"] as Tab[]).map((t) => (
           <button
             key={t}
             type="button"
@@ -39,18 +38,16 @@ export function AuthPanel() {
         <StudentAuth />
       ) : (
         <>
-          {/* Educator sign-in reuses the parent auth mechanism (email + OAuth)
-              — the "Educator"/"Parent" split is just where they land after
-              auth, threaded via /auth/callback's `next` param. Same account
-              creation path either way; role is only decided post-auth via
-              the self-serve /educator "create a school" flow. */}
-          <EmailSignIn next={tab === "educator" ? "/educator" : undefined} />
+          {/* Parent and educator sign-in are the same email + OAuth
+              mechanism and the same account-creation path — which one you
+              are is decided during onboarding (intent radio), not here. */}
+          <EmailSignIn />
           <div className="flex items-center gap-3">
             <div className="flex-1 h-px bg-[var(--kid-border)]" />
             <span className="text-xs text-[var(--color-kid-text-tertiary)]">or</span>
             <div className="flex-1 h-px bg-[var(--kid-border)]" />
           </div>
-          <OAuthButtons next={tab === "educator" ? "/educator" : undefined} />
+          <OAuthButtons />
           <p className="text-xs text-[var(--color-kid-text-tertiary)] mt-1">
             No account? We&apos;ll create one when you click the link.
           </p>

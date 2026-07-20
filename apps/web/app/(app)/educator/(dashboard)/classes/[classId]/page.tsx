@@ -18,9 +18,11 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ cl
 
   const { data: classRow } = (await supabase
     .from("classes")
-    .select("id, name, floor, building")
+    .select("id, name, floor, building, leaderboard_enabled")
     .eq("id", classId)
-    .single()) as { data: { id: string; name: string; floor: string | null; building: string | null } | null };
+    .single()) as {
+    data: { id: string; name: string; floor: string | null; building: string | null; leaderboard_enabled: boolean } | null;
+  };
   if (!classRow) notFound();
 
   const location = [classRow.building, classRow.floor].filter(Boolean).join(" · ");
@@ -46,6 +48,7 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ cl
           currentName={classRow.name}
           currentFloor={classRow.floor}
           currentBuilding={classRow.building}
+          currentLeaderboardEnabled={classRow.leaderboard_enabled}
         />
       </div>
 

@@ -10,13 +10,14 @@ type ChildRow = { id: string; email: string | null; name: string | null; paused:
 
 type EntitlementDBRow = {
   parent_id: string | null;
+  role: string;
   entitlement_status: EntitlementStatus;
   trial_ends_at: string | null;
   grace_period_ends_at: string | null;
   current_period_ends_at: string | null;
 };
 
-type ParentEntitlementRPCRow = Omit<EntitlementDBRow, "parent_id">;
+type ParentEntitlementRPCRow = Omit<EntitlementDBRow, "parent_id" | "role">;
 
 function toEntitlementRow(row: ParentEntitlementRPCRow | null): EntitlementRow {
   return {
@@ -27,6 +28,15 @@ function toEntitlementRow(row: ParentEntitlementRPCRow | null): EntitlementRow {
   };
 }
 
+// School billing was explicitly decided against — schools get free access,
+// no seat/bulk billing (see docs/school-free-access-local-leaderboard.md).
+const SCHOOL_STUDENT_ENTITLEMENT: EntitlementRow = {
+  entitlementStatus: "active",
+  trialEndsAt: null,
+  gracePeriodEndsAt: null,
+  currentPeriodEndsAt: null,
+};
+
 // Billing lives on the parent's row (kids have no email/card, one family
 // subscription unlocks every child) — resolve through parent_id so a Paddle
 // webhook flipping the parent's status unlocks the kid's session too. The
@@ -34,16 +44,14 @@ function toEntitlementRow(row: ParentEntitlementRPCRow | null): EntitlementRow {
 // raw select, so a child's own RLS-scoped session can't read anything on the
 // parent's row beyond these four columns.
 //
-// TODO(educator-billing): students added by an educator have parent_id =
-// null, so this falls through to their own row's entitlement_status, which
-// defaults to "free" and is never otherwise set — school students get free
-// access indefinitely today. Seat/volume billing for schools is explicitly
-// out of scope for the educator dashboard's first pass (see
-// docs/PHASE1_STATUS.md's "Educator Role" backlog entry).
+// School-rostered students (added by an educator) have parent_id = null and
+// role "student" — a parent-created child always has parent_id set, and a
+// parent's own row has role "parent", so this combination is definitionally
+// a school student. They always get unconditional access (above).
 export async function getEntitlement(supabase: DBClient, userId: string): Promise<EntitlementRow> {
   const { data } = await supabase
     .from("users")
-    .select("parent_id, entitlement_status, trial_ends_at, grace_period_ends_at, current_period_ends_at")
+    .select("parent_id, role, entitlement_status, trial_ends_at, grace_period_ends_at, current_period_ends_at")
     .eq("id", userId)
     .single();
   const row = data as EntitlementDBRow | null;
@@ -53,6 +61,7 @@ export async function getEntitlement(supabase: DBClient, userId: string): Promis
       .single();
     return toEntitlementRow(parentRow as ParentEntitlementRPCRow | null);
   }
+  if (row?.role === "student") return SCHOOL_STUDENT_ENTITLEMENT;
   return toEntitlementRow(row);
 }
 

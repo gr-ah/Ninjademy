@@ -195,6 +195,8 @@ export interface SchoolClass {
   floor: string | null;
   building: string | null;
   studentCount: number;
+  // Opt-in local leaderboard scoped to this class, off by default.
+  leaderboardEnabled: boolean;
   createdAt: string;
 }
 

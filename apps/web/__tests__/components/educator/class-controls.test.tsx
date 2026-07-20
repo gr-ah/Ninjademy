@@ -5,10 +5,12 @@ import { ClassControls } from "@/components/educator/class-controls";
 
 const mockUpdateClass = vi.fn().mockResolvedValue({ error: null });
 const mockDeleteClass = vi.fn().mockResolvedValue({ error: null });
+const mockSetClassLeaderboardEnabled = vi.fn().mockResolvedValue({ error: null });
 
 vi.mock("@/app/(app)/educator/actions", () => ({
   updateClass: (...args: unknown[]) => mockUpdateClass(...args),
   deleteClass: (...args: unknown[]) => mockDeleteClass(...args),
+  setClassLeaderboardEnabled: (...args: unknown[]) => mockSetClassLeaderboardEnabled(...args),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -19,10 +21,19 @@ describe("ClassControls", () => {
   beforeEach(() => {
     mockUpdateClass.mockClear();
     mockDeleteClass.mockClear();
+    mockSetClassLeaderboardEnabled.mockClear();
   });
 
   it("does not show floor/building inputs until Edit is clicked", () => {
-    render(<ClassControls classId="class-1" currentName="Room 4" currentFloor={null} currentBuilding={null} />);
+    render(
+      <ClassControls
+        classId="class-1"
+        currentName="Room 4"
+        currentFloor={null}
+        currentBuilding={null}
+        currentLeaderboardEnabled={false}
+      />
+    );
     expect(screen.queryByLabelText("Floor")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Building")).not.toBeInTheDocument();
   });
@@ -34,6 +45,7 @@ describe("ClassControls", () => {
         currentName="Room 4"
         currentFloor="2nd floor"
         currentBuilding="Main building"
+        currentLeaderboardEnabled={false}
       />
     );
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
@@ -43,7 +55,15 @@ describe("ClassControls", () => {
   });
 
   it("saves the edited floor and building", async () => {
-    render(<ClassControls classId="class-1" currentName="Room 4" currentFloor={null} currentBuilding={null} />);
+    render(
+      <ClassControls
+        classId="class-1"
+        currentName="Room 4"
+        currentFloor={null}
+        currentBuilding={null}
+        currentLeaderboardEnabled={false}
+      />
+    );
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     await userEvent.type(screen.getByLabelText("Building"), "Main building");
     await userEvent.type(screen.getByLabelText("Floor"), "2nd floor");
@@ -53,7 +73,15 @@ describe("ClassControls", () => {
 
   it("shows an error and stays in edit mode when the save fails", async () => {
     mockUpdateClass.mockResolvedValueOnce({ error: "Floor must be 50 characters or fewer" });
-    render(<ClassControls classId="class-1" currentName="Room 4" currentFloor={null} currentBuilding={null} />);
+    render(
+      <ClassControls
+        classId="class-1"
+        currentName="Room 4"
+        currentFloor={null}
+        currentBuilding={null}
+        currentLeaderboardEnabled={false}
+      />
+    );
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Floor must be 50 characters or fewer")).toBeInTheDocument();
@@ -67,6 +95,7 @@ describe("ClassControls", () => {
         currentName="Room 4"
         currentFloor="2nd floor"
         currentBuilding="Main building"
+        currentLeaderboardEnabled={false}
       />
     );
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
@@ -77,9 +106,49 @@ describe("ClassControls", () => {
   });
 
   it("deletes the class after confirming", async () => {
-    render(<ClassControls classId="class-1" currentName="Room 4" currentFloor={null} currentBuilding={null} />);
+    render(
+      <ClassControls
+        classId="class-1"
+        currentName="Room 4"
+        currentFloor={null}
+        currentBuilding={null}
+        currentLeaderboardEnabled={false}
+      />
+    );
     await userEvent.click(screen.getByRole("button", { name: "Delete class" }));
     await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(mockDeleteClass).toHaveBeenCalledWith("class-1");
+  });
+
+  it("shows the current leaderboard state and toggles it off/on", async () => {
+    render(
+      <ClassControls
+        classId="class-1"
+        currentName="Room 4"
+        currentFloor={null}
+        currentBuilding={null}
+        currentLeaderboardEnabled={false}
+      />
+    );
+    expect(screen.getByRole("button", { name: "Leaderboard: Off" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Leaderboard: Off" }));
+    expect(mockSetClassLeaderboardEnabled).toHaveBeenCalledWith("class-1", true);
+    expect(await screen.findByRole("button", { name: "Leaderboard: On" })).toBeInTheDocument();
+  });
+
+  it("shows an error when toggling the leaderboard fails", async () => {
+    mockSetClassLeaderboardEnabled.mockResolvedValueOnce({ error: "Not your class" });
+    render(
+      <ClassControls
+        classId="class-1"
+        currentName="Room 4"
+        currentFloor={null}
+        currentBuilding={null}
+        currentLeaderboardEnabled={false}
+      />
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Leaderboard: Off" }));
+    expect(await screen.findByText("Not your class")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Leaderboard: Off" })).toBeInTheDocument();
   });
 });

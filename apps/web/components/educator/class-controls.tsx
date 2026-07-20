@@ -2,24 +2,43 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { updateClass, deleteClass } from "@/app/(app)/educator/actions";
+import { updateClass, deleteClass, setClassLeaderboardEnabled } from "@/app/(app)/educator/actions";
 
 interface Props {
   classId: string;
   currentName: string;
   currentFloor: string | null;
   currentBuilding: string | null;
+  currentLeaderboardEnabled: boolean;
 }
 
-export function ClassControls({ classId, currentName, currentFloor, currentBuilding }: Props) {
+export function ClassControls({
+  classId,
+  currentName,
+  currentFloor,
+  currentBuilding,
+  currentLeaderboardEnabled,
+}: Props) {
   const router = useRouter();
   const [name, setName] = useState(currentName);
   const [floor, setFloor] = useState(currentFloor ?? "");
   const [building, setBuilding] = useState(currentBuilding ?? "");
+  const [leaderboardEnabled, setLeaderboardEnabled] = useState(currentLeaderboardEnabled);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [isToggling, startToggleTransition] = useTransition();
+
+  function handleToggleLeaderboard() {
+    setError(null);
+    const next = !leaderboardEnabled;
+    startToggleTransition(async () => {
+      const { error } = await setClassLeaderboardEnabled(classId, next);
+      if (error) setError(error);
+      else setLeaderboardEnabled(next);
+    });
+  }
 
   const inputClass =
     "px-3 py-1.5 rounded-full bg-kid-surface-sunken border-none text-sm text-kid-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400";
@@ -105,6 +124,14 @@ export function ClassControls({ classId, currentName, currentFloor, currentBuild
         className="text-xs text-kid-text-tertiary hover:text-kid-text transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
       >
         Edit
+      </button>
+      <button
+        type="button"
+        onClick={handleToggleLeaderboard}
+        disabled={isToggling}
+        className="text-xs text-kid-text-tertiary hover:text-kid-text transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+      >
+        {isToggling ? "…" : leaderboardEnabled ? "Leaderboard: On" : "Leaderboard: Off"}
       </button>
       {!confirmDelete ? (
         <button

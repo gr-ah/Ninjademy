@@ -4,7 +4,13 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import type { LeaderboardPeriod, Subject } from "@ninjademy/types";
 import { getEffectiveProfile } from "@/lib/delegate";
-import { getLeaderboard, getMyLeaderboardRank } from "@/lib/queries/leaderboard";
+import {
+  getLeaderboard,
+  getMyLeaderboardRank,
+  getMyClassLeaderboard,
+  getMyClassLeaderboardRank,
+  getMyClassLeaderboardStatus,
+} from "@/lib/queries/leaderboard";
 import { LeaderboardTabs } from "@/components/kid/leaderboard-tabs";
 import { LeaderboardTable } from "@/components/kid/leaderboard-table";
 
@@ -30,10 +36,16 @@ export default async function LeaderboardPage({
     : null;
 
   const supabase = await createClient();
-  const [entries, myRank] = await Promise.all([
-    getLeaderboard(supabase, period, subject),
-    getMyLeaderboardRank(supabase, period, subject),
-  ]);
+  const status = await getMyClassLeaderboardStatus(supabase);
+
+  const [entries, myRank] = status.isSchoolStudent
+    ? status.leaderboardEnabled
+      ? await Promise.all([
+          getMyClassLeaderboard(supabase, period, subject),
+          getMyClassLeaderboardRank(supabase, period, subject),
+        ])
+      : [[], { rank: null, xp: 0 }]
+    : await Promise.all([getLeaderboard(supabase, period, subject), getMyLeaderboardRank(supabase, period, subject)]);
 
   return (
     <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px" }}>
@@ -49,7 +61,13 @@ export default async function LeaderboardPage({
 
       <LeaderboardTabs period={period} subject={subject} />
 
-      <LeaderboardTable entries={entries} currentUserId={effectiveProfile.id} myRank={myRank} />
+      {status.isSchoolStudent && !status.leaderboardEnabled ? (
+        <p style={{ textAlign: "center", color: "var(--color-kid-text-tertiary)", fontSize: 14, marginTop: 24 }}>
+          Your class hasn&apos;t turned on the leaderboard yet — ask your teacher!
+        </p>
+      ) : (
+        <LeaderboardTable entries={entries} currentUserId={effectiveProfile.id} myRank={myRank} />
+      )}
     </div>
   );
 }

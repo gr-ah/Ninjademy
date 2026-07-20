@@ -3,13 +3,14 @@ import { getEntitlement } from "@/lib/queries/users";
 
 type Row = {
   parent_id: string | null;
+  role: string;
   entitlement_status: string;
   trial_ends_at: string | null;
   grace_period_ends_at: string | null;
   current_period_ends_at: string | null;
 };
 
-type ParentEntitlement = Omit<Row, "parent_id">;
+type ParentEntitlement = Omit<Row, "parent_id" | "role">;
 
 function makeSupabase(
   rowsById: Record<string, Row>,
@@ -33,6 +34,7 @@ describe("getEntitlement", () => {
     const supabase = makeSupabase({
       "parent-1": {
         parent_id: null,
+        role: "parent",
         entitlement_status: "active",
         trial_ends_at: null,
         grace_period_ends_at: null,
@@ -49,6 +51,7 @@ describe("getEntitlement", () => {
       {
         "child-1": {
           parent_id: "parent-1",
+          role: "student",
           entitlement_status: "free", // the child's own row is never billed — irrelevant
           trial_ends_at: null,
           grace_period_ends_at: null,
@@ -69,6 +72,22 @@ describe("getEntitlement", () => {
     expect(supabase.rpc).toHaveBeenCalledWith("get_parent_entitlement", { p_child_id: "child-1" });
   });
 
+  it("grants unconditional access to a school-rostered student (no parent, role student)", async () => {
+    const supabase = makeSupabase({
+      "school-student-1": {
+        parent_id: null,
+        role: "student",
+        entitlement_status: "free", // stored value is irrelevant — never billed
+        trial_ends_at: null,
+        grace_period_ends_at: null,
+        current_period_ends_at: null,
+      },
+    });
+    const result = await getEntitlement(supabase, "school-student-1");
+    expect(result.entitlementStatus).toBe("active");
+    expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+
   it("defaults to free when the row is missing", async () => {
     const supabase = makeSupabase({});
     const result = await getEntitlement(supabase, "ghost");
@@ -79,6 +98,7 @@ describe("getEntitlement", () => {
     const supabase = makeSupabase({
       "child-1": {
         parent_id: "parent-1",
+        role: "student",
         entitlement_status: "free",
         trial_ends_at: null,
         grace_period_ends_at: null,

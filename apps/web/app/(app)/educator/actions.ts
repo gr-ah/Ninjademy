@@ -338,6 +338,19 @@ export async function updateClass(
   return { error: null };
 }
 
+export async function setClassLeaderboardEnabled(classId: string, enabled: boolean): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  const supabase = await createClient();
+  const owns = await verifyClassOwnership(supabase, classId, profile.id);
+  if (!owns) return { error: "Not your class" };
+
+  const { error } = await supabase.from("classes").update({ leaderboard_enabled: enabled }).eq("id", classId);
+  if (error) return { error: error.message };
+  revalidatePath(`/educator/classes/${classId}`);
+  return { error: null };
+}
+
 export async function deleteClass(classId: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };

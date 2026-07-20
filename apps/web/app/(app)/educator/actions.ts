@@ -12,7 +12,7 @@ import {
   getStaffSchool,
   getStaffRole,
 } from "@/lib/queries/schools";
-import { resetSubjectLevel } from "@/lib/queries/subject-levels";
+import { resetSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
 import { isValidUsername, usernameToEmail, generateUsernameCandidate } from "@/lib/username";
 import { needsMfaStepUp } from "@/lib/mfa";
 import { MAX_BULK_IMPORT_ROWS } from "@/lib/csv";
@@ -28,6 +28,9 @@ const MAX_ADDRESS_LENGTH = 300;
 const MAX_COUNTRY_LENGTH = 100;
 const MAX_FLOOR_LENGTH = 50;
 const MAX_BUILDING_LENGTH = 100;
+// Matches 073_class_grade_division.sql's CHECK constraints.
+const MAX_GRADE_LENGTH = 30;
+const MAX_DIVISION_LENGTH = 50;
 
 // See parent/actions.ts's identical helper for the fail-closed rationale —
 // these actions are the destructive/sensitive mutations, called far less
@@ -54,6 +57,10 @@ interface CreateStudentResult {
   temporaryPassword?: string;
 }
 
+// A subject's chosen starting level, keyed by Subject — omitted subjects
+// stay at the trigger's default (White Belt Level 1).
+export type StartingLevels = Partial<Record<Subject, number>>;
+
 // Shared by both the single-add form and bulkCreateStudents. Always tries a
 // fresh username candidate per attempt; only gives up early on a fixed
 // recoveryEmail collision (retrying wouldn't change that email), but keeps
@@ -62,7 +69,8 @@ async function createStudentAccountCore(
   admin: ReturnType<typeof createAdminClient>,
   classId: string,
   name: string,
-  recoveryEmail?: string
+  recoveryEmail?: string,
+  startingLevels?: StartingLevels
 ): Promise<CreateStudentResult> {
   const trimmedName = name.trim();
   if (!trimmedName) return { error: "Enter a name" };
@@ -111,6 +119,17 @@ async function createStudentAccountCore(
     if (rosterError) {
       await admin.auth.admin.deleteUser(authData.user.id);
       return { error: "Failed to add the student to the class" };
+    }
+
+    if (startingLevels) {
+      for (const [subject, level] of Object.entries(startingLevels) as [Subject, number][]) {
+        if (level <= 1) continue; // White Belt Level 1 already matches the trigger's default
+        const { error } = await upsertSubjectLevel(authData.user.id, subject, level, 0);
+        // Best-effort: never block/roll back account creation over a belt-seed
+        // failure — same "never block signup" posture as handle_new_user's own
+        // exception swallowing. Worst case the student starts at White Belt.
+        if (error) console.error(`Failed to seed starting belt for ${subject}`, error);
+      }
     }
 
     return { error: null, studentId: authData.user.id, username: candidate, temporaryPassword: password };
@@ -268,7 +287,9 @@ export async function updateEducatorEmail(email: string): Promise<{ error: strin
 export async function createClass(
   name: string,
   floor?: string | null,
-  building?: string | null
+  building?: string | null,
+  grade?: string | null,
+  division?: string | null
 ): Promise<{ error: string | null; classId?: string }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
@@ -287,6 +308,14 @@ export async function createClass(
   if (trimmedBuilding && trimmedBuilding.length > MAX_BUILDING_LENGTH) {
     return { error: `Building must be ${MAX_BUILDING_LENGTH} characters or fewer` };
   }
+  const trimmedGrade = grade?.trim() || null;
+  if (trimmedGrade && trimmedGrade.length > MAX_GRADE_LENGTH) {
+    return { error: `Grade must be ${MAX_GRADE_LENGTH} characters or fewer` };
+  }
+  const trimmedDivision = division?.trim() || null;
+  if (trimmedDivision && trimmedDivision.length > MAX_DIVISION_LENGTH) {
+    return { error: `Division must be ${MAX_DIVISION_LENGTH} characters or fewer` };
+  }
 
   const { data, error } = await supabase
     .from("classes")
@@ -295,6 +324,8 @@ export async function createClass(
       name: trimmedName,
       floor: trimmedFloor,
       building: trimmedBuilding,
+      grade: trimmedGrade,
+      division: trimmedDivision,
       created_by: profile.id,
     })
     .select("id")
@@ -308,7 +339,9 @@ export async function updateClass(
   classId: string,
   name: string,
   floor?: string | null,
-  building?: string | null
+  building?: string | null,
+  grade?: string | null,
+  division?: string | null
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
@@ -327,10 +360,24 @@ export async function updateClass(
   if (trimmedBuilding && trimmedBuilding.length > MAX_BUILDING_LENGTH) {
     return { error: `Building must be ${MAX_BUILDING_LENGTH} characters or fewer` };
   }
+  const trimmedGrade = grade?.trim() || null;
+  if (trimmedGrade && trimmedGrade.length > MAX_GRADE_LENGTH) {
+    return { error: `Grade must be ${MAX_GRADE_LENGTH} characters or fewer` };
+  }
+  const trimmedDivision = division?.trim() || null;
+  if (trimmedDivision && trimmedDivision.length > MAX_DIVISION_LENGTH) {
+    return { error: `Division must be ${MAX_DIVISION_LENGTH} characters or fewer` };
+  }
 
   const { error } = await supabase
     .from("classes")
-    .update({ name: trimmedName, floor: trimmedFloor, building: trimmedBuilding })
+    .update({
+      name: trimmedName,
+      floor: trimmedFloor,
+      building: trimmedBuilding,
+      grade: trimmedGrade,
+      division: trimmedDivision,
+    })
     .eq("id", classId);
   if (error) return { error: error.message };
   revalidatePath("/educator/dashboard");
@@ -369,7 +416,8 @@ export async function deleteClass(classId: string): Promise<{ error: string | nu
 export async function createStudentAccount(
   classId: string,
   name: string,
-  recoveryEmail?: string
+  recoveryEmail?: string,
+  startingLevels?: StartingLevels
 ): Promise<CreateStudentResult> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
@@ -379,7 +427,7 @@ export async function createStudentAccount(
   if (!owns) return { error: "Not your class" };
 
   const admin = createAdminClient();
-  const result = await createStudentAccountCore(admin, classId, name, recoveryEmail);
+  const result = await createStudentAccountCore(admin, classId, name, recoveryEmail, startingLevels);
   if (!result.error) revalidatePath(`/educator/classes/${classId}`);
   return result;
 }
@@ -388,7 +436,7 @@ export async function createStudentAccount(
 // whole batch fails auth/ownership checks, so the UI can render a 1:1 table.
 export async function bulkCreateStudents(
   classId: string,
-  rows: { name: string; recoveryEmail?: string }[]
+  rows: { name: string; recoveryEmail?: string; startingLevels?: StartingLevels }[]
 ): Promise<BulkImportResultRow[]> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") {
@@ -412,7 +460,7 @@ export async function bulkCreateStudents(
   const results: BulkImportResultRow[] = [];
   let rowIndex = 0;
   for (const row of rows) {
-    const result = await createStudentAccountCore(admin, classId, row.name, row.recoveryEmail);
+    const result = await createStudentAccountCore(admin, classId, row.name, row.recoveryEmail, row.startingLevels);
     results.push(
       result.error
         ? { rowIndex, name: row.name, status: "error", error: result.error }

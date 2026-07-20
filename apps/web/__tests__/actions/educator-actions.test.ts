@@ -11,12 +11,17 @@ vi.mock("@/lib/queries/schools", () => ({
   getStaffSchool: vi.fn(),
   getStaffRole: vi.fn(),
 }));
+vi.mock("@/lib/queries/subject-levels", () => ({
+  resetSubjectLevel: vi.fn(),
+  upsertSubjectLevel: vi.fn(),
+}));
 
 import { createClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getProfile } from "@/lib/auth";
 import { needsMfaStepUp } from "@/lib/mfa";
 import { verifyStudentAccess, verifyClassOwnership, getStaffSchool, getStaffRole } from "@/lib/queries/schools";
+import { upsertSubjectLevel } from "@/lib/queries/subject-levels";
 import {
   createSchoolAndUpgrade,
   createStudentAccount,
@@ -100,6 +105,7 @@ beforeEach(() => {
   vi.mocked(getStaffRole).mockResolvedValue(null);
   vi.mocked(verifyClassOwnership).mockResolvedValue(true);
   vi.mocked(verifyStudentAccess).mockResolvedValue(true);
+  vi.mocked(upsertSubjectLevel).mockResolvedValue({ error: null });
 });
 
 // ── createSchoolAndUpgrade ───────────────────────────────────────────────────
@@ -177,25 +183,17 @@ describe("createClass", () => {
     expect(result.error).toBe("Building must be 100 characters or fewer");
   });
 
-  it("treats blank floor/building as null rather than empty-string", async () => {
-    let inserted: Record<string, unknown> | undefined;
-    vi.mocked(createClient).mockResolvedValue({
-      from: vi.fn(() => {
-        const c = chain({ data: { id: "class-1" }, error: null });
-        c["insert"] = (row: Record<string, unknown>) => {
-          inserted = row;
-          return c;
-        };
-        return c;
-      }),
-    } as never);
-
-    const result = await createClass("Room 4", "  ", "");
-    expect(result.error).toBeNull();
-    expect(inserted).toMatchObject({ name: "Room 4", floor: null, building: null });
+  it("rejects a grade longer than 30 characters", async () => {
+    const result = await createClass("Room 4", null, null, "G".repeat(31));
+    expect(result.error).toBe("Grade must be 30 characters or fewer");
   });
 
-  it("passes trimmed floor and building through to the insert", async () => {
+  it("rejects a division longer than 50 characters", async () => {
+    const result = await createClass("Room 4", null, null, null, "D".repeat(51));
+    expect(result.error).toBe("Division must be 50 characters or fewer");
+  });
+
+  it("treats blank floor/building/grade/division as null rather than empty-string", async () => {
     let inserted: Record<string, unknown> | undefined;
     vi.mocked(createClient).mockResolvedValue({
       from: vi.fn(() => {
@@ -208,9 +206,33 @@ describe("createClass", () => {
       }),
     } as never);
 
-    const result = await createClass("Room 4", " 2nd floor ", " Main building ");
+    const result = await createClass("Room 4", "  ", "", "", "  ");
     expect(result.error).toBeNull();
-    expect(inserted).toMatchObject({ name: "Room 4", floor: "2nd floor", building: "Main building" });
+    expect(inserted).toMatchObject({ name: "Room 4", floor: null, building: null, grade: null, division: null });
+  });
+
+  it("passes trimmed floor, building, grade, and division through to the insert", async () => {
+    let inserted: Record<string, unknown> | undefined;
+    vi.mocked(createClient).mockResolvedValue({
+      from: vi.fn(() => {
+        const c = chain({ data: { id: "class-1" }, error: null });
+        c["insert"] = (row: Record<string, unknown>) => {
+          inserted = row;
+          return c;
+        };
+        return c;
+      }),
+    } as never);
+
+    const result = await createClass("Room 4", " 2nd floor ", " Main building ", " 5th Grade ", " Section A ");
+    expect(result.error).toBeNull();
+    expect(inserted).toMatchObject({
+      name: "Room 4",
+      floor: "2nd floor",
+      building: "Main building",
+      grade: "5th Grade",
+      division: "Section A",
+    });
   });
 });
 
@@ -231,25 +253,17 @@ describe("updateClass", () => {
     expect(result.error).toBe("Building must be 100 characters or fewer");
   });
 
-  it("treats blank floor/building as null rather than empty-string", async () => {
-    let updated: Record<string, unknown> | undefined;
-    vi.mocked(createClient).mockResolvedValue({
-      from: vi.fn(() => {
-        const c = chain({ data: null, error: null });
-        c["update"] = (row: Record<string, unknown>) => {
-          updated = row;
-          return c;
-        };
-        return c;
-      }),
-    } as never);
-
-    const result = await updateClass("class-1", "Room 4", "  ", "");
-    expect(result.error).toBeNull();
-    expect(updated).toMatchObject({ name: "Room 4", floor: null, building: null });
+  it("rejects a grade longer than 30 characters", async () => {
+    const result = await updateClass("class-1", "Room 4", null, null, "G".repeat(31));
+    expect(result.error).toBe("Grade must be 30 characters or fewer");
   });
 
-  it("passes trimmed name, floor, and building through to the update", async () => {
+  it("rejects a division longer than 50 characters", async () => {
+    const result = await updateClass("class-1", "Room 4", null, null, null, "D".repeat(51));
+    expect(result.error).toBe("Division must be 50 characters or fewer");
+  });
+
+  it("treats blank floor/building/grade/division as null rather than empty-string", async () => {
     let updated: Record<string, unknown> | undefined;
     vi.mocked(createClient).mockResolvedValue({
       from: vi.fn(() => {
@@ -262,9 +276,40 @@ describe("updateClass", () => {
       }),
     } as never);
 
-    const result = await updateClass("class-1", " Room 4 ", " 2nd floor ", " Main building ");
+    const result = await updateClass("class-1", "Room 4", "  ", "", "", "  ");
     expect(result.error).toBeNull();
-    expect(updated).toMatchObject({ name: "Room 4", floor: "2nd floor", building: "Main building" });
+    expect(updated).toMatchObject({ name: "Room 4", floor: null, building: null, grade: null, division: null });
+  });
+
+  it("passes trimmed name, floor, building, grade, and division through to the update", async () => {
+    let updated: Record<string, unknown> | undefined;
+    vi.mocked(createClient).mockResolvedValue({
+      from: vi.fn(() => {
+        const c = chain({ data: null, error: null });
+        c["update"] = (row: Record<string, unknown>) => {
+          updated = row;
+          return c;
+        };
+        return c;
+      }),
+    } as never);
+
+    const result = await updateClass(
+      "class-1",
+      " Room 4 ",
+      " 2nd floor ",
+      " Main building ",
+      " 5th Grade ",
+      " Section A "
+    );
+    expect(result.error).toBeNull();
+    expect(updated).toMatchObject({
+      name: "Room 4",
+      floor: "2nd floor",
+      building: "Main building",
+      grade: "5th Grade",
+      division: "Section A",
+    });
   });
 });
 
@@ -356,6 +401,20 @@ describe("createStudentAccount", () => {
     expect(result.username).toBe("ava_chen");
     expect(result.temporaryPassword).toBeTruthy();
   });
+
+  it("seeds a starting belt for each non-White-Belt subject and skips level-1 entries", async () => {
+    await createStudentAccount("class-1", "Ava Chen", undefined, { math: 11, reading: 1, science: 31 });
+    expect(upsertSubjectLevel).toHaveBeenCalledWith("new-student-1", "math", 11, 0);
+    expect(upsertSubjectLevel).toHaveBeenCalledWith("new-student-1", "science", 31, 0);
+    expect(upsertSubjectLevel).not.toHaveBeenCalledWith("new-student-1", "reading", 1, 0);
+  });
+
+  it("does not fail account creation when a belt-seed write errors", async () => {
+    vi.mocked(upsertSubjectLevel).mockResolvedValue({ error: { message: "boom" } as never });
+    const result = await createStudentAccount("class-1", "Ava Chen", undefined, { math: 11 });
+    expect(result.error).toBeNull();
+    expect(result.studentId).toBe("new-student-1");
+  });
 });
 
 // ── bulkCreateStudents ────────────────────────────────────────────────────────
@@ -375,6 +434,14 @@ describe("bulkCreateStudents", () => {
     const results = await bulkCreateStudents("class-1", rows);
     expect(results).toHaveLength(3);
     expect(results.every((r) => r.status === "error" && r.error === "Not your class")).toBe(true);
+  });
+
+  it("threads per-row startingLevels to that row's account creation", async () => {
+    const rows = [{ name: "Ava", startingLevels: { math: 11 } }, { name: "Liam" }];
+    const results = await bulkCreateStudents("class-1", rows);
+    expect(results.every((r) => r.status === "success")).toBe(true);
+    expect(upsertSubjectLevel).toHaveBeenCalledTimes(1);
+    expect(upsertSubjectLevel).toHaveBeenCalledWith("new-student-1", "math", 11, 0);
   });
 
   it("is partial-failure tolerant: one bad row doesn't abort the batch, result length always matches input length", async () => {

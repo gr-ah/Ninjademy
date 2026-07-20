@@ -181,6 +181,8 @@ describe("getClassesForSchool", () => {
             id: "class-1",
             school_id: "school-1",
             name: "Room 4",
+            grade: "5th Grade",
+            division: "Section A",
             leaderboard_enabled: true,
             created_at: "2026-01-01T00:00:00Z",
             class_students: [{ count: 3 }],
@@ -189,6 +191,8 @@ describe("getClassesForSchool", () => {
             id: "class-2",
             school_id: "school-1",
             name: "Room 5",
+            grade: null,
+            division: null,
             leaderboard_enabled: false,
             created_at: "2026-01-02T00:00:00Z",
             class_students: [],
@@ -197,8 +201,20 @@ describe("getClassesForSchool", () => {
       },
     });
     const classes = await getClassesForSchool(supabase, "school-1");
-    expect(classes[0]).toMatchObject({ id: "class-1", studentCount: 3, leaderboardEnabled: true });
-    expect(classes[1]).toMatchObject({ id: "class-2", studentCount: 0, leaderboardEnabled: false });
+    expect(classes[0]).toMatchObject({
+      id: "class-1",
+      studentCount: 3,
+      leaderboardEnabled: true,
+      grade: "5th Grade",
+      division: "Section A",
+    });
+    expect(classes[1]).toMatchObject({
+      id: "class-2",
+      studentCount: 0,
+      leaderboardEnabled: false,
+      grade: null,
+      division: null,
+    });
   });
 });
 

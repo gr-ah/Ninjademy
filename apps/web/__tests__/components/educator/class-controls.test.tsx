@@ -31,6 +31,8 @@ describe("ClassControls", () => {
         currentName="Room 4"
         currentFloor={null}
         currentBuilding={null}
+        currentGrade={null}
+        currentDivision={null}
         currentLeaderboardEnabled={false}
       />
     );
@@ -38,13 +40,15 @@ describe("ClassControls", () => {
     expect(screen.queryByLabelText("Building")).not.toBeInTheDocument();
   });
 
-  it("prefills name, floor, and building when editing", async () => {
+  it("prefills name, floor, building, grade, and division when editing", async () => {
     render(
       <ClassControls
         classId="class-1"
         currentName="Room 4"
         currentFloor="2nd floor"
         currentBuilding="Main building"
+        currentGrade="5th Grade"
+        currentDivision="Section A"
         currentLeaderboardEnabled={false}
       />
     );
@@ -52,23 +56,36 @@ describe("ClassControls", () => {
     expect(screen.getByLabelText("Class name")).toHaveValue("Room 4");
     expect(screen.getByLabelText("Floor")).toHaveValue("2nd floor");
     expect(screen.getByLabelText("Building")).toHaveValue("Main building");
+    expect(screen.getByLabelText("Grade")).toHaveValue("5th Grade");
+    expect(screen.getByLabelText("Division")).toHaveValue("Section A");
   });
 
-  it("saves the edited floor and building", async () => {
+  it("saves the edited floor, building, grade, and division", async () => {
     render(
       <ClassControls
         classId="class-1"
         currentName="Room 4"
         currentFloor={null}
         currentBuilding={null}
+        currentGrade={null}
+        currentDivision={null}
         currentLeaderboardEnabled={false}
       />
     );
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     await userEvent.type(screen.getByLabelText("Building"), "Main building");
     await userEvent.type(screen.getByLabelText("Floor"), "2nd floor");
+    await userEvent.type(screen.getByLabelText("Grade"), "5th Grade");
+    await userEvent.type(screen.getByLabelText("Division"), "Section A");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(mockUpdateClass).toHaveBeenCalledWith("class-1", "Room 4", "2nd floor", "Main building");
+    expect(mockUpdateClass).toHaveBeenCalledWith(
+      "class-1",
+      "Room 4",
+      "2nd floor",
+      "Main building",
+      "5th Grade",
+      "Section A"
+    );
   });
 
   it("shows an error and stays in edit mode when the save fails", async () => {
@@ -79,6 +96,8 @@ describe("ClassControls", () => {
         currentName="Room 4"
         currentFloor={null}
         currentBuilding={null}
+        currentGrade={null}
+        currentDivision={null}
         currentLeaderboardEnabled={false}
       />
     );
@@ -88,21 +107,25 @@ describe("ClassControls", () => {
     expect(screen.getByLabelText("Class name")).toBeInTheDocument();
   });
 
-  it("cancel restores the original floor/building values", async () => {
+  it("cancel restores the original floor/building/grade/division values", async () => {
     render(
       <ClassControls
         classId="class-1"
         currentName="Room 4"
         currentFloor="2nd floor"
         currentBuilding="Main building"
+        currentGrade="5th Grade"
+        currentDivision="Section A"
         currentLeaderboardEnabled={false}
       />
     );
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     await userEvent.clear(screen.getByLabelText("Building"));
+    await userEvent.clear(screen.getByLabelText("Division"));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     expect(screen.getByLabelText("Building")).toHaveValue("Main building");
+    expect(screen.getByLabelText("Division")).toHaveValue("Section A");
   });
 
   it("deletes the class after confirming", async () => {
@@ -112,6 +135,8 @@ describe("ClassControls", () => {
         currentName="Room 4"
         currentFloor={null}
         currentBuilding={null}
+        currentGrade={null}
+        currentDivision={null}
         currentLeaderboardEnabled={false}
       />
     );
@@ -127,6 +152,8 @@ describe("ClassControls", () => {
         currentName="Room 4"
         currentFloor={null}
         currentBuilding={null}
+        currentGrade={null}
+        currentDivision={null}
         currentLeaderboardEnabled={false}
       />
     );
@@ -144,6 +171,8 @@ describe("ClassControls", () => {
         currentName="Room 4"
         currentFloor={null}
         currentBuilding={null}
+        currentGrade={null}
+        currentDivision={null}
         currentLeaderboardEnabled={false}
       />
     );

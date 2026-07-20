@@ -9,6 +9,8 @@ export function CreateClassForm() {
   const [name, setName] = useState("");
   const [floor, setFloor] = useState("");
   const [building, setBuilding] = useState("");
+  const [grade, setGrade] = useState("");
+  const [division, setDivision] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -19,7 +21,13 @@ export function CreateClassForm() {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const { error, classId } = await createClass(name.trim(), floor.trim() || null, building.trim() || null);
+      const { error, classId } = await createClass(
+        name.trim(),
+        floor.trim() || null,
+        building.trim() || null,
+        grade.trim() || null,
+        division.trim() || null
+      );
       if (error || !classId) {
         setError(error ?? "Failed to create class");
         return;
@@ -68,6 +76,34 @@ export function CreateClassForm() {
             onChange={(e) => setFloor(e.target.value)}
             disabled={isPending}
             placeholder="2nd floor"
+            className={inputClass}
+          />
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <div className="flex flex-col gap-1 flex-1">
+          <label htmlFor="class-grade" className="text-xs text-kid-text-tertiary">
+            Grade (optional)
+          </label>
+          <input
+            id="class-grade"
+            value={grade}
+            onChange={(e) => setGrade(e.target.value)}
+            disabled={isPending}
+            placeholder="5th Grade"
+            className={inputClass}
+          />
+        </div>
+        <div className="flex flex-col gap-1 flex-1">
+          <label htmlFor="class-division" className="text-xs text-kid-text-tertiary">
+            Division (optional)
+          </label>
+          <input
+            id="class-division"
+            value={division}
+            onChange={(e) => setDivision(e.target.value)}
+            disabled={isPending}
+            placeholder="Section A"
             className={inputClass}
           />
         </div>

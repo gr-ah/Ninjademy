@@ -72,6 +72,8 @@ type ClassRow = {
   name: string;
   floor: string | null;
   building: string | null;
+  grade: string | null;
+  division: string | null;
   leaderboard_enabled: boolean;
   created_at: string;
   class_students: { count: number }[];
@@ -84,6 +86,8 @@ function toSchoolClass(row: ClassRow): SchoolClass {
     name: row.name,
     floor: row.floor,
     building: row.building,
+    grade: row.grade,
+    division: row.division,
     studentCount: row.class_students?.[0]?.count ?? 0,
     leaderboardEnabled: row.leaderboard_enabled,
     createdAt: row.created_at,
@@ -93,7 +97,7 @@ function toSchoolClass(row: ClassRow): SchoolClass {
 export async function getClassesForSchool(supabase: DBClient, schoolId: string): Promise<SchoolClass[]> {
   const { data } = await supabase
     .from("classes")
-    .select("id, school_id, name, floor, building, leaderboard_enabled, created_at, class_students(count)")
+    .select("id, school_id, name, floor, building, grade, division, leaderboard_enabled, created_at, class_students(count)")
     .eq("school_id", schoolId)
     .order("created_at", { ascending: true });
   return ((data ?? []) as ClassRow[]).map(toSchoolClass);

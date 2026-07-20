@@ -60,6 +60,8 @@ function schoolClass(overrides: Partial<SchoolClass>): SchoolClass {
     name: "Room 4",
     floor: null,
     building: null,
+    grade: null,
+    division: null,
     studentCount: 0,
     leaderboardEnabled: false,
     createdAt: "2026-01-01T00:00:00Z",

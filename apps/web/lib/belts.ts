@@ -106,6 +106,18 @@ export function getLevelWithinBelt(level: number): number {
   return ((level - 1) % LEVELS_PER_BELT) + 1;
 }
 
+/** Case-insensitive lookup of a belt's index by name. Undefined if no match. */
+export function beltIndexForName(name: string): number | undefined {
+  const normalized = name.trim().toLowerCase();
+  const index = BELTS.findIndex((b) => b.name.toLowerCase() === normalized);
+  return index === -1 ? undefined : index;
+}
+
+/** First level of the given belt index (0 -> 1, 1 -> 11, ...). */
+export function levelForBeltIndex(beltIndex: number): number {
+  return beltIndex * LEVELS_PER_BELT + 1;
+}
+
 // Maps a user level (1–100) to a curriculum difficulty tier (1–11). The
 // question bank has 11 tiers (docs/NinjademyProjectK7ExplorationReport.md
 // §3-4) but there are only 10 belts, so Black Belt (the last belt) is split

@@ -5,6 +5,8 @@ import { parseStudentCsv, type ParsedCsvRow, type CsvRowError } from "@/lib/csv"
 import { bulkCreateStudents } from "@/app/(app)/educator/actions";
 import { BulkImportResultsTable } from "@/components/educator/bulk-import-results-table";
 import type { BulkImportResultRow } from "@ninjademy/types";
+import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
+import { getBeltForLevel } from "@/lib/belts";
 
 type Mode = "paste" | "upload";
 
@@ -91,6 +93,15 @@ export function BulkAddRosterForm({ classId }: { classId: string }) {
                 <tr className="text-xs text-kid-text-tertiary border-b" style={{ borderColor: "var(--kid-border)" }}>
                   <th className="text-left px-3 py-2 font-normal">Name</th>
                   <th className="text-left px-3 py-2 font-normal">Recovery email</th>
+                  {SUBJECTS.map((subject) => (
+                    <th
+                      key={subject}
+                      className="text-left px-3 py-2 font-normal"
+                      title={SUBJECT_CONFIG[subject].label}
+                    >
+                      {SUBJECT_CONFIG[subject].label[0]}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -98,6 +109,14 @@ export function BulkAddRosterForm({ classId }: { classId: string }) {
                   <tr key={i} className="border-b last:border-0" style={{ borderColor: "var(--kid-border)" }}>
                     <td className="px-3 py-2 text-kid-text">{row.name}</td>
                     <td className="px-3 py-2 text-kid-text-tertiary">{row.recoveryEmail ?? "—"}</td>
+                    {SUBJECTS.map((subject) => {
+                      const level = row.startingLevels?.[subject];
+                      return (
+                        <td key={subject} className="px-3 py-2 text-kid-text-tertiary">
+                          {level ? getBeltForLevel(level).name : "—"}
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
@@ -155,11 +174,12 @@ export function BulkAddRosterForm({ classId }: { classId: string }) {
             rows={8}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={"Ava Chen\nLiam Ortiz, parent@example.com"}
+            placeholder={"Ava Chen\nLiam Ortiz,parent@example.com,,,,,Green Belt"}
             className="px-4 py-3 rounded-2xl bg-kid-surface-sunken border-none text-sm text-kid-text placeholder:text-kid-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 font-mono"
           />
           <span className="text-[11px] text-kid-text-tertiary">
-            One student per line: name, optional recovery email. No commas in names.
+            One student per line: name, recovery email, then a starting belt per subject (math,
+            reading, science, writing, coding) — all but name are optional. No commas in names.
           </span>
         </div>
       ) : (
@@ -172,7 +192,8 @@ export function BulkAddRosterForm({ classId }: { classId: string }) {
             className="text-sm text-kid-text-tertiary file:mr-3 file:px-3 file:py-1.5 file:rounded-full file:border-none file:bg-brand-400/14 file:text-brand-400 file:text-xs file:font-semibold"
           />
           <span className="text-[11px] text-kid-text-tertiary">
-            Two columns: name, recovery_email (optional). No commas in names.
+            Columns: name, recovery_email, then a starting belt per subject (math, reading,
+            science, writing, coding) — all but name are optional. No commas in names.
           </span>
         </div>
       )}

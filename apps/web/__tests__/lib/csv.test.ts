@@ -58,4 +58,32 @@ describe("parseStudentCsv", () => {
     expect(rows).toEqual([]);
     expect(errors[0]?.message).toContain("doesn't look like an email");
   });
+
+  it("parses per-subject starting belts into levels, in subject order", () => {
+    const { rows, errors } = parseStudentCsv("Ava Chen,,White Belt,Yellow Belt,,,");
+    expect(errors).toEqual([]);
+    expect(rows).toEqual([{ name: "Ava Chen", startingLevels: { math: 1, reading: 11 } }]);
+  });
+
+  it("omits startingLevels entirely when no belt cell is set", () => {
+    const { rows } = parseStudentCsv("Liam Ortiz,parent@example.com");
+    expect(rows).toEqual([{ name: "Liam Ortiz", recoveryEmail: "parent@example.com" }]);
+  });
+
+  it("matches belt names case-insensitively", () => {
+    const { rows, errors } = parseStudentCsv("Ava Chen,,,,green belt,,");
+    expect(errors).toEqual([]);
+    expect(rows).toEqual([{ name: "Ava Chen", startingLevels: { science: 31 } }]);
+  });
+
+  it("reports an invalid belt name and excludes the row, naming the subject", () => {
+    const { rows, errors } = parseStudentCsv("Ava Chen,,Not A Belt");
+    expect(rows).toEqual([]);
+    expect(errors[0]?.message).toBe('"Not A Belt" is not a valid belt for Math');
+  });
+
+  it("sets a starting belt for coding, the last column", () => {
+    const { rows } = parseStudentCsv("Liam Ortiz,,,,,,Green Belt");
+    expect(rows).toEqual([{ name: "Liam Ortiz", startingLevels: { coding: 31 } }]);
+  });
 });

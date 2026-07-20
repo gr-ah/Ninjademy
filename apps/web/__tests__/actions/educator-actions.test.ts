@@ -29,6 +29,7 @@ import {
   createClass,
   updateClass,
   updateSchoolBranding,
+  resetStudentPassword,
 } from "@/app/(app)/educator/actions";
 
 // A chainable mock that resolves to `result` when awaited or when a
@@ -355,6 +356,54 @@ describe("createStudentAccount", () => {
     expect(result.studentId).toBe("new-student-1");
     expect(result.username).toBe("ava_chen");
     expect(result.temporaryPassword).toBeTruthy();
+  });
+
+  // Supabase Auth's password policy requires at least one lowercase,
+  // uppercase, digit, and symbol — regression test for a bug where a plain
+  // random base64url string only satisfied the symbol requirement ~40% of
+  // the time, surfacing Supabase's raw policy error instead of a password.
+  it("always generates a password satisfying every required character class", async () => {
+    for (let i = 0; i < 200; i++) {
+      const result = await createStudentAccount("class-1", "Ava Chen");
+      const password = result.temporaryPassword!;
+      expect(password).toMatch(/[a-z]/);
+      expect(password).toMatch(/[A-Z]/);
+      expect(password).toMatch(/[0-9]/);
+      expect(password).toMatch(/[!@#$%^&*()_+\-=[\]{};':"|<>?,./`~]/);
+      expect(password).toHaveLength(16);
+    }
+  });
+});
+
+// ── resetStudentPassword ─────────────────────────────────────────────────────
+
+describe("resetStudentPassword", () => {
+  it("rejects a caller without access to the student", async () => {
+    vi.mocked(verifyStudentAccess).mockResolvedValue(false);
+    const result = await resetStudentPassword("student-1");
+    expect(result.error).toBe("Not your student");
+  });
+
+  it("returns the error from updateUserById on failure", async () => {
+    const adminMock = makeAdminClient();
+    adminMock.auth.admin.updateUserById = vi.fn().mockResolvedValue({ error: { message: "Network error" } });
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await resetStudentPassword("student-1");
+    expect(result.error).toBe("Network error");
+    expect(result.temporaryPassword).toBeUndefined();
+  });
+
+  it("returns a generated password satisfying every required character class", async () => {
+    for (let i = 0; i < 200; i++) {
+      const result = await resetStudentPassword("student-1");
+      expect(result.error).toBeNull();
+      const password = result.temporaryPassword!;
+      expect(password).toMatch(/[a-z]/);
+      expect(password).toMatch(/[A-Z]/);
+      expect(password).toMatch(/[0-9]/);
+      expect(password).toMatch(/[!@#$%^&*()_+\-=[\]{};':"|<>?,./`~]/);
+      expect(password).toHaveLength(16);
+    }
   });
 });
 

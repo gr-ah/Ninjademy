@@ -1,6 +1,6 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { createClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getProfile } from "@/lib/auth";
@@ -41,10 +41,41 @@ async function blockedByMfaStepUp(supabase: Awaited<ReturnType<typeof createClie
   }
 }
 
-// Server-generated only, never typed by a human — length/charset just needs
-// to satisfy whatever the login form accepts, not be memorable.
+// Server-generated only, never typed by a human. Supabase Auth's password
+// policy requires at least one lowercase, uppercase, digit, and symbol — a
+// plain random base64url string (as this used to be) only draws from a
+// 64-character alphabet where just 2 characters ("-", "_") count as a
+// symbol, so ~60% of generated passwords failed that check and surfaced
+// Supabase's raw policy-violation message to the educator instead of a
+// password. Guarantee one of each required class, then fill/shuffle the rest.
+const PASSWORD_LOWER = "abcdefghijklmnopqrstuvwxyz";
+const PASSWORD_UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const PASSWORD_DIGITS = "0123456789";
+// Matches the character set Supabase Auth's policy message lists exactly.
+const PASSWORD_SYMBOLS = "!@#$%^&*()_+-=[]{};':\"|<>?,./`~";
+const PASSWORD_LENGTH = 16;
+
+function randomChar(charset: string): string {
+  return charset[randomInt(charset.length)]!;
+}
+
 function generateTemporaryPassword(): string {
-  return randomBytes(12).toString("base64url").slice(0, 16);
+  const all = PASSWORD_LOWER + PASSWORD_UPPER + PASSWORD_DIGITS + PASSWORD_SYMBOLS;
+  const required = [
+    randomChar(PASSWORD_LOWER),
+    randomChar(PASSWORD_UPPER),
+    randomChar(PASSWORD_DIGITS),
+    randomChar(PASSWORD_SYMBOLS),
+  ];
+  const chars = required.concat(
+    Array.from({ length: PASSWORD_LENGTH - required.length }, () => randomChar(all))
+  );
+  // Fisher-Yates shuffle so the guaranteed classes aren't always in the first 4 slots.
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j]!, chars[i]!];
+  }
+  return chars.join("");
 }
 
 interface CreateStudentResult {

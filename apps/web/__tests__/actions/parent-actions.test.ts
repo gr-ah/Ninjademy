@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
 vi.mock("@/lib/supabase", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: vi.fn() }));
@@ -27,6 +27,7 @@ function chain(result: unknown) {
   const self: Record<string, unknown> = {
     select: () => self,
     update: () => self,
+    upsert: () => self,
     eq: () => self,
     is: () => self,
     order: () => self,
@@ -70,6 +71,10 @@ function makeAdminClient({
   usersUpdate = { data: [{ id: "new-child-1" }], error: null as unknown },
   gameSessionsUpdate = { error: null as unknown },
   subjectLevelsUpdate = { error: null as unknown },
+  // getEntitlement's select ("...entitlement_status...") is distinguished
+  // from the plain profile-linking .update() by column string, same
+  // convention makeRegularClient already uses below.
+  usersEntitlementSelect = { data: null as unknown, error: null as unknown },
 } = {}) {
   return {
     auth: {
@@ -79,9 +84,15 @@ function makeAdminClient({
       },
     },
     from: vi.fn((table: string) => {
-      if (table === "users") return chain(usersUpdate);
+      if (table === "users") {
+        return {
+          ...chain(usersUpdate),
+          select: (cols: string) => chain(cols.includes("entitlement_status") ? usersEntitlementSelect : usersUpdate),
+          update: () => chain(usersUpdate),
+        };
+      }
       if (table === "game_sessions") return chain(gameSessionsUpdate);
-      // resetSubjectLevel now writes via the admin client (see
+      // resetSubjectLevel/upsertSubjectLevel write via the admin client (see
       // 050_lock_down_subject_levels_writes.sql)
       if (table === "subject_levels") return chain(subjectLevelsUpdate);
     }),
@@ -165,6 +176,81 @@ describe("createChildAccount", () => {
   it("returns null error on full success", async () => {
     const result = await createChildAccount("Sam", "sam_01", "pw123");
     expect(result.error).toBeNull();
+  });
+
+  describe("Pro-gated starting belts", () => {
+    const activeEntitlement = {
+      data: {
+        parent_id: null,
+        role: "parent",
+        entitlement_status: "active",
+        trial_ends_at: null,
+        grace_period_ends_at: null,
+        current_period_ends_at: null,
+      },
+      error: null,
+    };
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("does not seed belts when billing is disabled, even if the parent would otherwise be Pro", async () => {
+      vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "");
+      const adminMock = makeAdminClient({ usersEntitlementSelect: activeEntitlement });
+      vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+      await createChildAccount("Sam", "sam_01", "pw123", undefined, undefined, undefined, undefined, { math: 11 });
+      expect(adminMock.from).not.toHaveBeenCalledWith("subject_levels");
+    });
+
+    it("does not seed belts when billing is enabled but the parent is free", async () => {
+      vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "true");
+      const adminMock = makeAdminClient({
+        usersEntitlementSelect: { data: { entitlement_status: "free" }, error: null },
+      });
+      vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+      await createChildAccount("Sam", "sam_01", "pw123", undefined, undefined, undefined, undefined, { math: 11 });
+      expect(adminMock.from).not.toHaveBeenCalledWith("subject_levels");
+    });
+
+    it("seeds non-White-Belt subjects and skips level-1 entries for a Pro parent", async () => {
+      vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "true");
+      const seededSubjects: string[] = [];
+      const adminMock = makeAdminClient({ usersEntitlementSelect: activeEntitlement });
+      const originalFrom = adminMock.from.getMockImplementation()!;
+      adminMock.from = vi.fn((table: string) => {
+        if (table === "subject_levels") {
+          return {
+            upsert: (row: Record<string, unknown>) => {
+              seededSubjects.push(row["subject"] as string);
+              return Promise.resolve({ error: null });
+            },
+          } as never;
+        }
+        return originalFrom(table);
+      });
+      vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+
+      const result = await createChildAccount("Sam", "sam_01", "pw123", undefined, undefined, undefined, undefined, {
+        math: 1,
+        reading: 11,
+      });
+      expect(result.error).toBeNull();
+      expect(seededSubjects).toEqual(["reading"]);
+    });
+
+    it("does not fail account creation when a belt-seed write errors", async () => {
+      vi.stubEnv("NEXT_PUBLIC_BILLING_ENABLED", "true");
+      const adminMock = makeAdminClient({
+        usersEntitlementSelect: activeEntitlement,
+        subjectLevelsUpdate: { error: { message: "boom" } },
+      });
+      vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+      const result = await createChildAccount("Sam", "sam_01", "pw123", undefined, undefined, undefined, undefined, {
+        math: 11,
+      });
+      expect(result.error).toBeNull();
+    });
   });
 });
 

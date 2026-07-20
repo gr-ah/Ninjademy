@@ -6,6 +6,8 @@ import {
   getStaffRole,
   getClassesForSchool,
   getRosterForClass,
+  getAllSchoolsWithRosters,
+  isStudentSchoolDisabled,
 } from "@/lib/queries/schools";
 
 // Chainable mock resolving to `result` from whichever terminal method
@@ -110,6 +112,54 @@ describe("getStaffSchool", () => {
   });
 });
 
+describe("getStaffSchool disabledAt mapping", () => {
+  it("maps a non-null disabled_at to disabledAt", async () => {
+    const supabase = makeSupabase({
+      school_staff: {
+        data: {
+          schools: {
+            id: "school-1",
+            name: "Lincoln Elementary",
+            logo_url: null,
+            accent_color: null,
+            created_by: "staff-1",
+            created_at: "2026-01-01T00:00:00Z",
+            disabled_at: "2026-02-01T00:00:00Z",
+          },
+        },
+      },
+    });
+    const school = await getStaffSchool(supabase, "staff-1");
+    expect(school?.disabledAt).toBe("2026-02-01T00:00:00Z");
+  });
+});
+
+describe("isStudentSchoolDisabled", () => {
+  it("returns false when the student has no rostered classes", async () => {
+    const supabase = makeSupabase({ class_students: { data: [] } });
+    expect(await isStudentSchoolDisabled(supabase, "student-1")).toBe(false);
+  });
+
+  it("returns false when every rostered school is active", async () => {
+    const supabase = makeSupabase({
+      class_students: { data: [{ classes: { schools: { disabled_at: null } } }] },
+    });
+    expect(await isStudentSchoolDisabled(supabase, "student-1")).toBe(false);
+  });
+
+  it("returns true when any rostered school is disabled", async () => {
+    const supabase = makeSupabase({
+      class_students: {
+        data: [
+          { classes: { schools: { disabled_at: null } } },
+          { classes: { schools: { disabled_at: "2026-02-01T00:00:00Z" } } },
+        ],
+      },
+    });
+    expect(await isStudentSchoolDisabled(supabase, "student-1")).toBe(true);
+  });
+});
+
 describe("getStaffRole", () => {
   it("returns null when the user has no school_staff row", async () => {
     const supabase = makeSupabase({ school_staff: { data: null } });
@@ -147,6 +197,99 @@ describe("getClassesForSchool", () => {
     const classes = await getClassesForSchool(supabase, "school-1");
     expect(classes[0]).toMatchObject({ id: "class-1", studentCount: 3 });
     expect(classes[1]).toMatchObject({ id: "class-2", studentCount: 0 });
+  });
+});
+
+describe("getAllSchoolsWithRosters", () => {
+  it("composes staff, classes, and roster per school", async () => {
+    const supabase = makeSupabase({
+      schools: {
+        data: [
+          {
+            id: "school-1",
+            name: "Lincoln Elementary",
+            logo_url: null,
+            accent_color: null,
+            address: null,
+            country: null,
+            created_by: null,
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      },
+      school_staff: {
+        data: [
+          {
+            school_id: "school-1",
+            user_id: "staff-1",
+            staff_role: "owner",
+            created_at: "2026-01-01T00:00:00Z",
+            users: { name: "Jamie Lin", email: "jamie@lincoln.edu" },
+          },
+        ],
+      },
+      classes: {
+        data: [
+          {
+            id: "class-1",
+            school_id: "school-1",
+            name: "Room 4",
+            floor: null,
+            building: null,
+            created_at: "2026-01-01T00:00:00Z",
+            class_students: [{ count: 1 }],
+          },
+        ],
+      },
+      class_students: {
+        data: [
+          {
+            student: {
+              id: "student-1",
+              name: "Ava Chen",
+              username: "ava_chen",
+              paused: false,
+              leaderboard_opt_out: false,
+              hints_disabled: false,
+              created_at: "2026-01-01T00:00:00Z",
+            },
+          },
+        ],
+      },
+    });
+
+    const result = await getAllSchoolsWithRosters(supabase);
+    expect(result).toHaveLength(1);
+    expect(result[0]?.school.name).toBe("Lincoln Elementary");
+    expect(result[0]?.staff).toEqual([
+      {
+        schoolId: "school-1",
+        userId: "staff-1",
+        name: "Jamie Lin",
+        email: "jamie@lincoln.edu",
+        staffRole: "owner",
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+    ]);
+    expect(result[0]?.classGroups).toHaveLength(1);
+    expect(result[0]?.classGroups[0]?.class.name).toBe("Room 4");
+    expect(result[0]?.classGroups[0]?.students).toEqual([
+      {
+        id: "student-1",
+        name: "Ava Chen",
+        username: "ava_chen",
+        classId: "class-1",
+        paused: false,
+        leaderboardOptOut: false,
+        hintsDisabled: false,
+        createdAt: "2026-01-01T00:00:00Z",
+      },
+    ]);
+  });
+
+  it("returns an empty array when there are no schools", async () => {
+    const supabase = makeSupabase({ schools: { data: [] } });
+    expect(await getAllSchoolsWithRosters(supabase)).toEqual([]);
   });
 });
 

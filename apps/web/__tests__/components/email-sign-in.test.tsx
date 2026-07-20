@@ -42,25 +42,6 @@ describe("EmailSignIn", () => {
     );
   });
 
-  it("includes a next param on emailRedirectTo when next is passed", async () => {
-    render(<EmailSignIn next="/educator" />);
-    await userEvent.type(screen.getByRole("textbox"), "user@test.com");
-    await userEvent.click(screen.getByRole("button", { name: /send link/i }));
-    const call = mockSignInWithOtp.mock.calls[0]?.[0];
-    const url = new URL(call.options.emailRedirectTo);
-    expect(url.pathname).toBe("/auth/callback");
-    expect(url.searchParams.get("next")).toBe("/educator");
-  });
-
-  it("omits the next param on emailRedirectTo when next is not passed", async () => {
-    render(<EmailSignIn />);
-    await userEvent.type(screen.getByRole("textbox"), "user@test.com");
-    await userEvent.click(screen.getByRole("button", { name: /send link/i }));
-    const call = mockSignInWithOtp.mock.calls[0]?.[0];
-    const url = new URL(call.options.emailRedirectTo);
-    expect(url.searchParams.has("next")).toBe(false);
-  });
-
   it("shows success confirmation and hides the form after send", async () => {
     render(<EmailSignIn />);
     await userEvent.type(screen.getByRole("textbox"), "user@test.com");

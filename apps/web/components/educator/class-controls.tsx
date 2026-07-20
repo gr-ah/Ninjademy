@@ -2,21 +2,33 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { renameClass, deleteClass } from "@/app/(app)/educator/actions";
+import { updateClass, deleteClass } from "@/app/(app)/educator/actions";
 
-export function ClassControls({ classId, currentName }: { classId: string; currentName: string }) {
+interface Props {
+  classId: string;
+  currentName: string;
+  currentFloor: string | null;
+  currentBuilding: string | null;
+}
+
+export function ClassControls({ classId, currentName, currentFloor, currentBuilding }: Props) {
   const router = useRouter();
   const [name, setName] = useState(currentName);
+  const [floor, setFloor] = useState(currentFloor ?? "");
+  const [building, setBuilding] = useState(currentBuilding ?? "");
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  function handleRename(e: React.FormEvent) {
+  const inputClass =
+    "px-3 py-1.5 rounded-full bg-kid-surface-sunken border-none text-sm text-kid-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400";
+
+  function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const { error } = await renameClass(classId, name.trim());
+      const { error } = await updateClass(classId, name.trim(), floor.trim() || null, building.trim() || null);
       if (error) setError(error);
       else setEditing(false);
     });
@@ -33,31 +45,54 @@ export function ClassControls({ classId, currentName }: { classId: string; curre
 
   if (editing) {
     return (
-      <form onSubmit={handleRename} className="flex items-center gap-2">
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          disabled={isPending}
-          className="px-3 py-1.5 rounded-full bg-kid-surface-sunken border-none text-sm text-kid-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-        />
-        <button
-          type="submit"
-          disabled={isPending}
-          className="text-xs text-brand-400 hover:text-brand-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-        >
-          Save
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setEditing(false);
-            setName(currentName);
-          }}
-          className="text-xs text-kid-text-tertiary hover:text-kid-text transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-        >
-          Cancel
-        </button>
-        {error && <span className="text-xs text-error">{error}</span>}
+      <form onSubmit={handleSave} className="flex flex-col gap-2 items-start">
+        <div className="flex items-center gap-2">
+          <input
+            aria-label="Class name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            disabled={isPending}
+            className={inputClass}
+          />
+          <input
+            aria-label="Building"
+            value={building}
+            onChange={(e) => setBuilding(e.target.value)}
+            disabled={isPending}
+            placeholder="Building (optional)"
+            className={inputClass}
+          />
+          <input
+            aria-label="Floor"
+            value={floor}
+            onChange={(e) => setFloor(e.target.value)}
+            disabled={isPending}
+            placeholder="Floor (optional)"
+            className={inputClass}
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={isPending}
+            className="text-xs text-brand-400 hover:text-brand-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            {isPending ? "Saving…" : "Save"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(false);
+              setName(currentName);
+              setFloor(currentFloor ?? "");
+              setBuilding(currentBuilding ?? "");
+            }}
+            className="text-xs text-kid-text-tertiary hover:text-kid-text transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Cancel
+          </button>
+          {error && <span className="text-xs text-error">{error}</span>}
+        </div>
       </form>
     );
   }
@@ -69,7 +104,7 @@ export function ClassControls({ classId, currentName }: { classId: string; curre
         onClick={() => setEditing(true)}
         className="text-xs text-kid-text-tertiary hover:text-kid-text transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
       >
-        Rename
+        Edit
       </button>
       {!confirmDelete ? (
         <button

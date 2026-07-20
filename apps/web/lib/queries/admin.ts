@@ -69,3 +69,17 @@ export async function getAllUsers(admin: DBClient): Promise<AdminUserRow[]> {
     topLevel: u.role === "student" ? (topLevels.get(u.id) ?? 1) : null,
   }));
 }
+
+// Users tab shows parent/child family accounts only — school staff and
+// school-rostered students live under the Schools tab instead. Educators are
+// excluded by role; school students have no distinguishing role/column (same
+// parent_id: null shape as an orphaned student), so class_students.student_id
+// is the only authoritative signal, hence the extra query.
+export async function getFamilyUsers(admin: DBClient): Promise<AdminUserRow[]> {
+  const users = await getAllUsers(admin);
+  const { data: rostered } = (await admin.from("class_students").select("student_id")) as {
+    data: { student_id: string }[] | null;
+  };
+  const rosteredIds = new Set((rostered ?? []).map((r) => r.student_id));
+  return users.filter((u) => u.role !== "educator" && !rosteredIds.has(u.id));
+}

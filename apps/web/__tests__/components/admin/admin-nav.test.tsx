@@ -32,4 +32,11 @@ describe("AdminNav", () => {
     expect(users.className).toContain("border-brand-400");
     expect(settings.className).not.toContain("border-brand-400");
   });
+
+  it("marks Schools as the current page on /admin/schools", () => {
+    mockPathname = "/admin/schools";
+    render(<AdminNav />);
+    expect(screen.getByRole("link", { name: "Schools" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Users" })).not.toHaveAttribute("aria-current");
+  });
 });

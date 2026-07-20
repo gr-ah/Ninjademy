@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getStaffSchool, getStaffRole } from "@/lib/queries/schools";
 import { BrandingForm } from "@/components/educator/branding-form";
 import { EducatorAccountForm } from "@/components/educator/educator-account-form";
+import { STAFF_ROLE_LABELS } from "@/lib/staff-roles";
 
 export default async function EducatorSettingsPage() {
   const profile = await getProfile();
@@ -37,7 +38,7 @@ export default async function EducatorSettingsPage() {
         {isOwner ? (
           <BrandingForm school={school} />
         ) : (
-          <p className="text-sm text-kid-text-tertiary">Only the school owner can update branding.</p>
+          <p className="text-sm text-kid-text-tertiary">Only the {STAFF_ROLE_LABELS.owner} can update branding.</p>
         )}
       </section>
     </div>

@@ -39,13 +39,25 @@ export async function getEffectiveProfile(profile: UserProfile): Promise<Effecti
       .select(CHILD_COLUMNS)
       .eq("id", delegateChildId)
       .eq("parent_id", profile.id)
-      .single()) as { data: Omit<UserProfile, "paused" | "parent_id"> & { paused: boolean | null; parent_id: string | null } | null };
+      .single()) as {
+      data:
+        | (Omit<UserProfile, "paused" | "parent_id" | "schoolDisabled"> & {
+            paused: boolean | null;
+            parent_id: string | null;
+          })
+        | null;
+    };
     if (!childRow) redirect("/parent/dashboard");
     return {
       effectiveProfile: {
         ...childRow,
         paused: childRow.paused ?? false,
         parent_id: childRow.parent_id ?? null,
+        // A delegate child is always parent-owned (query above requires
+        // parent_id = profile.id); a school-rostered student always has
+        // parent_id: null, so it can never reach this branch — safe to
+        // hardcode rather than pay for a query that can't apply here.
+        schoolDisabled: false,
       },
       delegateChildId,
     };

@@ -47,19 +47,23 @@ export default async function EducatorDashboardPage() {
         </Link>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {classes.map((c) => (
-          <Link
-            key={c.id}
-            href={`/educator/classes/${c.id}`}
-            className="flex flex-col gap-1 p-5 hover:bg-kid-surface-sunken transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-            style={card}
-          >
-            <p className="text-sm font-semibold text-kid-text">{c.name}</p>
-            <p className="text-xs text-kid-text-tertiary">
-              {c.studentCount} student{c.studentCount === 1 ? "" : "s"}
-            </p>
-          </Link>
-        ))}
+        {classes.map((c) => {
+          const location = [c.building, c.floor].filter(Boolean).join(" · ");
+          return (
+            <Link
+              key={c.id}
+              href={`/educator/classes/${c.id}`}
+              className="flex flex-col gap-1 p-5 hover:bg-kid-surface-sunken transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+              style={card}
+            >
+              <p className="text-sm font-semibold text-kid-text">{c.name}</p>
+              {location && <p className="text-xs text-kid-text-tertiary">{location}</p>}
+              <p className="text-xs text-kid-text-tertiary">
+                {c.studentCount} student{c.studentCount === 1 ? "" : "s"}
+              </p>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

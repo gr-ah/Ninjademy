@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase-browser";
 
 type Status = "idle" | "loading" | "success" | "error";
 
-export function EmailSignIn({ next }: { next?: string | undefined } = {}) {
+export function EmailSignIn() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -17,7 +17,6 @@ export function EmailSignIn({ next }: { next?: string | undefined } = {}) {
     setStatus("loading");
     try {
       const callbackUrl = new URL("/auth/callback", window.location.origin);
-      if (next) callbackUrl.searchParams.set("next", next);
       const { error } = await supabase.auth.signInWithOtp({
         email,
         options: {

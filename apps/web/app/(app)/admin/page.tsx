@@ -1,7 +1,7 @@
 import { getProfile } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase-admin";
-import { getAllUsers } from "@/lib/queries/admin";
+import { getFamilyUsers } from "@/lib/queries/admin";
 import { AdminUsersSplitView } from "@/components/admin/admin-users-split-view";
 
 export default async function AdminUsersPage() {
@@ -10,7 +10,7 @@ export default async function AdminUsersPage() {
   if (profile.role !== "admin") redirect("/dashboard");
 
   const admin = createAdminClient();
-  const users = await getAllUsers(admin);
+  const users = await getFamilyUsers(admin);
 
   return (
     <section

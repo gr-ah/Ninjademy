@@ -10,9 +10,14 @@ type SchoolRow = {
   name: string;
   logo_url: string | null;
   accent_color: string | null;
+  address: string | null;
+  country: string | null;
   created_by: string | null;
   created_at: string;
+  disabled_at: string | null;
 };
+
+const SCHOOL_COLUMNS = "id, name, logo_url, accent_color, address, country, created_by, created_at, disabled_at";
 
 function toSchool(row: SchoolRow): School {
   return {
@@ -20,8 +25,11 @@ function toSchool(row: SchoolRow): School {
     name: row.name,
     logoUrl: row.logo_url,
     accentColor: row.accent_color,
+    address: row.address,
+    country: row.country,
     createdBy: row.created_by,
     createdAt: row.created_at,
+    disabledAt: row.disabled_at,
   };
 }
 
@@ -30,11 +38,23 @@ function toSchool(row: SchoolRow): School {
 export async function getStaffSchool(supabase: DBClient, staffUserId: string): Promise<School | null> {
   const { data } = await supabase
     .from("school_staff")
-    .select("schools(id, name, logo_url, accent_color, created_by, created_at)")
+    .select(`schools(${SCHOOL_COLUMNS})`)
     .eq("user_id", staffUserId)
     .single();
   const row = (data as { schools: SchoolRow | null } | null)?.schools ?? null;
   return row ? toSchool(row) : null;
+}
+
+// Admin-only directory search — caller must use the service-role client
+// (schools has no authenticated SELECT-all policy; staff can only read their
+// own school). No server-side query param: AdminSchoolsView filters
+// client-side over the full list, same pattern as admin-users-split-view.
+// A server-side search would need to escape PostgREST .or() filter syntax
+// (commas, parens) out of the query first — not worth the complexity until
+// the school count actually needs it.
+export async function getAllSchools(admin: DBClient): Promise<School[]> {
+  const { data } = await admin.from("schools").select(SCHOOL_COLUMNS).order("created_at", { ascending: false });
+  return ((data ?? []) as SchoolRow[]).map(toSchool);
 }
 
 export async function getStaffRole(supabase: DBClient, staffUserId: string): Promise<SchoolStaffRole | null> {
@@ -50,6 +70,8 @@ type ClassRow = {
   id: string;
   school_id: string;
   name: string;
+  floor: string | null;
+  building: string | null;
   created_at: string;
   class_students: { count: number }[];
 };
@@ -59,6 +81,8 @@ function toSchoolClass(row: ClassRow): SchoolClass {
     id: row.id,
     schoolId: row.school_id,
     name: row.name,
+    floor: row.floor,
+    building: row.building,
     studentCount: row.class_students?.[0]?.count ?? 0,
     createdAt: row.created_at,
   };
@@ -67,7 +91,7 @@ function toSchoolClass(row: ClassRow): SchoolClass {
 export async function getClassesForSchool(supabase: DBClient, schoolId: string): Promise<SchoolClass[]> {
   const { data } = await supabase
     .from("classes")
-    .select("id, school_id, name, created_at, class_students(count)")
+    .select("id, school_id, name, floor, building, created_at, class_students(count)")
     .eq("school_id", schoolId)
     .order("created_at", { ascending: true });
   return ((data ?? []) as ClassRow[]).map(toSchoolClass);
@@ -177,6 +201,50 @@ export async function verifyStudentAccess(
     .eq("classes.school_id", schoolId)
     .limit(1);
   return !!data && data.length > 0;
+}
+
+type RosteredSchoolRow = { classes: { schools: { disabled_at: string | null } | null } | null };
+
+// Unlike verifyStudentAccess's two-hop staff check, this follows a single
+// direct FK chain (class_students -> classes -> schools) so PostgREST can
+// embed it in one round trip. Used by getProfile() to gate a rostered
+// student's access the same way `paused` already does.
+export async function isStudentSchoolDisabled(supabase: DBClient, studentId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("class_students")
+    .select("classes(schools(disabled_at))")
+    .eq("student_id", studentId);
+  return ((data ?? []) as unknown as RosteredSchoolRow[]).some((row) => !!row.classes?.schools?.disabled_at);
+}
+
+export interface SchoolWithRoster {
+  school: School;
+  staff: SchoolStaffMember[];
+  classGroups: { class: SchoolClass; students: StudentRosterRow[] }[];
+}
+
+// Admin oversight view: every school with its staff and class rosters,
+// composed from the same per-school queries the educator's own dashboard
+// uses. Fine as N+1-per-school here — this is a single admin-page load, not
+// a hot path, and schools has no authenticated SELECT-all policy so the
+// service-role client is required regardless.
+export async function getAllSchoolsWithRosters(admin: DBClient): Promise<SchoolWithRoster[]> {
+  const schools = await getAllSchools(admin);
+  return Promise.all(
+    schools.map(async (school) => {
+      const [staff, classes] = await Promise.all([
+        getStaffMembers(admin, school.id),
+        getClassesForSchool(admin, school.id),
+      ]);
+      const classGroups = await Promise.all(
+        classes.map(async (schoolClass) => ({
+          class: schoolClass,
+          students: await getRosterForClass(admin, schoolClass.id),
+        }))
+      );
+      return { school, staff, classGroups };
+    })
+  );
 }
 
 export async function verifyClassOwnership(

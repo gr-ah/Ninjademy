@@ -76,16 +76,26 @@ a new case: a `role: "student"`, `parent_id: null` row resolves to
 
 ---
 
-## Part 2 — Hide school students from the public leaderboard; add opt-in local leaderboard
+## Part 2 — Hide school students from the public leaderboard; add opt-in per-class leaderboard
 
-### Data model — new migration `supabase/migrations/071_school_leaderboard.sql`
+**Revised scope (superseding an earlier per-school-wide draft of this
+section):** the local leaderboard is scoped to a **class**, not a whole
+school, and any staff member of the school — not just the "owner" — can
+toggle it for a class they manage. This matches the existing `classes: staff
+can update` RLS policy (`062_classes.sql`), which already allows any staff
+row (owner or teacher), not owner-only, unlike the school-wide
+`disabled_at`/branding controls. The global-leaderboard exclusion (below) is
+unaffected by this and stays independent of any class's toggle.
+
+### Data model — new migration `supabase/migrations/071_class_leaderboard.sql`
 
 ```sql
--- Opt-in per-school local leaderboard, off by default. Owner-settable
--- through the existing "schools: owner can update" RLS policy (061) — no
--- admin gate needed, unlike disabled_at.
-ALTER TABLE public.schools ADD COLUMN leaderboard_enabled BOOLEAN NOT NULL DEFAULT false;
-GRANT UPDATE (leaderboard_enabled) ON public.schools TO authenticated;
+-- Opt-in per-class local leaderboard, off by default. Any staff member of
+-- the school can toggle it for a class they manage — same authorization as
+-- editing the class's name/floor/building (062's "classes: staff can
+-- update" RLS policy is not owner-restricted).
+ALTER TABLE public.classes ADD COLUMN leaderboard_enabled BOOLEAN NOT NULL DEFAULT false;
+GRANT UPDATE (leaderboard_enabled) ON public.classes TO authenticated;
 ```
 
 Then, in the same migration, `CREATE OR REPLACE` the existing
@@ -94,23 +104,31 @@ to its final `WHERE`:
 ```sql
   AND NOT EXISTS (SELECT 1 FROM class_students cs WHERE cs.student_id = u.id)
 ```
-This is the single chokepoint both `get_leaderboard` and
-`get_my_leaderboard_rank` already route through, so both are fixed by one
-edit — no changes needed to those two wrapper functions. Hall of Fame
-(`get_hall_of_fame`) is deliberately **left untouched** — the ask was
-specifically "public leaderboard," and Hall of Fame is a different
-feature (chronological achievement log, not competitive ranking).
+This excludes every school-rostered student from the global/public board —
+**independent of any class's `leaderboard_enabled`** (per the user's explicit
+confirmation: global exclusion stays unconditional). This is the single
+chokepoint both `get_leaderboard` and `get_my_leaderboard_rank` already route
+through, so both are fixed by one edit. Hall of Fame (`get_hall_of_fame`) is
+deliberately **left untouched** — the ask was specifically "public
+leaderboard," and Hall of Fame is a different feature (chronological
+achievement log, not competitive ranking).
 
-Add three new functions, mirroring the existing
-inner/`get_leaderboard`/`get_my_leaderboard_rank` three-function split and
-its "only reachable through SECURITY DEFINER wrappers" grant pattern
-(`055_revoke_anon_definer_execute.sql`). Critically, **none of these accept a
-client-supplied school id** — each resolves the caller's own school from
+Add four new functions, mirroring the existing
+inner/`get_leaderboard`/`get_my_leaderboard_rank` split and its "only
+reachable through SECURITY DEFINER wrappers" grant pattern
+(`055_revoke_anon_definer_execute.sql`). None of these accept a
+client-supplied class id — each resolves the caller's own class from
 `auth.uid()` internally (same defensive posture as `get_parent_entitlement`,
-which also ignores a passed id for real user sessions):
+which also ignores a passed id for real user sessions). A student is expected
+to belong to exactly one class in practice (`bulkCreateStudents` enrolls a
+student into one class at creation time, and there's no "move/add to another
+class" action anywhere in `educator/actions.ts`) — `class_students` has no DB
+constraint enforcing that, so resolution picks the earliest-enrolled row
+(`ORDER BY added_at LIMIT 1`) for determinism, not because multi-class
+membership is expected:
 
 ```sql
-CREATE OR REPLACE FUNCTION get_school_leaderboard_ranked(p_school_id UUID, p_period TEXT, p_subject TEXT)
+CREATE OR REPLACE FUNCTION get_class_leaderboard_ranked(p_class_id UUID, p_period TEXT, p_subject TEXT)
 RETURNS TABLE(rank BIGINT, user_id UUID, display_name TEXT, xp BIGINT)
 LANGUAGE sql SECURITY DEFINER SET search_path = public
 AS $$
@@ -119,46 +137,47 @@ AS $$
   FROM source s
   JOIN users u ON u.id = s.user_id
   JOIN class_students cs ON cs.student_id = u.id
-  JOIN classes c ON c.id = cs.class_id
-  WHERE c.school_id = p_school_id
+  WHERE cs.class_id = p_class_id
     AND u.role = 'student' AND u.paused = false AND u.leaderboard_opt_out = false AND s.xp > 0;
 $$;
 
-CREATE OR REPLACE FUNCTION get_my_school_leaderboard(p_period TEXT, p_subject TEXT DEFAULT NULL)
+CREATE OR REPLACE FUNCTION get_my_class_leaderboard(p_period TEXT, p_subject TEXT DEFAULT NULL)
 RETURNS TABLE(rank BIGINT, user_id UUID, display_name TEXT, xp BIGINT)
 LANGUAGE sql SECURITY DEFINER SET search_path = public
 AS $$
-  SELECT glr.* FROM class_students cs
-  JOIN classes c ON c.id = cs.class_id
-  JOIN schools sc ON sc.id = c.school_id
-  CROSS JOIN LATERAL get_school_leaderboard_ranked(c.school_id, p_period, p_subject) glr
-  WHERE cs.student_id = auth.uid() AND sc.leaderboard_enabled = true
+  SELECT glr.* FROM (
+    SELECT cs.class_id FROM class_students cs WHERE cs.student_id = auth.uid()
+    ORDER BY cs.added_at LIMIT 1
+  ) my_class
+  JOIN classes c ON c.id = my_class.class_id
+  CROSS JOIN LATERAL get_class_leaderboard_ranked(c.id, p_period, p_subject) glr
+  WHERE c.leaderboard_enabled = true
   ORDER BY glr.rank LIMIT 100;
 $$;
 
-CREATE OR REPLACE FUNCTION get_my_school_leaderboard_rank(p_period TEXT, p_subject TEXT DEFAULT NULL)
+CREATE OR REPLACE FUNCTION get_my_class_leaderboard_rank(p_period TEXT, p_subject TEXT DEFAULT NULL)
 RETURNS TABLE(rank BIGINT, xp BIGINT)
 LANGUAGE sql SECURITY DEFINER SET search_path = public
-AS $$ SELECT rank, xp FROM get_my_school_leaderboard(p_period, p_subject) WHERE user_id = auth.uid(); $$;
+AS $$ SELECT rank, xp FROM get_my_class_leaderboard(p_period, p_subject) WHERE user_id = auth.uid(); $$;
 
-CREATE OR REPLACE FUNCTION get_my_school_leaderboard_status()
+CREATE OR REPLACE FUNCTION get_my_class_leaderboard_status()
 RETURNS TABLE(is_school_student BOOLEAN, leaderboard_enabled BOOLEAN)
 LANGUAGE sql SECURITY DEFINER SET search_path = public
 AS $$
-  SELECT true, COALESCE(sc.leaderboard_enabled, false)
+  SELECT true, COALESCE(c.leaderboard_enabled, false)
   FROM class_students cs
   JOIN classes c ON c.id = cs.class_id
-  JOIN schools sc ON sc.id = c.school_id
   WHERE cs.student_id = auth.uid()
+  ORDER BY cs.added_at LIMIT 1
   UNION ALL
   SELECT false, false WHERE NOT EXISTS (SELECT 1 FROM class_students WHERE student_id = auth.uid())
   LIMIT 1;
 $$;
 
-REVOKE EXECUTE ON FUNCTION get_school_leaderboard_ranked FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION get_my_school_leaderboard, get_my_school_leaderboard_rank, get_my_school_leaderboard_status
+REVOKE EXECUTE ON FUNCTION get_class_leaderboard_ranked FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION get_my_class_leaderboard, get_my_class_leaderboard_rank, get_my_class_leaderboard_status
   TO authenticated;
-REVOKE EXECUTE ON FUNCTION get_my_school_leaderboard, get_my_school_leaderboard_rank, get_my_school_leaderboard_status
+REVOKE EXECUTE ON FUNCTION get_my_class_leaderboard, get_my_class_leaderboard_rank, get_my_class_leaderboard_status
   FROM anon;
 ```
 
@@ -171,54 +190,53 @@ student's own RLS-scoped client, is a plain table select through this same
 unreadable path — meaning `schoolDisabled` likely never actually triggers for
 student sessions today. Flagging for awareness; not touching it as part of
 this change since it's unrelated to paywall/leaderboard scope.) This is why
-the new RPCs must run as SECURITY DEFINER and resolve school membership
+the new RPCs must run as SECURITY DEFINER and resolve class membership
 themselves from `auth.uid()`, exactly like `get_parent_entitlement` (038) and
 `is_authorized_for_student` (064) already do for the same reason.
 
 ### Types — `packages/types/src/index.ts`
 
-- Add `leaderboardEnabled: boolean` to `School`.
+- Add `leaderboardEnabled: boolean` to `SchoolClass`.
 
 ### Query layer
 
-- `apps/web/lib/queries/schools.ts` — add `leaderboard_enabled` to
-  `SCHOOL_COLUMNS`, `SchoolRow`, `toSchool()`.
-- `apps/web/lib/queries/leaderboard.ts` — add `getMySchoolLeaderboard()`,
-  `getMySchoolLeaderboardRank()`, `getMySchoolLeaderboardStatus()`, mirroring
+- `apps/web/lib/queries/schools.ts` — add `leaderboard_enabled` to the class
+  row mapping (`ClassRow`, `toSchoolClass()`, `getClassesForSchool`).
+- `apps/web/lib/queries/leaderboard.ts` — add `getMyClassLeaderboard()`,
+  `getMyClassLeaderboardRank()`, `getMyClassLeaderboardStatus()`, mirroring
   `getLeaderboard`/`getMyLeaderboardRank`'s exact shape (RPC call, row
   mapping, `console.error` + empty/default fallback on error).
 
 ### Educator-facing toggle
 
 - **`apps/web/app/(app)/educator/actions.ts`** — new
-  `setSchoolLeaderboardEnabled(schoolId, enabled): Promise<{error: string | null}>`,
-  same owner-gate shape as `updateSchoolBranding` (lines 163-174: profile
-  role check, `getStaffRole` owner check, error string), using the regular
-  `createClient()` (not admin) since RLS already permits the owner to write
-  this column post-migration.
-- **`apps/web/components/educator/leaderboard-settings-form.tsx`** (new,
-  small) — toggle button, `useTransition`, same interaction pattern as
-  `SchoolControls`'s disable toggle in `admin-schools-view.tsx:144-179`
-  (adapted to a plain client component, not `<dialog>`-gated since it's
-  non-destructive).
-- **`apps/web/app/(app)/educator/(dashboard)/settings/page.tsx`** — add a
-  third `<section>` ("Leaderboard") alongside Account/School branding,
-  `isOwner ? <LeaderboardSettingsForm school={school} /> : <p>Only the {STAFF_ROLE_LABELS.owner} can change this.</p>`
-  — identical conditional shape already used for branding (lines 38-42).
+  `setClassLeaderboardEnabled(classId, enabled): Promise<{error: string | null}>`,
+  same auth shape as `updateClass` (line 307-317: profile role `educator`
+  check + `verifyClassOwnership(supabase, classId, profile.id)` — this
+  already allows any staff of the class's school, not owner-only), using the
+  regular `createClient()` since RLS permits any staff to write this column
+  post-migration.
+- **`apps/web/components/educator/class-controls.tsx`** — add a toggle
+  button (label flips "Leaderboard: Off"/"Leaderboard: On") next to the
+  existing Edit/Delete controls, `useTransition`-backed like the rest of this
+  component, calling `setClassLeaderboardEnabled`. No new component needed —
+  this is the existing per-class controls component
+  (`apps/web/app/(app)/educator/(dashboard)/classes/[classId]/page.tsx` is
+  its only caller).
 
 ### Kid-facing leaderboard page
 
 **`apps/web/app/(kid)/leaderboard/page.tsx`** — after resolving `profile`,
-call `getMySchoolLeaderboardStatus(supabase)`:
+call `getMyClassLeaderboardStatus(supabase)`:
 - Not a school student → unchanged behavior (existing
   `getLeaderboard`/`getMyLeaderboardRank`, global board).
 - School student, `leaderboardEnabled: true` → call
-  `getMySchoolLeaderboard`/`getMySchoolLeaderboardRank` instead, feed the same
+  `getMyClassLeaderboard`/`getMyClassLeaderboardRank` instead, feed the same
   `<LeaderboardTable>` (identical `LeaderboardEntry`/`MyLeaderboardRank`
   shape, no component changes needed — `LeaderboardTable`/`LeaderboardTabs`
-  are pure presentational and school-agnostic already).
+  are pure presentational and class-agnostic already).
 - School student, `leaderboardEnabled: false` → skip both leaderboard calls,
-  render a short explanatory message ("Your school hasn't turned on the
+  render a short explanatory message ("Your class hasn't turned on the
   leaderboard yet — ask your teacher!") instead of `<LeaderboardTable>`. Tabs
   (`period`/`subject` filters) still make sense to keep since the local board
   supports the same params — only the "no leaderboard yet" state replaces the
@@ -235,17 +253,17 @@ period/subject/entries/rank as plain props, agnostic to global vs. local.
   - `apps/web/__tests__/lib/queries/leaderboard.test.ts` — add cases for the
     three new query functions (mock RPC response mapping + error fallback),
     mirroring existing `getLeaderboard`/`getMyLeaderboardRank` test shape.
-  - `apps/web/__tests__/lib/queries/schools.test.ts` — `toSchool()` mapping
-    includes `leaderboardEnabled`.
-  - New component test for `LeaderboardSettingsForm` (owner-only render,
-    toggle calls the action) mirroring existing branding-form test if one
-    exists.
+  - `apps/web/__tests__/lib/queries/schools.test.ts` — `toSchoolClass()`
+    mapping includes `leaderboardEnabled`.
+  - `apps/web/__tests__/components/educator/class-controls.test.tsx` (or
+    equivalent) — toggle renders and calls `setClassLeaderboardEnabled`, if a
+    test file for this component exists already; add one if not.
 - Migration must be applied to the dev Supabase instance before relying on
   `leaderboard_enabled`/the new RPCs (per this repo's migrations-only DB
   rule) — flag in the PR.
 - No browser available in this sandbox — flag that manual verification
-  (school student no longer appears on/sees the global board; toggling
-  "enable leaderboard" as school owner surfaces the local board to that
-  school's students; a school student now passes the level-3 paywall with
+  (school student no longer appears on/sees the global board; toggling a
+  class's leaderboard on as any staff member surfaces the local board to that
+  class's students; a school student now passes the level-3 paywall with
   billing disabled) should happen in a running `npm run dev:web` session
   before merge.

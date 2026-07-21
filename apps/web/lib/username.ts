@@ -39,13 +39,22 @@ export function isSyntheticEmail(email: string): boolean {
 // but a classroom roster needs one generated per row. `attempt` produces a
 // numbered fallback (alexsmith, alexsmith2, alexsmith3, …) for the caller to
 // retry with on a reserved-word hit or a 23505 collision.
+//
+// The suffix length is reserved *before* truncating the base (previously the
+// base was hard-cut to 16 chars first) — a fixed 16-char prefix throws away
+// everything past it, so any two names that only differ after that point
+// (e.g. a disambiguating timestamp appended past char 16, as E2E test names
+// do) collapse to the identical base and fight over the same handful of
+// numbered suffixes. Reserving room lets the full 20-char budget go toward
+// whatever actually makes two candidates different.
 export function generateUsernameCandidate(name: string, attempt = 0): string {
   const cleaned = normalizeUsername(name)
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
-  const base = (cleaned.length >= 3 ? cleaned : `student_${cleaned}`).slice(0, 16) || "student";
   const suffix = attempt > 0 ? String(attempt + 1) : "";
-  return `${base}${suffix}`.slice(0, 20);
+  const maxBaseLength = 20 - suffix.length;
+  const base = (cleaned.length >= 3 ? cleaned : `student_${cleaned}`).slice(0, maxBaseLength) || "student";
+  return `${base}${suffix}`;
 }
 
 export type LoginIdentifier =

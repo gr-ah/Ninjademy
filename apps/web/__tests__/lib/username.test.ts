@@ -75,6 +75,24 @@ describe("generateUsernameCandidate", () => {
     const candidate = generateUsernameCandidate("A Very Long Student Full Name Indeed", 5);
     expect(candidate.length).toBeLessThanOrEqual(20);
   });
+
+  it("reserves room for the suffix instead of truncating the base first", () => {
+    // Regression: previously the base was hard-cut to 16 chars before the
+    // suffix was appended, so two names differing only after char 16 (e.g. a
+    // disambiguating timestamp) produced the identical base — exactly what
+    // happened with "E2E Student <epoch-ms>" test names, which all truncated
+    // to the same "e2e_student_1784" prefix on any given day and exhausted
+    // the 20-attempt retry space.
+    const nameA = "E2E Student 1784571733676";
+    const nameB = "E2E Student 1784999999999";
+    expect(generateUsernameCandidate(nameA)).not.toBe(generateUsernameCandidate(nameB));
+  });
+
+  it("preserves more of a long name's distinguishing tail than the old fixed 16-char cut", () => {
+    const candidate = generateUsernameCandidate("E2E Student 1784571733676");
+    expect(candidate.length).toBeGreaterThan(16);
+    expect(candidate).toBe("e2e_student_17845717");
+  });
 });
 
 describe("parseLoginIdentifier", () => {

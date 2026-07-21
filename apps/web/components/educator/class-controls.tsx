@@ -2,24 +2,49 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { updateClass, deleteClass } from "@/app/(app)/educator/actions";
+import { updateClass, deleteClass, setClassLeaderboardEnabled } from "@/app/(app)/educator/actions";
 
 interface Props {
   classId: string;
   currentName: string;
   currentFloor: string | null;
   currentBuilding: string | null;
+  currentGrade: string | null;
+  currentDivision: string | null;
+  currentLeaderboardEnabled: boolean;
 }
 
-export function ClassControls({ classId, currentName, currentFloor, currentBuilding }: Props) {
+export function ClassControls({
+  classId,
+  currentName,
+  currentFloor,
+  currentBuilding,
+  currentGrade,
+  currentDivision,
+  currentLeaderboardEnabled,
+}: Props) {
   const router = useRouter();
   const [name, setName] = useState(currentName);
   const [floor, setFloor] = useState(currentFloor ?? "");
   const [building, setBuilding] = useState(currentBuilding ?? "");
+  const [grade, setGrade] = useState(currentGrade ?? "");
+  const [division, setDivision] = useState(currentDivision ?? "");
+  const [leaderboardEnabled, setLeaderboardEnabled] = useState(currentLeaderboardEnabled);
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [isToggling, startToggleTransition] = useTransition();
+
+  function handleToggleLeaderboard() {
+    setError(null);
+    const next = !leaderboardEnabled;
+    startToggleTransition(async () => {
+      const { error } = await setClassLeaderboardEnabled(classId, next);
+      if (error) setError(error);
+      else setLeaderboardEnabled(next);
+    });
+  }
 
   const inputClass =
     "px-3 py-1.5 rounded-full bg-kid-surface-sunken border-none text-sm text-kid-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400";
@@ -28,7 +53,14 @@ export function ClassControls({ classId, currentName, currentFloor, currentBuild
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const { error } = await updateClass(classId, name.trim(), floor.trim() || null, building.trim() || null);
+      const { error } = await updateClass(
+        classId,
+        name.trim(),
+        floor.trim() || null,
+        building.trim() || null,
+        grade.trim() || null,
+        division.trim() || null
+      );
       if (error) setError(error);
       else setEditing(false);
     });
@@ -46,7 +78,7 @@ export function ClassControls({ classId, currentName, currentFloor, currentBuild
   if (editing) {
     return (
       <form onSubmit={handleSave} className="flex flex-col gap-2 items-start">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <input
             aria-label="Class name"
             value={name}
@@ -70,6 +102,22 @@ export function ClassControls({ classId, currentName, currentFloor, currentBuild
             placeholder="Floor (optional)"
             className={inputClass}
           />
+          <input
+            aria-label="Grade"
+            value={grade}
+            onChange={(e) => setGrade(e.target.value)}
+            disabled={isPending}
+            placeholder="Grade (optional)"
+            className={inputClass}
+          />
+          <input
+            aria-label="Division"
+            value={division}
+            onChange={(e) => setDivision(e.target.value)}
+            disabled={isPending}
+            placeholder="Division (optional)"
+            className={inputClass}
+          />
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -86,6 +134,8 @@ export function ClassControls({ classId, currentName, currentFloor, currentBuild
               setName(currentName);
               setFloor(currentFloor ?? "");
               setBuilding(currentBuilding ?? "");
+              setGrade(currentGrade ?? "");
+              setDivision(currentDivision ?? "");
             }}
             className="text-xs text-kid-text-tertiary hover:text-kid-text transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
@@ -105,6 +155,14 @@ export function ClassControls({ classId, currentName, currentFloor, currentBuild
         className="text-xs text-kid-text-tertiary hover:text-kid-text transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
       >
         Edit
+      </button>
+      <button
+        type="button"
+        onClick={handleToggleLeaderboard}
+        disabled={isToggling}
+        className="text-xs text-kid-text-tertiary hover:text-kid-text transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+      >
+        {isToggling ? "…" : leaderboardEnabled ? "Leaderboard: On" : "Leaderboard: Off"}
       </button>
       {!confirmDelete ? (
         <button

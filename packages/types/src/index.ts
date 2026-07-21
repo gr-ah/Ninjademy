@@ -177,6 +177,10 @@ export interface School {
   createdAt: string;
   // Admin-only kill switch — non-null blocks staff/student sign-in access.
   disabledAt: string | null;
+  // Admin approval gate — null blocks rostered students' sign-in/play
+  // access (staff are unaffected) until an admin approves. No
+  // grandfathering: every school, new or existing, starts null.
+  approvedAt: string | null;
 }
 
 export interface SchoolStaffMember {
@@ -194,7 +198,11 @@ export interface SchoolClass {
   name: string;
   floor: string | null;
   building: string | null;
+  grade: string | null;
+  division: string | null;
   studentCount: number;
+  // Opt-in local leaderboard scoped to this class, off by default.
+  leaderboardEnabled: boolean;
   createdAt: string;
 }
 

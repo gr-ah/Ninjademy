@@ -18,12 +18,23 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ cl
 
   const { data: classRow } = (await supabase
     .from("classes")
-    .select("id, name, floor, building")
+    .select("id, name, floor, building, grade, division, leaderboard_enabled")
     .eq("id", classId)
-    .single()) as { data: { id: string; name: string; floor: string | null; building: string | null } | null };
+    .single()) as {
+    data: {
+      id: string;
+      name: string;
+      floor: string | null;
+      building: string | null;
+      grade: string | null;
+      division: string | null;
+      leaderboard_enabled: boolean;
+    } | null;
+  };
   if (!classRow) notFound();
 
   const location = [classRow.building, classRow.floor].filter(Boolean).join(" · ");
+  const gradeDivision = [classRow.grade, classRow.division].filter(Boolean).join(" · ");
 
   const roster = await getRosterForClass(supabase, classId);
 
@@ -40,12 +51,16 @@ export default async function ClassDetailPage({ params }: { params: Promise<{ cl
         <div>
           <h1 className="text-base font-semibold text-kid-text">{classRow.name}</h1>
           {location && <p className="text-xs text-kid-text-tertiary mt-0.5">{location}</p>}
+          {gradeDivision && <p className="text-xs text-kid-text-tertiary mt-0.5">{gradeDivision}</p>}
         </div>
         <ClassControls
           classId={classId}
           currentName={classRow.name}
           currentFloor={classRow.floor}
           currentBuilding={classRow.building}
+          currentGrade={classRow.grade}
+          currentDivision={classRow.division}
+          currentLeaderboardEnabled={classRow.leaderboard_enabled}
         />
       </div>
 

@@ -37,7 +37,7 @@ export default async function PlayPage({
 
   // Re-check pause/school-disabled on every page render to catch client-side nav within /play/*
   const profile = await getProfile();
-  if (profile?.paused || profile?.schoolDisabled) redirect("/dashboard");
+  if (profile?.paused || profile?.schoolDisabled || profile?.schoolPendingApproval) redirect("/dashboard");
 
   const [subjectLevel, openSession, hintsDisabled] = await Promise.all([
     getSubjectLevel(supabase, userId, subject as Subject),

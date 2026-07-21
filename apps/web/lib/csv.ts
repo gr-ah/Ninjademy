@@ -1,14 +1,25 @@
 // Minimal hand-rolled parser for the student-roster bulk-import format:
-// "name,recovery_email" per line, recovery_email optional, optional header
-// row. Deliberately does not support quoted fields or embedded commas in the
-// name column — a real CSV escape hatch would need a parsing library, and
-// this project avoids adding one for a two-column format. A name containing
-// a comma should be re-typed without it via the manual paste form (same
-// parser, different entry surface).
+// "name,recovery_email,math,reading,science,writing,coding" per line —
+// recovery_email and the 5 per-subject starting-belt columns are all
+// optional, as is a header row. Deliberately does not support quoted fields
+// or embedded commas in the name column — a real CSV escape hatch would need
+// a parsing library, and this project avoids adding one. A name containing a
+// comma should be re-typed without it via the manual paste form (same
+// parser, different entry surface) — otherwise the comma shifts every
+// column after it, including the belt columns.
+
+import { SUBJECTS } from "@/lib/subject-config";
+import { beltIndexForName, levelForBeltIndex } from "@/lib/belts";
+import type { Subject } from "@ninjademy/types";
 
 export interface ParsedCsvRow {
   name: string;
   recoveryEmail?: string;
+  startingLevels?: Partial<Record<Subject, number>>;
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 export interface CsvRowError {
@@ -38,11 +49,9 @@ export function parseStudentCsv(text: string): CsvParseResult {
     if (!line) return;
 
     const lineNumber = index + 1;
-    const commaIndex = line.indexOf(",");
-    const rawName = commaIndex === -1 ? line : line.slice(0, commaIndex);
-    const rawEmail = commaIndex === -1 ? "" : line.slice(commaIndex + 1);
-    const name = rawName.trim();
-    const recoveryEmail = rawEmail.trim();
+    const cells = line.split(",").map((c) => c.trim());
+    const name = cells[0] ?? "";
+    const recoveryEmail = cells[1] ?? "";
 
     // Optional header row: "name" (any case) as the first cell of line 1.
     if (lineNumber === 1 && name.toLowerCase() === "name") return;
@@ -56,7 +65,28 @@ export function parseStudentCsv(text: string): CsvParseResult {
       return;
     }
 
-    rows.push(recoveryEmail ? { name, recoveryEmail } : { name });
+    const startingLevels: Partial<Record<Subject, number>> = {};
+    let beltError: string | null = null;
+    SUBJECTS.forEach((subject, i) => {
+      const cell = cells[2 + i] ?? "";
+      if (!cell) return;
+      const beltIndex = beltIndexForName(cell);
+      if (beltIndex === undefined) {
+        beltError = `"${cell}" is not a valid belt for ${capitalize(subject)}`;
+        return;
+      }
+      startingLevels[subject] = levelForBeltIndex(beltIndex);
+    });
+    if (beltError) {
+      errors.push({ line: lineNumber, message: beltError });
+      return;
+    }
+
+    rows.push({
+      name,
+      ...(recoveryEmail ? { recoveryEmail } : {}),
+      ...(Object.keys(startingLevels).length ? { startingLevels } : {}),
+    });
   });
 
   if (rows.length >= MAX_BULK_IMPORT_ROWS) {

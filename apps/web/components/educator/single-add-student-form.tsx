@@ -1,15 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import type { Subject } from "@ninjademy/types";
 import { createStudentAccount } from "@/app/(app)/educator/actions";
 import { CopyField } from "@/components/parent/copy-field";
+import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
+import { BELTS, levelForBeltIndex } from "@/lib/belts";
 
 const inputClass =
   "px-4 py-2.5 rounded-full bg-kid-surface-sunken border-none text-sm text-kid-text placeholder:text-kid-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50";
 
+const DEFAULT_BELT_INDICES: Record<Subject, number> = {
+  math: 0,
+  reading: 0,
+  science: 0,
+  writing: 0,
+  coding: 0,
+};
+
 export function SingleAddStudentForm({ classId }: { classId: string }) {
   const [name, setName] = useState("");
   const [recoveryEmail, setRecoveryEmail] = useState("");
+  const [beltIndices, setBeltIndices] = useState<Record<Subject, number>>(DEFAULT_BELT_INDICES);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [created, setCreated] = useState<{ username: string; temporaryPassword: string } | null>(null);
@@ -18,7 +30,15 @@ export function SingleAddStudentForm({ classId }: { classId: string }) {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const result = await createStudentAccount(classId, name.trim(), recoveryEmail.trim() || undefined);
+    const startingLevels = Object.fromEntries(
+      SUBJECTS.map((s) => [s, levelForBeltIndex(beltIndices[s])])
+    ) as Record<Subject, number>;
+    const result = await createStudentAccount(
+      classId,
+      name.trim(),
+      recoveryEmail.trim() || undefined,
+      startingLevels
+    );
     setLoading(false);
     if (result.error || !result.username || !result.temporaryPassword) {
       setError(result.error ?? "Failed to create account");
@@ -27,6 +47,7 @@ export function SingleAddStudentForm({ classId }: { classId: string }) {
     setCreated({ username: result.username, temporaryPassword: result.temporaryPassword });
     setName("");
     setRecoveryEmail("");
+    setBeltIndices(DEFAULT_BELT_INDICES);
   };
 
   if (created) {
@@ -80,6 +101,33 @@ export function SingleAddStudentForm({ classId }: { classId: string }) {
         <span className="text-[11px] text-kid-text-tertiary">
           A username and temporary password are generated automatically.
         </span>
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-xs text-kid-text-tertiary">Starting belts (optional)</span>
+        <div className="grid grid-cols-2 gap-2">
+          {SUBJECTS.map((subject) => (
+            <div key={subject} className="flex flex-col gap-1">
+              <label htmlFor={`belt-${subject}`} className="text-[11px] text-kid-text-tertiary">
+                {SUBJECT_CONFIG[subject].label}
+              </label>
+              <select
+                id={`belt-${subject}`}
+                value={beltIndices[subject]}
+                onChange={(e) =>
+                  setBeltIndices((prev) => ({ ...prev, [subject]: Number(e.target.value) }))
+                }
+                disabled={loading}
+                className={inputClass}
+              >
+                {BELTS.map((belt, i) => (
+                  <option key={belt.name} value={i}>
+                    {belt.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
       </div>
       {error && <p className="text-xs text-error">{error}</p>}
       <button

@@ -7,13 +7,21 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Subject } from "@ninjademy/types";
-import { verifyChildOwnership, setChildPaused, setChildLeaderboardOptOut, setChildHintsDisabled, getChildren } from "@/lib/queries/users";
-import { resetSubjectLevel } from "@/lib/queries/subject-levels";
+import {
+  verifyChildOwnership,
+  setChildPaused,
+  setChildLeaderboardOptOut,
+  setChildHintsDisabled,
+  getChildren,
+  getEntitlement,
+} from "@/lib/queries/users";
+import { resetSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
 import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
 import { parseBirthInput } from "@/lib/age";
 import { isValidUsername, normalizeUsername, usernameToEmail } from "@/lib/username";
 import { needsMfaStepUp } from "@/lib/mfa";
+import { isBillingEnabled, hasProAccess } from "@/lib/entitlements";
 
 const MFA_STEP_UP_ERROR = "Please verify your authenticator app code, then try again.";
 
@@ -51,7 +59,8 @@ export async function createChildAccount(
   birthMonth?: number,
   birthYear?: number,
   consentToken?: string,
-  recoveryEmail?: string
+  recoveryEmail?: string,
+  startingLevels?: Partial<Record<Subject, number>>
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
@@ -70,6 +79,14 @@ export async function createChildAccount(
   }
 
   const admin = createAdminClient();
+
+  // Starting belts are a Pro perk — re-verify server-side rather than
+  // trusting the client's hasPro-gated form, since a stale/forged request
+  // could otherwise smuggle this past a free parent.
+  if (startingLevels && Object.keys(startingLevels).length > 0) {
+    const entitlement = isBillingEnabled() ? await getEntitlement(admin, profile.id) : null;
+    if (!entitlement || !hasProAccess(entitlement)) startingLevels = undefined;
+  }
 
   // Children have no email of their own — the auth email is a synthetic address
   // derived from the username, unless the parent supplies a recovery email.
@@ -114,6 +131,16 @@ export async function createChildAccount(
       return { error: "That username is taken — try another." };
     }
     return { error: "Failed to link child account" };
+  }
+
+  if (startingLevels) {
+    for (const [subject, level] of Object.entries(startingLevels) as [Subject, number][]) {
+      if (level <= 1) continue; // White Belt Level 1 already matches the trigger's default
+      const { error } = await upsertSubjectLevel(authData.user.id, subject, level, 0);
+      // Best-effort: never block/roll back account creation over a belt-seed
+      // failure — same posture as the equivalent educator flow.
+      if (error) console.error(`Failed to seed starting belt for ${subject}`, error);
+    }
   }
 
   // When this child completes a parental-consent request, close it out and link

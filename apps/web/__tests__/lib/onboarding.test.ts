@@ -18,6 +18,7 @@ const base: UserProfile = {
   created_at: "2025-01-01",
   paddle_customer_id: null,
   schoolDisabled: false,
+  schoolPendingApproval: false,
 };
 
 describe("needsOnboarding", () => {

@@ -51,7 +51,16 @@ describe("CreateChildForm", () => {
     render(<CreateChildForm />);
     await fillRequired({ name: "  Alex  ", username: "  alex_01  " });
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(mockCreateChildAccount).toHaveBeenCalledWith("Alex", "alex_01", "securepass1", 6, 2015, undefined, undefined);
+    expect(mockCreateChildAccount).toHaveBeenCalledWith(
+      "Alex",
+      "alex_01",
+      "securepass1",
+      6,
+      2015,
+      undefined,
+      undefined,
+      undefined
+    );
   });
 
   it("shows loading state while the request is in flight", async () => {
@@ -91,5 +100,61 @@ describe("CreateChildForm", () => {
     expect(screen.getByLabelText("Username")).toBeDisabled();
     expect(screen.getByLabelText("Password")).toBeDisabled();
     resolve({ error: null });
+  });
+
+  describe("starting belts (Pro-gated)", () => {
+    it("does not render belt selects when hasPro is false", () => {
+      render(<CreateChildForm hasPro={false} />);
+      expect(screen.queryByLabelText("Math")).not.toBeInTheDocument();
+    });
+
+    it("does not render belt selects by default (hasPro omitted)", () => {
+      render(<CreateChildForm />);
+      expect(screen.queryByLabelText("Math")).not.toBeInTheDocument();
+    });
+
+    it("renders a belt select per subject, defaulting to White Belt, when hasPro is true", () => {
+      render(<CreateChildForm hasPro={true} />);
+      expect(screen.getByLabelText("Math")).toHaveValue("0");
+      expect(screen.getByLabelText("Reading")).toHaveValue("0");
+      expect(screen.getByLabelText("Science")).toHaveValue("0");
+      expect(screen.getByLabelText("Writing")).toHaveValue("0");
+      expect(screen.getByLabelText("Coding")).toHaveValue("0");
+    });
+
+    it("submits White Belt (level 1) for every subject when hasPro but nothing is changed", async () => {
+      mockCreateChildAccount.mockResolvedValue({ error: null });
+      render(<CreateChildForm hasPro={true} />);
+      await fillRequired();
+      await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+      expect(mockCreateChildAccount).toHaveBeenCalledWith(
+        "Alex",
+        "alex_01",
+        "securepass1",
+        6,
+        2015,
+        undefined,
+        undefined,
+        { math: 1, reading: 1, science: 1, writing: 1, coding: 1 }
+      );
+    });
+
+    it("converts a chosen belt to the right starting level for a Pro parent", async () => {
+      mockCreateChildAccount.mockResolvedValue({ error: null });
+      render(<CreateChildForm hasPro={true} />);
+      await fillRequired();
+      await userEvent.selectOptions(screen.getByLabelText("Math"), "1"); // Yellow Belt -> level 11
+      await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+      expect(mockCreateChildAccount).toHaveBeenCalledWith(
+        "Alex",
+        "alex_01",
+        "securepass1",
+        6,
+        2015,
+        undefined,
+        undefined,
+        { math: 11, reading: 1, science: 1, writing: 1, coding: 1 }
+      );
+    });
   });
 });

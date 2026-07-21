@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import type { SchoolWithRoster } from "@/lib/queries/schools";
 import { STAFF_ROLE_LABELS } from "@/lib/staff-roles";
-import { setSchoolDisabled, deleteSchool } from "@/app/(app)/admin/schools/actions";
+import { setSchoolDisabled, setSchoolApproved, deleteSchool } from "@/app/(app)/admin/schools/actions";
 
 interface Props {
   schoolGroups: SchoolWithRoster[];
@@ -52,6 +52,11 @@ function SchoolListRow({
           {school.disabledAt && (
             <span className="flex-none px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-error/14 text-error">
               Disabled
+            </span>
+          )}
+          {!school.approvedAt && (
+            <span className="flex-none px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-accent/18 text-accent-bright">
+              Pending approval
             </span>
           )}
         </p>
@@ -143,6 +148,7 @@ function ClassRoster({ classGroup }: { classGroup: SchoolWithRoster["classGroups
 
 function SchoolControls({ school }: { school: SchoolWithRoster["school"] }) {
   const [togglePending, startToggleTransition] = useTransition();
+  const [approvePending, startApproveTransition] = useTransition();
   const [deletePending, startDeleteTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -151,6 +157,14 @@ function SchoolControls({ school }: { school: SchoolWithRoster["school"] }) {
     setError(null);
     startToggleTransition(async () => {
       const { error } = await setSchoolDisabled(school.id, !school.disabledAt);
+      if (error) setError(error);
+    });
+  };
+
+  const toggleApproved = () => {
+    setError(null);
+    startApproveTransition(async () => {
+      const { error } = await setSchoolApproved(school.id, !school.approvedAt);
       if (error) setError(error);
     });
   };
@@ -176,6 +190,17 @@ function SchoolControls({ school }: { school: SchoolWithRoster["school"] }) {
         }`}
       >
         {togglePending ? "…" : school.disabledAt ? "Disabled" : "Active"}
+      </button>
+      <button
+        onClick={toggleApproved}
+        disabled={approvePending}
+        className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50 ${
+          school.approvedAt
+            ? "bg-brand-400/14 text-brand-400 hover:bg-brand-400/20"
+            : "bg-accent/18 text-accent-bright hover:bg-accent/24"
+        }`}
+      >
+        {approvePending ? "…" : school.approvedAt ? "Approved" : "Pending"}
       </button>
       <button
         onClick={() => dialogRef.current?.showModal()}

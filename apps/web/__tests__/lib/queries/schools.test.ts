@@ -8,6 +8,7 @@ import {
   getRosterForClass,
   getAllSchoolsWithRosters,
   isStudentSchoolDisabled,
+  isStudentSchoolPendingApproval,
 } from "@/lib/queries/schools";
 
 // Chainable mock resolving to `result` from whichever terminal method
@@ -112,7 +113,7 @@ describe("getStaffSchool", () => {
   });
 });
 
-describe("getStaffSchool disabledAt mapping", () => {
+describe("getStaffSchool disabledAt/approvedAt mapping", () => {
   it("maps a non-null disabled_at to disabledAt", async () => {
     const supabase = makeSupabase({
       school_staff: {
@@ -125,12 +126,34 @@ describe("getStaffSchool disabledAt mapping", () => {
             created_by: "staff-1",
             created_at: "2026-01-01T00:00:00Z",
             disabled_at: "2026-02-01T00:00:00Z",
+            approved_at: null,
           },
         },
       },
     });
     const school = await getStaffSchool(supabase, "staff-1");
     expect(school?.disabledAt).toBe("2026-02-01T00:00:00Z");
+  });
+
+  it("maps a non-null approved_at to approvedAt", async () => {
+    const supabase = makeSupabase({
+      school_staff: {
+        data: {
+          schools: {
+            id: "school-1",
+            name: "Lincoln Elementary",
+            logo_url: null,
+            accent_color: null,
+            created_by: "staff-1",
+            created_at: "2026-01-01T00:00:00Z",
+            disabled_at: null,
+            approved_at: "2026-02-01T00:00:00Z",
+          },
+        },
+      },
+    });
+    const school = await getStaffSchool(supabase, "staff-1");
+    expect(school?.approvedAt).toBe("2026-02-01T00:00:00Z");
   });
 });
 
@@ -160,6 +183,32 @@ describe("isStudentSchoolDisabled", () => {
   });
 });
 
+describe("isStudentSchoolPendingApproval", () => {
+  it("returns false when the student has no rostered classes", async () => {
+    const supabase = makeSupabase({ class_students: { data: [] } });
+    expect(await isStudentSchoolPendingApproval(supabase, "student-1")).toBe(false);
+  });
+
+  it("returns false when every rostered school is approved", async () => {
+    const supabase = makeSupabase({
+      class_students: { data: [{ classes: { schools: { approved_at: "2026-01-01T00:00:00Z" } } }] },
+    });
+    expect(await isStudentSchoolPendingApproval(supabase, "student-1")).toBe(false);
+  });
+
+  it("returns true when any rostered school is not yet approved", async () => {
+    const supabase = makeSupabase({
+      class_students: {
+        data: [
+          { classes: { schools: { approved_at: "2026-01-01T00:00:00Z" } } },
+          { classes: { schools: { approved_at: null } } },
+        ],
+      },
+    });
+    expect(await isStudentSchoolPendingApproval(supabase, "student-1")).toBe(true);
+  });
+});
+
 describe("getStaffRole", () => {
   it("returns null when the user has no school_staff row", async () => {
     const supabase = makeSupabase({ school_staff: { data: null } });
@@ -181,6 +230,9 @@ describe("getClassesForSchool", () => {
             id: "class-1",
             school_id: "school-1",
             name: "Room 4",
+            grade: "5th Grade",
+            division: "Section A",
+            leaderboard_enabled: true,
             created_at: "2026-01-01T00:00:00Z",
             class_students: [{ count: 3 }],
           },
@@ -188,6 +240,9 @@ describe("getClassesForSchool", () => {
             id: "class-2",
             school_id: "school-1",
             name: "Room 5",
+            grade: null,
+            division: null,
+            leaderboard_enabled: false,
             created_at: "2026-01-02T00:00:00Z",
             class_students: [],
           },
@@ -195,8 +250,20 @@ describe("getClassesForSchool", () => {
       },
     });
     const classes = await getClassesForSchool(supabase, "school-1");
-    expect(classes[0]).toMatchObject({ id: "class-1", studentCount: 3 });
-    expect(classes[1]).toMatchObject({ id: "class-2", studentCount: 0 });
+    expect(classes[0]).toMatchObject({
+      id: "class-1",
+      studentCount: 3,
+      leaderboardEnabled: true,
+      grade: "5th Grade",
+      division: "Section A",
+    });
+    expect(classes[1]).toMatchObject({
+      id: "class-2",
+      studentCount: 0,
+      leaderboardEnabled: false,
+      grade: null,
+      division: null,
+    });
   });
 });
 

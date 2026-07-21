@@ -137,6 +137,29 @@ describe("createSchoolAndUpgrade", () => {
     expect(adminMock.from).toHaveBeenCalledWith("users");
   });
 
+  it("notifies admin of the new signup via the notify-school-signup function", async () => {
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    vi.mocked(getProfile).mockResolvedValue({ id: "student-1", role: "student", email: "s@x.com" } as never);
+    await createSchoolAndUpgrade("Lincoln Elementary");
+    expect(adminMock.functions.invoke).toHaveBeenCalledWith("notify-school-signup", {
+      body: { schoolName: "Lincoln Elementary", creatorEmail: "s@x.com" },
+    });
+  });
+
+  it("does not fail school creation when the notify email invoke resolves with an error", async () => {
+    // Matches the existing send-school-invite-email call's contract: invoke()
+    // resolves {data, error} rather than throwing on a function-level
+    // failure (a 5xx from the Edge Function), same "best-effort" posture —
+    // no try/catch needed for that case.
+    const adminMock = makeAdminClient();
+    adminMock.functions.invoke = vi.fn().mockResolvedValue({ data: null, error: { message: "send_failed" } });
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    vi.mocked(getProfile).mockResolvedValue({ id: "student-1", role: "student", email: "s@x.com" } as never);
+    const result = await createSchoolAndUpgrade("Lincoln Elementary");
+    expect(result.error).toBeNull();
+  });
+
   it("rolls back the school insert when the school_staff insert fails", async () => {
     const deleteSchoolChain = vi.fn();
     const adminMock = makeAdminClient({ schoolStaffInsert: { error: { message: "insert failed" } } });

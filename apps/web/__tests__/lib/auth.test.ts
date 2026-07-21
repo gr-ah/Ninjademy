@@ -4,10 +4,11 @@ vi.mock("@/lib/supabase", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/queries/schools", () => ({
   getStaffSchool: vi.fn(),
   isStudentSchoolDisabled: vi.fn(),
+  isStudentSchoolPendingApproval: vi.fn(),
 }));
 
 import { createClient } from "@/lib/supabase";
-import { getStaffSchool, isStudentSchoolDisabled } from "@/lib/queries/schools";
+import { getStaffSchool, isStudentSchoolDisabled, isStudentSchoolPendingApproval } from "@/lib/queries/schools";
 import { getUser, getProfile } from "@/lib/auth";
 
 function makeProfileSupabase(role: string) {
@@ -90,6 +91,7 @@ describe("getProfile schoolDisabled resolution", () => {
       createdBy: null,
       createdAt: "2026-01-01T00:00:00Z",
       disabledAt: "2026-02-01T00:00:00Z",
+      approvedAt: "2026-01-01T00:00:00Z",
     });
     const profile = await getProfile();
     expect(profile?.schoolDisabled).toBe(true);
@@ -115,5 +117,58 @@ describe("getProfile schoolDisabled resolution", () => {
     expect(profile?.schoolDisabled).toBe(false);
     expect(getStaffSchool).not.toHaveBeenCalled();
     expect(isStudentSchoolDisabled).not.toHaveBeenCalled();
+  });
+});
+
+describe("getProfile schoolPendingApproval resolution", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("is true for a student rostered in a not-yet-approved school", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeProfileSupabase("student"));
+    vi.mocked(isStudentSchoolPendingApproval).mockResolvedValue(true);
+    const profile = await getProfile();
+    expect(profile?.schoolPendingApproval).toBe(true);
+  });
+
+  it("is false for a student rostered in an approved school", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeProfileSupabase("student"));
+    vi.mocked(isStudentSchoolPendingApproval).mockResolvedValue(false);
+    const profile = await getProfile();
+    expect(profile?.schoolPendingApproval).toBe(false);
+  });
+
+  // Staff must keep full access (create classes, invite co-staff) while
+  // their school is pending — unlike schoolDisabled, this check is
+  // deliberately student-only.
+  it("is false for an educator regardless of their school's approval state, and never queries it", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeProfileSupabase("educator"));
+    vi.mocked(getStaffSchool).mockResolvedValue({
+      id: "school-1",
+      name: "Lincoln Elementary",
+      logoUrl: null,
+      accentColor: null,
+      address: null,
+      country: null,
+      createdBy: null,
+      createdAt: "2026-01-01T00:00:00Z",
+      disabledAt: null,
+      approvedAt: null,
+    });
+    const profile = await getProfile();
+    expect(profile?.schoolPendingApproval).toBe(false);
+    expect(isStudentSchoolPendingApproval).not.toHaveBeenCalled();
+  });
+
+  it("is false for a parent and an admin", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeProfileSupabase("parent"));
+    const parentProfile = await getProfile();
+    expect(parentProfile?.schoolPendingApproval).toBe(false);
+
+    vi.mocked(createClient).mockResolvedValue(makeProfileSupabase("admin"));
+    const adminProfile = await getProfile();
+    expect(adminProfile?.schoolPendingApproval).toBe(false);
+    expect(isStudentSchoolPendingApproval).not.toHaveBeenCalled();
   });
 });

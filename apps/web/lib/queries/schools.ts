@@ -15,9 +15,11 @@ type SchoolRow = {
   created_by: string | null;
   created_at: string;
   disabled_at: string | null;
+  approved_at: string | null;
 };
 
-const SCHOOL_COLUMNS = "id, name, logo_url, accent_color, address, country, created_by, created_at, disabled_at";
+const SCHOOL_COLUMNS =
+  "id, name, logo_url, accent_color, address, country, created_by, created_at, disabled_at, approved_at";
 
 function toSchool(row: SchoolRow): School {
   return {
@@ -30,6 +32,7 @@ function toSchool(row: SchoolRow): School {
     createdBy: row.created_by,
     createdAt: row.created_at,
     disabledAt: row.disabled_at,
+    approvedAt: row.approved_at,
   };
 }
 
@@ -221,6 +224,21 @@ export async function isStudentSchoolDisabled(supabase: DBClient, studentId: str
     .select("classes(schools(disabled_at))")
     .eq("student_id", studentId);
   return ((data ?? []) as unknown as RosteredSchoolRow[]).some((row) => !!row.classes?.schools?.disabled_at);
+}
+
+type RosteredSchoolApprovalRow = { classes: { schools: { approved_at: string | null } | null } | null };
+
+// Same shape as isStudentSchoolDisabled, checking the opposite polarity:
+// true (blocked) when the rostered school has NOT been approved yet
+// (approved_at IS NULL), including the no-schools-at-all case (empty data).
+export async function isStudentSchoolPendingApproval(supabase: DBClient, studentId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("class_students")
+    .select("classes(schools(approved_at))")
+    .eq("student_id", studentId);
+  return ((data ?? []) as unknown as RosteredSchoolApprovalRow[]).some(
+    (row) => !row.classes?.schools?.approved_at
+  );
 }
 
 export interface SchoolWithRoster {

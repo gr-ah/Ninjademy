@@ -6,16 +6,19 @@ import type { School, SchoolClass, SchoolStaffMember, StudentRosterRow } from "@
 import type { SchoolWithRoster } from "@/lib/queries/schools";
 
 const mockSetSchoolDisabled = vi.fn();
+const mockSetSchoolApproved = vi.fn();
 const mockDeleteSchool = vi.fn();
 
 vi.mock("@/app/(app)/admin/schools/actions", () => ({
   setSchoolDisabled: (...args: unknown[]) => mockSetSchoolDisabled(...args),
+  setSchoolApproved: (...args: unknown[]) => mockSetSchoolApproved(...args),
   deleteSchool: (...args: unknown[]) => mockDeleteSchool(...args),
 }));
 
 beforeEach(() => {
   vi.clearAllMocks();
   mockSetSchoolDisabled.mockResolvedValue({ error: null });
+  mockSetSchoolApproved.mockResolvedValue({ error: null });
   mockDeleteSchool.mockResolvedValue({ error: null });
   // jsdom does not implement showModal / close — provide minimal stubs
   HTMLDialogElement.prototype.showModal = vi.fn().mockImplementation(function (this: HTMLDialogElement) {
@@ -37,6 +40,7 @@ function school(overrides: Partial<School>): School {
     createdBy: null,
     createdAt: "2026-01-01T00:00:00Z",
     disabledAt: null,
+    approvedAt: "2026-01-01T00:00:00Z",
     ...overrides,
   };
 }
@@ -220,6 +224,26 @@ describe("AdminSchoolsView", () => {
     render(<AdminSchoolsView schoolGroups={groups} />);
     await userEvent.click(screen.getByRole("button", { name: "Disabled" }));
     expect(mockSetSchoolDisabled).toHaveBeenCalledWith("1", false);
+  });
+
+  it("shows a Pending approval badge in the list for an unapproved school", () => {
+    const groups = [group({ school: { name: "Lincoln Elementary", approvedAt: null } })];
+    render(<AdminSchoolsView schoolGroups={groups} />);
+    expect(screen.getAllByText("Pending approval").length).toBeGreaterThan(0);
+  });
+
+  it("shows a Pending toggle for an unapproved school and approves it on click", async () => {
+    const groups = [group({ school: { id: "1", approvedAt: null } })];
+    render(<AdminSchoolsView schoolGroups={groups} />);
+    await userEvent.click(screen.getByRole("button", { name: "Pending" }));
+    expect(mockSetSchoolApproved).toHaveBeenCalledWith("1", true);
+  });
+
+  it("shows an Approved toggle for an approved school and revokes it on click", async () => {
+    const groups = [group({ school: { id: "1", approvedAt: "2026-01-01T00:00:00Z" } })];
+    render(<AdminSchoolsView schoolGroups={groups} />);
+    await userEvent.click(screen.getByRole("button", { name: "Approved" }));
+    expect(mockSetSchoolApproved).toHaveBeenCalledWith("1", false);
   });
 
   it("does not delete without confirming the dialog", async () => {

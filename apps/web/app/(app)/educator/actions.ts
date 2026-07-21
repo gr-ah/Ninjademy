@@ -175,6 +175,11 @@ export async function createSchoolAndUpgrade(name: string): Promise<{ error: str
   const { error: roleError } = await admin.from("users").update({ role: "educator" }).eq("id", profile.id);
   if (roleError) return { error: "Failed to update account role" };
 
+  // Best-effort email; the school is already created, so don't fail on send.
+  await admin.functions.invoke("notify-school-signup", {
+    body: { schoolName: trimmedName, creatorEmail: profile.email },
+  });
+
   revalidatePath("/educator");
   return { error: null };
 }

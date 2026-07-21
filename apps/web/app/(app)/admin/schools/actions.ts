@@ -17,6 +17,19 @@ export async function setSchoolDisabled(schoolId: string, disabled: boolean): Pr
   return { error: null };
 }
 
+export async function setSchoolApproved(schoolId: string, approved: boolean): Promise<{ error: string | null }> {
+  const profile = await getProfile();
+  if (!profile || profile.role !== "admin") return { error: "Unauthorized" };
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("schools")
+    .update({ approved_at: approved ? new Date().toISOString() : null })
+    .eq("id", schoolId);
+  if (error) return { error: error.message };
+  revalidatePath("/admin/schools");
+  return { error: null };
+}
+
 // Cascades (ON DELETE CASCADE) remove school_staff/classes/class_students
 // rows, but not the underlying staff/student accounts — they just become
 // unlinked from this school.

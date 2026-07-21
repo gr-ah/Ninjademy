@@ -20,23 +20,34 @@ export default async function EducatorDashboardPage() {
     borderRadius: 20,
   } as const;
 
+  const pendingNotice = !school.approvedAt ? (
+    <div className="px-4 py-3 rounded-2xl text-sm bg-accent/18 text-accent-bright">
+      Your school is pending Ninjademy approval — students won&apos;t be able to sign in until then. We&apos;ve
+      notified our team.
+    </div>
+  ) : null;
+
   if (classes.length === 0) {
     return (
-      <div className="flex flex-col gap-3 p-8 max-w-sm" style={card}>
-        <h1 className="text-lg font-semibold text-kid-text">No classes yet</h1>
-        <p className="text-sm text-kid-text-secondary">Create a class to start building your roster.</p>
-        <Link
-          href="/educator/classes/new"
-          className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-        >
-          Create first class
-        </Link>
+      <div className="flex flex-col gap-4">
+        {pendingNotice}
+        <div className="flex flex-col gap-3 p-8 max-w-sm" style={card}>
+          <h1 className="text-lg font-semibold text-kid-text">No classes yet</h1>
+          <p className="text-sm text-kid-text-secondary">Create a class to start building your roster.</p>
+          <Link
+            href="/educator/classes/new"
+            className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+          >
+            Create first class
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-5">
+      {pendingNotice}
       <div className="flex items-center justify-between">
         <h1 className="text-base font-semibold text-kid-text">Classes</h1>
         <Link

@@ -23,7 +23,7 @@ export default async function SubjectDetailPage({
   const { userId, supabase } = gameplay;
 
   const profile = await getProfile();
-  if (profile?.paused || profile?.schoolDisabled) redirect("/dashboard");
+  if (profile?.paused || profile?.schoolDisabled || profile?.schoolPendingApproval) redirect("/dashboard");
 
   const [subjectLevel, openSession] = await Promise.all([
     getSubjectLevel(supabase, userId, subject as Subject),

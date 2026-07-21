@@ -43,6 +43,16 @@ export default async function KidDashboardPage() {
     );
   }
 
+  if (effectiveProfile.schoolPendingApproval) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-4 p-6">
+        <p style={{ fontFamily: "var(--font-kid)", fontSize: 18, fontWeight: 700, color: "var(--color-kid-text-secondary)" }}>
+          Your school is awaiting approval from Ninjademy. Check back soon!
+        </p>
+      </div>
+    );
+  }
+
   const supabase = await createClient();
   const [levels, openSessions, playedToday] = await Promise.all([
     getAllSubjectLevels(supabase, effectiveProfile.id),

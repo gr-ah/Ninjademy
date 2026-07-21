@@ -2,7 +2,7 @@ import { cache } from "react";
 import type { User, SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "./supabase";
 import { createAdminClient } from "./supabase-admin";
-import { getStaffSchool, isStudentSchoolDisabled } from "./queries/schools";
+import { getStaffSchool, isStudentSchoolDisabled, isStudentSchoolPendingApproval } from "./queries/schools";
 
 export type UserProfile = {
   id: string;
@@ -23,12 +23,22 @@ export type UserProfile = {
   // been disabled by an admin — checked fresh on every getProfile() call
   // (not a stored column), same "recheck every render" posture as `paused`.
   schoolDisabled: boolean;
+  // True when a rostered student's school hasn't been approved by a
+  // Ninjademy admin yet. Student-only, unlike schoolDisabled — staff keep
+  // full access to set up their school (classes, co-staff) while pending.
+  schoolPendingApproval: boolean;
 };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function resolveSchoolDisabled(supabase: SupabaseClient<any, any>, role: string, userId: string): Promise<boolean> {
   if (role === "educator") return !!(await getStaffSchool(supabase, userId))?.disabledAt;
   if (role === "student") return isStudentSchoolDisabled(supabase, userId);
+  return false;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function resolveSchoolPendingApproval(supabase: SupabaseClient<any, any>, role: string, userId: string): Promise<boolean> {
+  if (role === "student") return isStudentSchoolPendingApproval(supabase, userId);
   return false;
 }
 
@@ -76,9 +86,12 @@ export const getProfile = cache(async (): Promise<UserProfile | null> => {
     throw new Error(`getProfile failed for ${user.id}: ${error.message}`);
   }
   if (data) {
-    const row = data as Omit<UserProfile, "schoolDisabled">;
-    const schoolDisabled = await resolveSchoolDisabled(supabase, row.role, row.id);
-    return { ...row, schoolDisabled };
+    const row = data as Omit<UserProfile, "schoolDisabled" | "schoolPendingApproval">;
+    const [schoolDisabled, schoolPendingApproval] = await Promise.all([
+      resolveSchoolDisabled(supabase, row.role, row.id),
+      resolveSchoolPendingApproval(supabase, row.role, row.id),
+    ]);
+    return { ...row, schoolDisabled, schoolPendingApproval };
   }
   // Authenticated but no profile row. handle_new_user creates it on signup, but
   // if it's ever missing (deleted account, trigger didn't fire) the user would
@@ -104,7 +117,10 @@ async function provisionProfile(user: User): Promise<UserProfile | null> {
 
   const { data } = await admin.from("users").select(PROFILE_COLUMNS).eq("id", user.id).single();
   if (!data) return null;
-  const row = data as Omit<UserProfile, "schoolDisabled">;
-  const schoolDisabled = await resolveSchoolDisabled(admin, row.role, row.id);
-  return { ...row, schoolDisabled };
+  const row = data as Omit<UserProfile, "schoolDisabled" | "schoolPendingApproval">;
+  const [schoolDisabled, schoolPendingApproval] = await Promise.all([
+    resolveSchoolDisabled(admin, row.role, row.id),
+    resolveSchoolPendingApproval(admin, row.role, row.id),
+  ]);
+  return { ...row, schoolDisabled, schoolPendingApproval };
 }

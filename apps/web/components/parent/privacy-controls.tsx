@@ -161,8 +161,8 @@ export function PrivacyControls({
       <div className="flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-kid-text">Hints</p>
-            <p className="text-xs text-kid-text-tertiary">Let this child request a hint during questions.</p>
+            <p className="text-sm font-medium text-kid-text">AI Hints</p>
+            <p className="text-xs text-kid-text-tertiary">Let this child request an AI-generated hint during questions.</p>
           </div>
           <button
             onClick={toggleHintsDisabled}

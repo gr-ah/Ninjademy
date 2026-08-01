@@ -1,0 +1,64 @@
+"use client";
+
+import { useCallback, useEffect, useRef } from "react";
+import { driver } from "driver.js";
+import "driver.js/dist/driver.css";
+import "./product-tour.css";
+import type { DriveStep, TourId } from "@/lib/tours/types";
+
+const TOUR_CONFIG = {
+  showProgress: true,
+  allowClose: true,
+  overlayOpacity: 0.7,
+  stagePadding: 6,
+  stageRadius: 8,
+  popoverClass: "ninjademy-tour-popover",
+  // Defensive: a step's target should always exist given how callers branch
+  // steps on dashboard state (see lib/tours/), but skip rather than error if
+  // one is ever missing (e.g. a class deleted mid-tour).
+  skipMissingElement: true,
+  nextBtnText: "Next",
+  prevBtnText: "Back",
+  doneBtnText: "Done",
+} as const;
+
+interface ProductTourProps {
+  tourId: TourId;
+  steps: DriveStep[];
+  autoStart: boolean;
+  onComplete: () => void;
+}
+
+// Renders the "Take a tour" replay control and (when autoStart is true and
+// this is the user's first visit) launches the tour once on mount. Both
+// paths share one driver() construction so there's a single config per tour
+// regardless of how it was triggered.
+export function ProductTour({ tourId, steps, autoStart, onComplete }: ProductTourProps) {
+  const hasAutoStartedRef = useRef(false);
+
+  const start = useCallback(() => {
+    if (steps.length === 0) return;
+    driver({
+      ...TOUR_CONFIG,
+      steps,
+      onDestroyed: () => onComplete(),
+    }).drive();
+  }, [steps, onComplete]);
+
+  useEffect(() => {
+    if (!autoStart || hasAutoStartedRef.current) return;
+    hasAutoStartedRef.current = true;
+    start();
+  }, [autoStart, start]);
+
+  return (
+    <button
+      type="button"
+      onClick={start}
+      data-tour-id={tourId}
+      className="text-xs text-brand-400 hover:text-brand-300 transition-colors w-fit rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+    >
+      ↻ Take a tour
+    </button>
+  );
+}

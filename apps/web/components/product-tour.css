@@ -1,0 +1,48 @@
+/* Scoped to the driver.js popover via `popoverClass: "ninjademy-tour-popover"`
+   (see product-tour.tsx) so these overrides can't bleed into any other
+   driver.js usage and don't fight driver.js's own specificity. */
+
+.ninjademy-tour-popover {
+  background: var(--color-kid-surface) !important;
+  border: 1px solid var(--kid-border-strong) !important;
+  border-radius: var(--kid-radius-card) !important;
+  font-family: var(--font-kid), system-ui, sans-serif;
+}
+
+.ninjademy-tour-popover .driver-popover-title {
+  color: var(--color-kid-text);
+}
+
+.ninjademy-tour-popover .driver-popover-description {
+  color: var(--color-kid-text-secondary);
+}
+
+.ninjademy-tour-popover .driver-popover-progress-text {
+  color: var(--color-kid-text-tertiary);
+}
+
+.ninjademy-tour-popover .driver-popover-next-btn,
+.ninjademy-tour-popover .driver-popover-done-btn {
+  background: var(--color-brand-400) !important;
+  color: #0a0a0a !important;
+  text-shadow: none;
+  border-radius: var(--kid-radius-pill);
+}
+
+.ninjademy-tour-popover .driver-popover-prev-btn {
+  background: transparent !important;
+  color: var(--color-kid-text-secondary) !important;
+  border-radius: var(--kid-radius-pill);
+}
+
+.ninjademy-tour-popover .driver-popover-close-btn {
+  color: var(--color-kid-text-tertiary);
+}
+
+.ninjademy-tour-popover .driver-popover-next-btn:focus-visible,
+.ninjademy-tour-popover .driver-popover-done-btn:focus-visible,
+.ninjademy-tour-popover .driver-popover-prev-btn:focus-visible,
+.ninjademy-tour-popover .driver-popover-close-btn:focus-visible {
+  outline: 2px solid var(--color-brand-400);
+  outline-offset: 2px;
+}

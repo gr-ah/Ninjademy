@@ -35,6 +35,7 @@ export function ParentNav() {
 
   return (
     <nav
+      data-tour="parent-nav"
       className="flex gap-6 mb-8 text-sm pb-3"
       style={{ borderBottom: "1px solid var(--kid-border-strong)" }}
     >
@@ -45,6 +46,7 @@ export function ParentNav() {
             key={tab.href}
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
+            data-tour={tab.label === "Help" ? "help-link" : undefined}
             className={`pb-3 -mb-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm ${
               isActive
                 ? "text-kid-text font-semibold border-b-2 border-brand-400"

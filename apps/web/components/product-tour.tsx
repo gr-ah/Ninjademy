@@ -8,6 +8,13 @@ import type { DriveStep, TourId } from "@/lib/tours/types";
 import { markTourComplete } from "@/app/(app)/actions";
 
 const TOUR_CONFIG = {
+  // driver.js only commits its internal "settled" highlight state (which
+  // gates whether onDestroyed fires at all) after its ~400ms highlight
+  // animation completes. Closing before that window elapses — trivially
+  // possible for an impatient user or an automated test — silently drops
+  // the onDestroyed callback with no error. Disabling the animation commits
+  // that state on the next frame instead, removing the race entirely.
+  animate: false,
   showProgress: true,
   allowClose: true,
   overlayOpacity: 0.7,

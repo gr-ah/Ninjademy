@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getStaffSchool, getClassesForSchool } from "@/lib/queries/schools";
 import { OnboardingChecklist } from "@/components/onboarding-checklist";
+import { ProductTour } from "@/components/product-tour";
+import { getEducatorDashboardTourSteps } from "@/lib/tours/educator-dashboard";
 
 export default async function EducatorDashboardPage() {
   const profile = await getProfile();
@@ -14,6 +16,15 @@ export default async function EducatorDashboardPage() {
   if (!school) redirect("/educator/onboarding");
 
   const classes = await getClassesForSchool(supabase, school.id);
+  const hasClasses = classes.length > 0;
+  const tourAutoStart = !profile.completed_tours.includes("educator-dashboard");
+  const productTour = (
+    <ProductTour
+      tourId="educator-dashboard"
+      steps={getEducatorDashboardTourSteps({ hasClasses })}
+      autoStart={tourAutoStart}
+    />
+  );
 
   const card = {
     background: "var(--color-kid-surface)",
@@ -51,11 +62,13 @@ export default async function EducatorDashboardPage() {
       <div className="flex flex-col gap-4">
         {pendingNotice}
         {onboardingChecklist}
+        {productTour}
         <div className="flex flex-col gap-3 p-8 max-w-sm" style={card}>
           <h1 className="text-lg font-semibold text-kid-text">No classes yet</h1>
           <p className="text-sm text-kid-text-secondary">Create a class to start building your roster.</p>
           <Link
             href="/educator/classes/new"
+            data-tour="create-class-cta"
             className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             Create first class
@@ -69,16 +82,18 @@ export default async function EducatorDashboardPage() {
     <div className="flex flex-col gap-5">
       {pendingNotice}
       {onboardingChecklist}
+      {productTour}
       <div className="flex items-center justify-between">
         <h1 className="text-base font-semibold text-kid-text">Classes</h1>
         <Link
           href="/educator/classes/new"
+          data-tour="new-class-link"
           className="text-xs text-brand-400 hover:text-brand-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           + New class
         </Link>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div data-tour="class-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {classes.map((c) => {
           const location = [c.building, c.floor].filter(Boolean).join(" · ");
           return (

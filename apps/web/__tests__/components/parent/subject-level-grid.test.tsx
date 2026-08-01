@@ -26,8 +26,9 @@ describe("SubjectLevelGrid", () => {
 
   it("defaults to White Belt Lv 1/10 and 0 XP for subjects not in the levels array", () => {
     render(<SubjectLevelGrid levels={[]} {...props} />);
-    // Level 1 = White Belt, Lv 1/10 — 5 subjects all at default
-    expect(screen.getAllByText("White Belt")).toHaveLength(5);
+    // Level 1 = White Belt, Lv 1/10 — 5 subjects all at default. Coding's pill
+    // has no grade suffix, the other 4 append "· Kindergarten" — match by substring.
+    expect(screen.getAllByText(/White Belt/)).toHaveLength(5);
     expect(screen.getAllByText("Lv 1/10")).toHaveLength(5);
     expect(screen.getAllByText("0 XP")).toHaveLength(5);
   });
@@ -38,7 +39,7 @@ describe("SubjectLevelGrid", () => {
       { subject: "reading", level: 2, xp: 45 }, // White Belt, Lv 2/10
     ]} {...props} />);
     // Both are still White Belt (levels 1-10)
-    expect(screen.getAllByText("White Belt").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/White Belt/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("250 XP")).toBeInTheDocument();
     expect(screen.getByText("45 XP")).toBeInTheDocument();
     // Level 3 in belt = "Lv 3/10"
@@ -48,10 +49,19 @@ describe("SubjectLevelGrid", () => {
 
   it("shows correct belt when level is in Yellow Belt range (11-20)", () => {
     render(<SubjectLevelGrid levels={[{ subject: "math", level: 11, xp: 0 }]} {...props} />);
-    // Math is now Yellow Belt; the other 4 subjects default to White Belt
-    expect(screen.getByText("Yellow Belt")).toBeInTheDocument();
+    // Math is now Yellow Belt (with a "· Grade 1" suffix); the other 4 subjects default to White Belt
+    expect(screen.getByText(/Yellow Belt/)).toBeInTheDocument();
     // Lv 1/10 appears for math (Yellow Belt level 1) and the 4 default White Belt subjects
     expect(screen.getAllByText("Lv 1/10").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("appends the curriculum grade to the belt pill, suppressed for Coding", () => {
+    render(<SubjectLevelGrid levels={[{ subject: "math", level: 21, xp: 50 }]} {...props} />); // Orange Belt, tier 3 -> Grade 2
+    expect(screen.getByText("Orange Belt · Grade 2")).toBeInTheDocument();
+    // The other default (level 1) non-Coding subjects get "· Kindergarten"...
+    expect(screen.getAllByText("White Belt · Kindergarten")).toHaveLength(3); // reading, science, writing
+    // ...but Coding's pill never gets a grade suffix at all.
+    expect(screen.getByText("White Belt")).toBeInTheDocument();
   });
 
   it("XP bar width reflects progress within the current level", () => {

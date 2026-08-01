@@ -31,6 +31,17 @@ describe("BulkAddRosterForm", () => {
     expect(rows[2]?.textContent?.match(/—/g)?.length).toBeGreaterThanOrEqual(5);
   });
 
+  it("shows a color swatch next to the belt name in the preview", async () => {
+    render(<BulkAddRosterForm classId="class-1" />);
+    await userEvent.type(screen.getByPlaceholderText(/Ava Chen/), "Ava Chen,,,,,,Green Belt");
+    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
+
+    const rows = screen.getAllByRole("row");
+    const dot = rows[1]?.querySelector("span[style]");
+    expect(dot).toBeTruthy();
+    expect(dot).toHaveStyle({ background: "#22c55e" }); // Green Belt hex
+  });
+
   it("passes parsed rows (including startingLevels) straight through to bulkCreateStudents", async () => {
     render(<BulkAddRosterForm classId="class-1" />);
     await userEvent.type(screen.getByPlaceholderText(/Ava Chen/), "Ava Chen,,,,,,Green Belt");

@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Subject } from "@ninjademy/types";
 import { createChildAccount } from "@/app/(app)/parent/actions";
-import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
-import { BELTS, levelForBeltIndex } from "@/lib/belts";
+import { SUBJECTS } from "@/lib/subject-config";
+import { levelForBeltIndex } from "@/lib/belts";
+import { BeltPickerGroup } from "@/components/belt-picker";
 
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -134,30 +135,11 @@ export function CreateChildForm({
       {hasPro && (
         <div className="flex flex-col gap-1">
           <span className="text-xs text-kid-text-tertiary">Starting belts (optional)</span>
-          <div className="grid grid-cols-2 gap-2">
-            {SUBJECTS.map((subject) => (
-              <div key={subject} className="flex flex-col gap-1">
-                <label htmlFor={`belt-${subject}`} className="text-[11px] text-kid-text-tertiary">
-                  {SUBJECT_CONFIG[subject].label}
-                </label>
-                <select
-                  id={`belt-${subject}`}
-                  value={beltIndices[subject]}
-                  onChange={(e) =>
-                    setBeltIndices((prev) => ({ ...prev, [subject]: Number(e.target.value) }))
-                  }
-                  disabled={loading}
-                  className={inputClass}
-                >
-                  {BELTS.map((belt, i) => (
-                    <option key={belt.name} value={i}>
-                      {belt.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
+          <BeltPickerGroup
+            beltIndices={beltIndices}
+            onChange={(subject, i) => setBeltIndices((prev) => ({ ...prev, [subject]: i }))}
+            disabled={loading}
+          />
         </div>
       )}
       <div className="flex flex-col gap-1">

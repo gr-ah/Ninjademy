@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { SingleAddStudentForm } from "@/components/educator/single-add-student-form";
@@ -20,13 +20,12 @@ describe("SingleAddStudentForm", () => {
     });
   });
 
-  it("defaults every subject's belt select to White Belt", () => {
+  it("defaults every subject's belt picker to White Belt", () => {
     render(<SingleAddStudentForm classId="class-1" />);
-    expect(screen.getByLabelText("Math")).toHaveValue("0");
-    expect(screen.getByLabelText("Reading")).toHaveValue("0");
-    expect(screen.getByLabelText("Science")).toHaveValue("0");
-    expect(screen.getByLabelText("Writing")).toHaveValue("0");
-    expect(screen.getByLabelText("Coding")).toHaveValue("0");
+    for (const subject of ["Math", "Reading", "Science", "Writing", "Coding"]) {
+      const group = screen.getByRole("radiogroup", { name: subject });
+      expect(within(group).getByRole("radio", { name: "White Belt" })).toHaveAttribute("aria-checked", "true");
+    }
   });
 
   it("submits White Belt (level 1) for every subject when nothing is changed", async () => {
@@ -45,8 +44,10 @@ describe("SingleAddStudentForm", () => {
   it("converts a chosen belt to the right starting level and includes it in the payload", async () => {
     render(<SingleAddStudentForm classId="class-1" />);
     await userEvent.type(screen.getByLabelText("Name"), "Ava Chen");
-    await userEvent.selectOptions(screen.getByLabelText("Math"), "1"); // Yellow Belt -> level 11
-    await userEvent.selectOptions(screen.getByLabelText("Science"), "3"); // Green Belt -> level 31
+    const mathGroup = screen.getByRole("radiogroup", { name: "Math" });
+    const scienceGroup = screen.getByRole("radiogroup", { name: "Science" });
+    await userEvent.click(within(mathGroup).getByRole("radio", { name: "Yellow Belt" })); // -> level 11
+    await userEvent.click(within(scienceGroup).getByRole("radio", { name: "Green Belt" })); // -> level 31
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(mockCreateStudentAccount).toHaveBeenCalledWith("class-1", "Ava Chen", undefined, {
       math: 11,
@@ -57,12 +58,14 @@ describe("SingleAddStudentForm", () => {
     });
   });
 
-  it("resets the belt selects back to White Belt after a successful submit", async () => {
+  it("resets the belt pickers back to White Belt after a successful submit", async () => {
     render(<SingleAddStudentForm classId="class-1" />);
     await userEvent.type(screen.getByLabelText("Name"), "Ava Chen");
-    await userEvent.selectOptions(screen.getByLabelText("Math"), "1");
+    const mathGroup = screen.getByRole("radiogroup", { name: "Math" });
+    await userEvent.click(within(mathGroup).getByRole("radio", { name: "Yellow Belt" }));
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
     await userEvent.click(await screen.findByRole("button", { name: "Add another student" }));
-    expect(screen.getByLabelText("Math")).toHaveValue("0");
+    const resetMathGroup = screen.getByRole("radiogroup", { name: "Math" });
+    expect(within(resetMathGroup).getByRole("radio", { name: "White Belt" })).toHaveAttribute("aria-checked", "true");
   });
 });

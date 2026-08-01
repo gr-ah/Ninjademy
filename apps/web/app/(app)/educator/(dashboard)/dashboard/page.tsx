@@ -6,7 +6,6 @@ import { getStaffSchool, getClassesForSchool } from "@/lib/queries/schools";
 import { OnboardingChecklist } from "@/components/onboarding-checklist";
 import { ProductTour } from "@/components/product-tour";
 import { getEducatorDashboardTourSteps } from "@/lib/tours/educator-dashboard";
-import { markTourComplete } from "@/app/(app)/actions";
 
 export default async function EducatorDashboardPage() {
   const profile = await getProfile();
@@ -24,7 +23,6 @@ export default async function EducatorDashboardPage() {
       tourId="educator-dashboard"
       steps={getEducatorDashboardTourSteps({ hasClasses })}
       autoStart={tourAutoStart}
-      onComplete={markTourComplete.bind(null, "educator-dashboard")}
     />
   );
 

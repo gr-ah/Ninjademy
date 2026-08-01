@@ -5,6 +5,7 @@ import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import "./product-tour.css";
 import type { DriveStep, TourId } from "@/lib/tours/types";
+import { markTourComplete } from "@/app/(app)/actions";
 
 const TOUR_CONFIG = {
   showProgress: true,
@@ -26,14 +27,13 @@ interface ProductTourProps {
   tourId: TourId;
   steps: DriveStep[];
   autoStart: boolean;
-  onComplete: () => void;
 }
 
 // Renders the "Take a tour" replay control and (when autoStart is true and
 // this is the user's first visit) launches the tour once on mount. Both
 // paths share one driver() construction so there's a single config per tour
 // regardless of how it was triggered.
-export function ProductTour({ tourId, steps, autoStart, onComplete }: ProductTourProps) {
+export function ProductTour({ tourId, steps, autoStart }: ProductTourProps) {
   const hasAutoStartedRef = useRef(false);
 
   const start = useCallback(() => {
@@ -41,9 +41,13 @@ export function ProductTour({ tourId, steps, autoStart, onComplete }: ProductTou
     driver({
       ...TOUR_CONFIG,
       steps,
-      onDestroyed: () => onComplete(),
+      onDestroyed: () => {
+        markTourComplete(tourId).catch((err) => {
+          console.error("[product-tour] failed to record completion", err);
+        });
+      },
     }).drive();
-  }, [steps, onComplete]);
+  }, [steps, tourId]);
 
   useEffect(() => {
     if (!autoStart || hasAutoStartedRef.current) return;

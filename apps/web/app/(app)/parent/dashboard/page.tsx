@@ -11,7 +11,6 @@ import { PrivacyControls } from "@/components/parent/privacy-controls";
 import { OnboardingChecklist } from "@/components/onboarding-checklist";
 import { ProductTour } from "@/components/product-tour";
 import { getParentDashboardTourSteps } from "@/lib/tours/parent-dashboard";
-import { markTourComplete } from "@/app/(app)/actions";
 import {
   pauseChild,
   updateChildLeaderboardOptOut,
@@ -76,7 +75,6 @@ export default async function ParentDashboardPage({
           tourId="parent-dashboard"
           steps={getParentDashboardTourSteps({ hasChildren: false })}
           autoStart={tourAutoStart}
-          onComplete={markTourComplete.bind(null, "parent-dashboard")}
         />
         <h1 className="text-lg font-semibold text-kid-text">No children yet</h1>
         <p className="text-sm text-kid-text-secondary">Add a child account to start monitoring their progress.</p>
@@ -196,7 +194,6 @@ export default async function ParentDashboardPage({
         tourId="parent-dashboard"
         steps={getParentDashboardTourSteps({ hasChildren: true })}
         autoStart={tourAutoStart}
-        onComplete={markTourComplete.bind(null, "parent-dashboard")}
       />
 
       <WeekSummaryStrip

@@ -123,16 +123,33 @@ hand — no new data fetch:
 const tourAutoStart = !profile.completed_tours.includes("educator-dashboard");
 ```
 
-Pass `tourAutoStart` and `hasClasses`/`hasChildren` down to the client
-wrapper. Bind the server action for the completion callback:
-`markTourComplete.bind(null, "educator-dashboard")`.
+Pass `tourAutoStart` and `hasClasses`/`hasChildren` down to `<ProductTour
+tourId="educator-dashboard" steps={...} autoStart={tourAutoStart} />`.
+`ProductTour` imports and calls `markTourComplete(tourId)` itself (rather
+than receiving a bound server action as a prop from the Server Component) —
+simpler, and avoids passing a `.bind()`'d server action reference across the
+server/client boundary to be invoked later from a non-React callback, which
+turned out not to fire reliably (see "Known issue" below).
 
 ### driver.js config (shared, defined once in `product-tour.tsx`)
 
 `showProgress: true`, `allowClose: true`, `overlayOpacity: 0.7`,
 `stagePadding: 6`, `stageRadius: 8`, `popoverClass: "ninjademy-tour-popover"`.
-Both `onCloseClick` and `onDestroyed` call `onComplete` — closing via the ×
-counts as "seen," matching `OnboardingChecklist`'s own dismiss contract.
+`onDestroyed` calls `markTourComplete(tourId)` — it fires on every exit path
+(Done, ×, Escape), so closing counts as "seen," matching
+`OnboardingChecklist`'s own dismiss contract.
+
+### Known issue: bound server action as a prop didn't fire
+
+The first implementation passed `onComplete={markTourComplete.bind(null,
+tourId)}` down from the Server Component as a prop, invoked later from
+driver.js's `onDestroyed` callback (a plain DOM event listener, entirely
+outside React's render/event system). In CI e2e runs this reliably closed
+the popover but never actually sent the network request for the server
+action — no error, no rejection, just silently no-op. Importing the action
+directly into the client component and calling it there instead resolved it
+and is also simpler. If a future tour needs to pass a *different* callback
+per instance, prefer this direct-import pattern over binding-and-passing.
 
 ### CSS scoping
 

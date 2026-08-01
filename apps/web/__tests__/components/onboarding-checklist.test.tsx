@@ -57,4 +57,20 @@ describe("OnboardingChecklist", () => {
     expect(screen.queryByText("Getting started")).not.toBeInTheDocument();
     expect(localStorage.getItem(defaultProps.storageKey)).toBe("1");
   });
+
+  it("marks an item done after its link is clicked, and keeps it done on remount", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<OnboardingChecklist {...defaultProps} />);
+    await screen.findByText("Getting started");
+
+    await user.click(screen.getByRole("link", { name: "Explore settings & controls" }));
+    expect(screen.getByText("Explore settings & controls")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Explore settings & controls" })).not.toBeInTheDocument();
+
+    unmount();
+    render(<OnboardingChecklist {...defaultProps} />);
+    await screen.findByText("Getting started");
+
+    expect(screen.queryByRole("link", { name: "Explore settings & controls" })).not.toBeInTheDocument();
+  });
 });

@@ -25,9 +25,10 @@ export default function PrivacyPage() {
         controlled by a parent or legal guardian through our consent process — a
         child does not sign up independently. Parents can, at any time from the
         parent dashboard: pause a child&apos;s account, opt a child out of public
-        leaderboards and the Hall of Fame, reset a child&apos;s subject progress or
-        session history, or delete the account entirely. We do not use children&apos;s
-        data for advertising or direct marketing to children.
+        leaderboards and the Hall of Fame, disable AI Hints, reset a
+        child&apos;s subject progress or session history, or delete the account
+        entirely. We do not use children&apos;s data for advertising or direct
+        marketing to children.
       </Section>
 
       <Section title="How We Use Data">
@@ -46,7 +47,11 @@ export default function PrivacyPage() {
         Merchant of Record and handles billing data directly). We use Vercel
         Analytics and Vercel Speed Insights to understand page usage and site
         performance (page views and Core Web Vitals such as load time) — these do
-        not receive child-identifying gameplay data.
+        not receive child-identifying gameplay data. When a child requests an
+        AI Hint, the question text and answer choices — not the child&apos;s
+        name, account, or any other identifying information — are sent to
+        Anthropic (maker of Claude) to generate the hint. Parents can disable
+        AI Hints at any time from the parent dashboard.
       </Section>
 
       <Section title="Parental Rights and Controls">

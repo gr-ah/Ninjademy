@@ -21,11 +21,30 @@ interface Props {
 // won't sync across devices, which is fine for a first-run tip banner.
 // Defaults to hidden until the mount effect resolves, so returning users who
 // already dismissed it never see a flash of the card reappearing.
+//
+// Items without a server-derivable `done` state (e.g. "visit this page" steps
+// with no DB row to check) are tracked the same way: once a link is clicked,
+// its href is remembered in localStorage so the item shows as complete on return.
+function visitedStorageKey(storageKey: string) {
+  return `${storageKey}-visited`;
+}
+
+function readVisited(storageKey: string): string[] {
+  try {
+    const raw = localStorage.getItem(visitedStorageKey(storageKey));
+    return raw ? (JSON.parse(raw) as string[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export function OnboardingChecklist({ storageKey, title, items, helpHref, helpLabel }: Props) {
   const [dismissed, setDismissed] = useState(true);
+  const [visited, setVisited] = useState<string[]>([]);
 
   useEffect(() => {
     setDismissed(localStorage.getItem(storageKey) === "1");
+    setVisited(readVisited(storageKey));
   }, [storageKey]);
 
   if (dismissed) return null;
@@ -33,6 +52,12 @@ export function OnboardingChecklist({ storageKey, title, items, helpHref, helpLa
   function dismiss() {
     localStorage.setItem(storageKey, "1");
     setDismissed(true);
+  }
+
+  function markVisited(href: string) {
+    const next = Array.from(new Set([...readVisited(storageKey), href]));
+    localStorage.setItem(visitedStorageKey(storageKey), JSON.stringify(next));
+    setVisited(next);
   }
 
   return (
@@ -51,30 +76,34 @@ export function OnboardingChecklist({ storageKey, title, items, helpHref, helpLa
         </button>
       </div>
       <ul className="flex flex-col gap-2">
-        {items.map((item) => (
-          <li key={item.label} className="flex items-center gap-2 text-sm">
-            <span
-              aria-hidden
-              className={`flex-shrink-0 w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${
-                item.done
-                  ? "bg-brand-400 border-brand-400 text-neutral-950"
-                  : "border-kid-text-tertiary text-transparent"
-              }`}
-            >
-              ✓
-            </span>
-            {item.done ? (
-              <span className="text-kid-text-tertiary">{item.label}</span>
-            ) : (
-              <Link
-                href={item.href}
-                className="text-kid-text hover:text-brand-400 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+        {items.map((item) => {
+          const done = item.done || visited.includes(item.href);
+          return (
+            <li key={item.label} className="flex items-center gap-2 text-sm">
+              <span
+                aria-hidden
+                className={`flex-shrink-0 w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${
+                  done
+                    ? "bg-brand-400 border-brand-400 text-neutral-950"
+                    : "border-kid-text-tertiary text-transparent"
+                }`}
               >
-                {item.label}
-              </Link>
-            )}
-          </li>
-        ))}
+                ✓
+              </span>
+              {done ? (
+                <span className="text-kid-text-tertiary">{item.label}</span>
+              ) : (
+                <Link
+                  href={item.href}
+                  onClick={() => markVisited(item.href)}
+                  className="text-kid-text hover:text-brand-400 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+                >
+                  {item.label}
+                </Link>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <Link
         href={helpHref}

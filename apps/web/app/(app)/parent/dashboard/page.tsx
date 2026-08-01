@@ -1,4 +1,4 @@
-import { getUser } from "@/lib/auth";
+import { getUser, getProfile } from "@/lib/auth";
 import { createClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -8,6 +8,9 @@ import { SubjectLevelGrid } from "@/components/parent/subject-level-grid";
 import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
+import { OnboardingChecklist } from "@/components/onboarding-checklist";
+import { ProductTour } from "@/components/product-tour";
+import { getParentDashboardTourSteps } from "@/lib/tours/parent-dashboard";
 import {
   pauseChild,
   updateChildLeaderboardOptOut,
@@ -37,6 +40,9 @@ export default async function ParentDashboardPage({
   const user = await getUser();
   if (!user) redirect("/");
 
+  const profile = await getProfile();
+  const tourAutoStart = !profile?.completed_tours.includes("parent-dashboard");
+
   const { childId: selectedChildId, page: pageParam } = await searchParams;
   const page = Math.max(1, parseInt(pageParam ?? "1", 10));
 
@@ -65,10 +71,16 @@ export default async function ParentDashboardPage({
         className="flex flex-col gap-3 p-8 max-w-sm"
         style={{ background: "var(--color-kid-surface)", border: "1px solid var(--kid-border)", borderRadius: 20 }}
       >
+        <ProductTour
+          tourId="parent-dashboard"
+          steps={getParentDashboardTourSteps({ hasChildren: false })}
+          autoStart={tourAutoStart}
+        />
         <h1 className="text-lg font-semibold text-kid-text">No children yet</h1>
         <p className="text-sm text-kid-text-secondary">Add a child account to start monitoring their progress.</p>
         <Link
           href="/parent/children/new"
+          data-tour="add-child-cta"
           className="inline-block px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors w-fit focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
         >
           Add first child
@@ -164,6 +176,26 @@ export default async function ParentDashboardPage({
 
   return (
     <div className="flex flex-col gap-8">
+      <OnboardingChecklist
+        storageKey="onboarding-dismissed-parent"
+        title="Getting started"
+        items={[
+          { label: "Add your first child", href: "/parent/children/new", done: true },
+          {
+            label: `Explore ${selectedChild.name}'s settings & controls`,
+            href: `/parent/children/${childId}`,
+            done: false,
+          },
+        ]}
+        helpHref="/parent/help"
+        helpLabel="Parent help & FAQ"
+      />
+      <ProductTour
+        tourId="parent-dashboard"
+        steps={getParentDashboardTourSteps({ hasChildren: true })}
+        autoStart={tourAutoStart}
+      />
+
       <WeekSummaryStrip
         summary={weekSummary}
         subjectsStarted={subjectsStarted}
@@ -194,6 +226,7 @@ export default async function ParentDashboardPage({
           </Link>
           <Link
             href="/parent/children/new"
+            data-tour="add-child-link"
             className="text-xs text-brand-400 hover:text-brand-300 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
           >
             + Add child
@@ -213,14 +246,14 @@ export default async function ParentDashboardPage({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Left column */}
         <div className="flex flex-col gap-5">
-          <section style={card}>
+          <section data-tour="child-progress" style={card}>
             <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">
               {selectedChild.name}&apos;s Progress
             </h2>
             <SubjectLevelGrid levels={levelRows ?? []} childId={childId} childName={selectedChild.name} />
           </section>
 
-          <section style={card}>
+          <section data-tour="privacy-controls" style={card}>
             <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Controls</h2>
             <PrivacyControls
               userId={childId}

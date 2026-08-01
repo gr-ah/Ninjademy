@@ -58,6 +58,10 @@ export function EducatorRoleGateBanner() {
           </button>
         </form>
         <p className="text-xs text-fg-faint">
+          New schools are reviewed by our team before students can sign in — you can create classes and add
+          students right away while that&apos;s pending.
+        </p>
+        <p className="text-xs text-fg-faint">
           Invited to co-teach at an existing school? Check your email for an invite link instead.
         </p>
       </div>

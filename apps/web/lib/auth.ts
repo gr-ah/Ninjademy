@@ -19,6 +19,7 @@ export type UserProfile = {
   weekly_report_opt_in: boolean;
   created_at: string;
   paddle_customer_id: string | null;
+  completed_tours: string[];
   // True when a rostered student's school (or an educator's own school) has
   // been disabled by an admin — checked fresh on every getProfile() call
   // (not a stored column), same "recheck every render" posture as `paused`.
@@ -43,7 +44,7 @@ async function resolveSchoolPendingApproval(supabase: SupabaseClient<any, any>, 
 }
 
 const PROFILE_COLUMNS =
-  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, username, daily_reminder_opt_in, weekly_report_opt_in, created_at, paddle_customer_id";
+  "id, email, name, role, paused, parent_id, theme, birth_month, birth_year, username, daily_reminder_opt_in, weekly_report_opt_in, created_at, paddle_customer_id, completed_tours";
 
 const SUBJECTS = ["math", "reading", "science", "writing", "coding"] as const;
 

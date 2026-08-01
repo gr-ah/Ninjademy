@@ -23,6 +23,11 @@ const TABS = [
     label: "Settings",
     isActive: (pathname: string) => pathname.startsWith("/parent/settings"),
   },
+  {
+    href: "/parent/help",
+    label: "Help",
+    isActive: (pathname: string) => pathname.startsWith("/parent/help"),
+  },
 ] as const;
 
 export function ParentNav() {

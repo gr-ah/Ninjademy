@@ -25,6 +25,11 @@ const TABS = [
     label: "Settings",
     isActive: (p: string) => p.startsWith("/educator/settings"),
   },
+  {
+    href: "/educator/help",
+    label: "Help",
+    isActive: (p: string) => p.startsWith("/educator/help"),
+  },
 ] as const;
 
 export function EducatorNav() {

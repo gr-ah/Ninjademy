@@ -8,6 +8,7 @@ import { SubjectLevelGrid } from "@/components/parent/subject-level-grid";
 import { SessionHistoryTable } from "@/components/parent/session-history-table";
 import { AccuracyChart } from "@/components/parent/accuracy-chart";
 import { PrivacyControls } from "@/components/parent/privacy-controls";
+import { OnboardingChecklist } from "@/components/onboarding-checklist";
 import {
   pauseChild,
   updateChildLeaderboardOptOut,
@@ -164,6 +165,21 @@ export default async function ParentDashboardPage({
 
   return (
     <div className="flex flex-col gap-8">
+      <OnboardingChecklist
+        storageKey="onboarding-dismissed-parent"
+        title="Getting started"
+        items={[
+          { label: "Add your first child", href: "/parent/children/new", done: true },
+          {
+            label: `Explore ${selectedChild.name}'s settings & controls`,
+            href: `/parent/children/${childId}`,
+            done: false,
+          },
+        ]}
+        helpHref="/parent/help"
+        helpLabel="Parent help & FAQ"
+      />
+
       <WeekSummaryStrip
         summary={weekSummary}
         subjectsStarted={subjectsStarted}

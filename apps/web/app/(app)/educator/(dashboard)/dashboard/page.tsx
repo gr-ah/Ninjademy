@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getStaffSchool, getClassesForSchool } from "@/lib/queries/schools";
+import { OnboardingChecklist } from "@/components/onboarding-checklist";
 
 export default async function EducatorDashboardPage() {
   const profile = await getProfile();
@@ -27,10 +28,29 @@ export default async function EducatorDashboardPage() {
     </div>
   ) : null;
 
+  const onboardingChecklist = (
+    <OnboardingChecklist
+      storageKey="onboarding-dismissed-educator"
+      title="Getting started"
+      items={[
+        { label: "Create your school", href: "/educator/dashboard", done: true },
+        { label: "Create your first class", href: "/educator/classes/new", done: classes.length > 0 },
+        {
+          label: "Add students to a class",
+          href: "/educator/roster/add",
+          done: classes.some((c) => c.studentCount > 0),
+        },
+      ]}
+      helpHref="/educator/help"
+      helpLabel="Educator help & FAQ"
+    />
+  );
+
   if (classes.length === 0) {
     return (
       <div className="flex flex-col gap-4">
         {pendingNotice}
+        {onboardingChecklist}
         <div className="flex flex-col gap-3 p-8 max-w-sm" style={card}>
           <h1 className="text-lg font-semibold text-kid-text">No classes yet</h1>
           <p className="text-sm text-kid-text-secondary">Create a class to start building your roster.</p>
@@ -48,6 +68,7 @@ export default async function EducatorDashboardPage() {
   return (
     <div className="flex flex-col gap-5">
       {pendingNotice}
+      {onboardingChecklist}
       <div className="flex items-center justify-between">
         <h1 className="text-base font-semibold text-kid-text">Classes</h1>
         <Link

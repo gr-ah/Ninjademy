@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { CreateChildForm } from "@/components/parent/create-child-form";
@@ -105,19 +105,18 @@ describe("CreateChildForm", () => {
   describe("starting belts (Pro-gated)", () => {
     it("does not render the belt picker when hasPro is false", () => {
       render(<CreateChildForm hasPro={false} />);
-      expect(screen.queryByRole("radiogroup", { name: "Math" })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Math")).not.toBeInTheDocument();
     });
 
     it("does not render the belt picker by default (hasPro omitted)", () => {
       render(<CreateChildForm />);
-      expect(screen.queryByRole("radiogroup", { name: "Math" })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Math")).not.toBeInTheDocument();
     });
 
     it("renders a belt picker per subject, defaulting to White Belt, when hasPro is true", () => {
       render(<CreateChildForm hasPro={true} />);
       for (const subject of ["Math", "Reading", "Science", "Writing", "Coding"]) {
-        const group = screen.getByRole("radiogroup", { name: subject });
-        expect(within(group).getByRole("radio", { name: "White Belt" })).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByLabelText(subject)).toHaveValue("0");
       }
     });
 
@@ -142,8 +141,7 @@ describe("CreateChildForm", () => {
       mockCreateChildAccount.mockResolvedValue({ error: null });
       render(<CreateChildForm hasPro={true} />);
       await fillRequired();
-      const mathGroup = screen.getByRole("radiogroup", { name: "Math" });
-      await userEvent.click(within(mathGroup).getByRole("radio", { name: "Yellow Belt" })); // -> level 11
+      await userEvent.selectOptions(screen.getByLabelText("Math"), "1"); // Yellow Belt -> level 11
       await userEvent.click(screen.getByRole("button", { name: "Create account" }));
       expect(mockCreateChildAccount).toHaveBeenCalledWith(
         "Alex",

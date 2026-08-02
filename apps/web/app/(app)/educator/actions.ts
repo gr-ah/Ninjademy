@@ -1,6 +1,5 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
 import { createClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { getProfile } from "@/lib/auth";
@@ -12,13 +11,17 @@ import {
   getStaffSchool,
   getStaffRole,
 } from "@/lib/queries/schools";
-import { resetSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
-import { isValidUsername, usernameToEmail, generateUsernameCandidate } from "@/lib/username";
+import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 import { needsMfaStepUp } from "@/lib/mfa";
 import { MAX_BULK_IMPORT_ROWS } from "@/lib/csv";
+import {
+  createStudentAccountCore,
+  generateTemporaryPassword,
+  type StartingLevels,
+  type CreateStudentResult,
+} from "@/lib/student-account";
 
 const MFA_STEP_UP_ERROR = "Please verify your authenticator app code, then try again.";
-const MAX_USERNAME_ATTEMPTS = 20;
 // Matches the schools/classes name CHECK constraints added in
 // 068_school_class_name_length.sql — enforced here too so a too-long name
 // surfaces as a friendly error instead of a raw Postgres constraint message.
@@ -42,100 +45,6 @@ async function blockedByMfaStepUp(supabase: Awaited<ReturnType<typeof createClie
   } catch {
     return true;
   }
-}
-
-// Server-generated only, never typed by a human — length/charset just needs
-// to satisfy whatever the login form accepts, not be memorable.
-function generateTemporaryPassword(): string {
-  return randomBytes(12).toString("base64url").slice(0, 16);
-}
-
-interface CreateStudentResult {
-  error: string | null;
-  studentId?: string;
-  username?: string;
-  temporaryPassword?: string;
-}
-
-// A subject's chosen starting level, keyed by Subject — omitted subjects
-// stay at the trigger's default (White Belt Level 1).
-export type StartingLevels = Partial<Record<Subject, number>>;
-
-// Shared by both the single-add form and bulkCreateStudents. Always tries a
-// fresh username candidate per attempt; only gives up early on a fixed
-// recoveryEmail collision (retrying wouldn't change that email), but keeps
-// retrying past a username-only collision even when a recoveryEmail is set.
-async function createStudentAccountCore(
-  admin: ReturnType<typeof createAdminClient>,
-  classId: string,
-  name: string,
-  recoveryEmail?: string,
-  startingLevels?: StartingLevels
-): Promise<CreateStudentResult> {
-  const trimmedName = name.trim();
-  if (!trimmedName) return { error: "Enter a name" };
-  const password = generateTemporaryPassword();
-  const cleanRecoveryEmail =
-    recoveryEmail && recoveryEmail.includes("@") ? recoveryEmail.trim().toLowerCase() : undefined;
-
-  let lastError = "Failed to create account";
-
-  for (let attempt = 0; attempt < MAX_USERNAME_ATTEMPTS; attempt++) {
-    const candidate = generateUsernameCandidate(trimmedName, attempt);
-    if (!isValidUsername(candidate)) continue;
-
-    const authEmail = cleanRecoveryEmail ?? usernameToEmail(candidate);
-    const { data: authData, error: authError } = await admin.auth.admin.createUser({
-      email: authEmail,
-      password,
-      email_confirm: true,
-      user_metadata: { name: trimmedName },
-    });
-
-    if (authError || !authData.user) {
-      lastError = authError?.message ?? "Failed to create account";
-      if (cleanRecoveryEmail) break;
-      continue;
-    }
-
-    const { data: updated, error: updateError } = await admin
-      .from("users")
-      .update({ name: trimmedName, username: candidate, role: "student" })
-      .eq("id", authData.user.id)
-      .select("id");
-
-    if (updateError || !updated?.length) {
-      await admin.auth.admin.deleteUser(authData.user.id);
-      if ((updateError as { code?: string } | null)?.code === "23505") {
-        lastError = "That username is taken — try another.";
-        continue;
-      }
-      return { error: "Failed to finish creating the account" };
-    }
-
-    const { error: rosterError } = await admin
-      .from("class_students")
-      .insert({ class_id: classId, student_id: authData.user.id });
-    if (rosterError) {
-      await admin.auth.admin.deleteUser(authData.user.id);
-      return { error: "Failed to add the student to the class" };
-    }
-
-    if (startingLevels) {
-      for (const [subject, level] of Object.entries(startingLevels) as [Subject, number][]) {
-        if (level <= 1) continue; // White Belt Level 1 already matches the trigger's default
-        const { error } = await upsertSubjectLevel(authData.user.id, subject, level, 0);
-        // Best-effort: never block/roll back account creation over a belt-seed
-        // failure — same "never block signup" posture as handle_new_user's own
-        // exception swallowing. Worst case the student starts at White Belt.
-        if (error) console.error(`Failed to seed starting belt for ${subject}`, error);
-      }
-    }
-
-    return { error: null, studentId: authData.user.id, username: candidate, temporaryPassword: password };
-  }
-
-  return { error: lastError };
 }
 
 // ── School lifecycle ────────────────────────────────────────────────────────

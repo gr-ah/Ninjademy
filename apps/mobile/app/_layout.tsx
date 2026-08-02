@@ -4,7 +4,7 @@ import { useThemeStore } from "@/lib/theme-store";
 import { registerPushToken, routeFromNotification } from "@/lib/notifications";
 import { syncOfflineQueue } from "@/lib/sync";
 import { useTheme, type Colors } from "@/lib/theme";
-import type { ThemePreference } from "@ninjademy/types";
+import type { ThemePreference, User } from "@ninjademy/types";
 import NetInfo from "@react-native-community/netinfo";
 import * as Linking from "expo-linking";
 import * as LocalAuthentication from "expo-local-authentication";
@@ -115,7 +115,7 @@ export default function RootLayout() {
                     useAuthStore.getState().session?.user.id === sessionUserId
                   ) {
                     applyProfile({
-                      role: data.role as "student" | "parent" | "admin",
+                      role: data.role as User["role"],
                       parentId: (data.parent_id as string | null) ?? null,
                       birthMonth: (data.birth_month as number | null) ?? null,
                       birthYear: (data.birth_year as number | null) ?? null,
@@ -217,6 +217,13 @@ export default function RootLayout() {
     if (isLoading || !session || role !== "parent") return;
     const inParent = segments[0] === "(parent)";
     if (!inParent) router.replace("/(parent)/dashboard");
+  }, [role, isLoading, session, segments]);
+
+  // Route educators to their own class list once the async role fetch resolves.
+  useEffect(() => {
+    if (isLoading || !session || role !== "educator") return;
+    const inEducator = segments[0] === "(educator)";
+    if (!inEducator) router.replace("/(educator)/classes");
   }, [role, isLoading, session, segments]);
 
   return (

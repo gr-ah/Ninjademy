@@ -84,7 +84,7 @@ export function SubjectLevelGrid({ levels, childId, childName }: SubjectLevelGri
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span
-                  className="text-sm font-bold px-2 py-0.5 rounded-full"
+                  className="text-sm font-bold text-center px-2.5 py-1 rounded-xl leading-snug"
                   style={{ background: belt.hex, color: readableTextOn(belt.hex) }}
                 >
                   {subject === "coding"

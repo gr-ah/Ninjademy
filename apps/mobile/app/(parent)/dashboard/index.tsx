@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/lib/store";
+import { useRouter } from "expo-router";
 import { SUBJECT_CONFIG, SUBJECTS } from "@/lib/subject-config";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
 import { getChildren, getChildSubjectLevels, getChildRecentSessions } from "@/lib/queries/parent";
@@ -28,6 +29,7 @@ function formatDate(iso: string): string {
 
 export default function ParentDashboardScreen() {
   const user = useAuthStore((s) => s.user);
+  const router = useRouter();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [children, setChildren] = useState<ChildRow[]>([]);
@@ -162,7 +164,9 @@ export default function ParentDashboardScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.emptyText}>No children linked yet.</Text>
-        <Text style={styles.emptySubtext}>Add a child from the web dashboard.</Text>
+        <Pressable onPress={() => router.push("/(parent)/add-child")} style={styles.addChildBtn}>
+          <Text style={styles.addChildBtnText}>+ Add child</Text>
+        </Pressable>
       </View>
     );
   }
@@ -183,6 +187,9 @@ export default function ParentDashboardScreen() {
             {child.paused && <Text style={styles.pausedDot}> ·</Text>}
           </Pressable>
         ))}
+        <Pressable onPress={() => router.push("/(parent)/add-child")} style={styles.chip}>
+          <Text style={styles.chipText}>+ Add child</Text>
+        </Pressable>
       </ScrollView>
 
       {selectedChild && (
@@ -290,7 +297,13 @@ const makeStyles = (c: Colors) =>
   center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
   errorText: { color: c.error, fontSize: 13, textAlign: "center" },
   emptyText: { color: c.text, fontSize: 14, fontWeight: "600" },
-  emptySubtext: { color: c.textMuted, fontSize: 12 },
+  addChildBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: c.brand,
+  },
+  addChildBtnText: { fontSize: 13, fontWeight: "700", color: c.onBrand },
   retryBtn: {
     paddingHorizontal: 16,
     paddingVertical: 8,

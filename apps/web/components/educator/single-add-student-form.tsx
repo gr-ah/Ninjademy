@@ -4,8 +4,9 @@ import { useState } from "react";
 import type { Subject } from "@ninjademy/types";
 import { createStudentAccount } from "@/app/(app)/educator/actions";
 import { CopyField } from "@/components/parent/copy-field";
-import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
-import { BELTS, levelForBeltIndex } from "@/lib/belts";
+import { SUBJECTS } from "@/lib/subject-config";
+import { levelForBeltIndex } from "@/lib/belts";
+import { BeltPickerGroup } from "@/components/belt-picker";
 
 const inputClass =
   "px-4 py-2.5 rounded-full bg-kid-surface-sunken border-none text-sm text-kid-text placeholder:text-kid-text-tertiary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50";
@@ -104,30 +105,11 @@ export function SingleAddStudentForm({ classId }: { classId: string }) {
       </div>
       <div className="flex flex-col gap-1">
         <span className="text-xs text-kid-text-tertiary">Starting belts (optional)</span>
-        <div className="grid grid-cols-2 gap-2">
-          {SUBJECTS.map((subject) => (
-            <div key={subject} className="flex flex-col gap-1">
-              <label htmlFor={`belt-${subject}`} className="text-[11px] text-kid-text-tertiary">
-                {SUBJECT_CONFIG[subject].label}
-              </label>
-              <select
-                id={`belt-${subject}`}
-                value={beltIndices[subject]}
-                onChange={(e) =>
-                  setBeltIndices((prev) => ({ ...prev, [subject]: Number(e.target.value) }))
-                }
-                disabled={loading}
-                className={inputClass}
-              >
-                {BELTS.map((belt, i) => (
-                  <option key={belt.name} value={i}>
-                    {belt.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </div>
+        <BeltPickerGroup
+          beltIndices={beltIndices}
+          onChange={(subject, i) => setBeltIndices((prev) => ({ ...prev, [subject]: i }))}
+          disabled={loading}
+        />
       </div>
       {error && <p className="text-xs text-error">{error}</p>}
       <button

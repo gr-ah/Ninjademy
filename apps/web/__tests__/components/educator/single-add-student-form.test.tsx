@@ -20,13 +20,11 @@ describe("SingleAddStudentForm", () => {
     });
   });
 
-  it("defaults every subject's belt select to White Belt", () => {
+  it("defaults every subject's belt picker to White Belt", () => {
     render(<SingleAddStudentForm classId="class-1" />);
-    expect(screen.getByLabelText("Math")).toHaveValue("0");
-    expect(screen.getByLabelText("Reading")).toHaveValue("0");
-    expect(screen.getByLabelText("Science")).toHaveValue("0");
-    expect(screen.getByLabelText("Writing")).toHaveValue("0");
-    expect(screen.getByLabelText("Coding")).toHaveValue("0");
+    for (const subject of ["Math", "Reading", "Science", "Writing", "Coding"]) {
+      expect(screen.getByLabelText(subject)).toHaveValue("0");
+    }
   });
 
   it("submits White Belt (level 1) for every subject when nothing is changed", async () => {
@@ -57,7 +55,7 @@ describe("SingleAddStudentForm", () => {
     });
   });
 
-  it("resets the belt selects back to White Belt after a successful submit", async () => {
+  it("resets the belt pickers back to White Belt after a successful submit", async () => {
     render(<SingleAddStudentForm classId="class-1" />);
     await userEvent.type(screen.getByLabelText("Name"), "Ava Chen");
     await userEvent.selectOptions(screen.getByLabelText("Math"), "1");

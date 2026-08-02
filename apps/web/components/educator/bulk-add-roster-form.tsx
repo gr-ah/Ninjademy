@@ -111,9 +111,21 @@ export function BulkAddRosterForm({ classId }: { classId: string }) {
                     <td className="px-3 py-2 text-kid-text-tertiary">{row.recoveryEmail ?? "—"}</td>
                     {SUBJECTS.map((subject) => {
                       const level = row.startingLevels?.[subject];
+                      const belt = level ? getBeltForLevel(level) : null;
                       return (
                         <td key={subject} className="px-3 py-2 text-kid-text-tertiary">
-                          {level ? getBeltForLevel(level).name : "—"}
+                          {belt ? (
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                aria-hidden="true"
+                                className="inline-block w-2 h-2 rounded-full shrink-0"
+                                style={{ background: belt.swatch ?? belt.hex }}
+                              />
+                              {belt.name}
+                            </span>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                       );
                     })}

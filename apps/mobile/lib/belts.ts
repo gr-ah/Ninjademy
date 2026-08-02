@@ -98,6 +98,11 @@ export function getLevelWithinBelt(level: number): number {
   return ((level - 1) % LEVELS_PER_BELT) + 1;
 }
 
+/** First level of the given belt index (0 -> 1, 1 -> 11, ...). Mirrors web's lib/belts.ts. */
+export function levelForBeltIndex(beltIndex: number): number {
+  return beltIndex * LEVELS_PER_BELT + 1;
+}
+
 // Maps a user level (1–100) to a curriculum difficulty tier (1–11). The
 // question bank has 11 tiers (docs/NinjademyProjectK7ExplorationReport.md
 // §3-4) but there are only 10 belts, so Black Belt (the last belt) is split

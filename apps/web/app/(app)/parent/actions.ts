@@ -13,15 +13,12 @@ import {
   setChildLeaderboardOptOut,
   setChildHintsDisabled,
   getChildren,
-  getEntitlement,
 } from "@/lib/queries/users";
-import { resetSubjectLevel, upsertSubjectLevel } from "@/lib/queries/subject-levels";
+import { resetSubjectLevel } from "@/lib/queries/subject-levels";
 import { hashPasscode, verifyPasscode } from "@/lib/passcode";
 import { DELEGATE_COOKIE, DELEGATE_COOKIE_OPTIONS } from "@/lib/delegate";
-import { parseBirthInput } from "@/lib/age";
-import { isValidUsername, normalizeUsername, usernameToEmail } from "@/lib/username";
 import { needsMfaStepUp } from "@/lib/mfa";
-import { isBillingEnabled, hasProAccess } from "@/lib/entitlements";
+import { createChildAccountCore } from "@/lib/child-account";
 
 const MFA_STEP_UP_ERROR = "Please verify your authenticator app code, then try again.";
 
@@ -64,101 +61,22 @@ export async function createChildAccount(
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
-  if (profile.role !== "parent") return { error: "Not a parent account" };
 
-  if (!isValidUsername(username)) {
-    return { error: "Usernames are 3–20 letters, numbers, or underscores." };
-  }
-  const normalizedUsername = normalizeUsername(username);
-
-  // Birth month/year is optional but, when supplied, must be valid — the parent
-  // attests the child's age here (children skip the self-signup age gate).
-  const birth = parseBirthInput(birthMonth, birthYear);
-  if ((birthMonth !== undefined || birthYear !== undefined) && !birth) {
-    return { error: "Enter a valid birth month and year" };
-  }
-
-  const admin = createAdminClient();
-
-  // Starting belts are a Pro perk — re-verify server-side rather than
-  // trusting the client's hasPro-gated form, since a stale/forged request
-  // could otherwise smuggle this past a free parent.
-  if (startingLevels && Object.keys(startingLevels).length > 0) {
-    const entitlement = isBillingEnabled() ? await getEntitlement(admin, profile.id) : null;
-    if (!entitlement || !hasProAccess(entitlement)) startingLevels = undefined;
-  }
-
-  // Children have no email of their own — the auth email is a synthetic address
-  // derived from the username, unless the parent supplies a recovery email.
-  const authEmail =
-    recoveryEmail && recoveryEmail.includes("@")
-      ? recoveryEmail.trim().toLowerCase()
-      : usernameToEmail(normalizedUsername);
-
-  const { data: authData, error: authError } = await admin.auth.admin.createUser({
-    email: authEmail,
+  const result = await createChildAccountCore({
+    parentId: profile.id,
+    parentRole: profile.role,
+    name,
+    username,
     password,
-    email_confirm: true,
-    user_metadata: { name },
+    birthMonth,
+    birthYear,
+    consentToken,
+    recoveryEmail,
+    startingLevels,
   });
 
-  if (authError || !authData.user) {
-    return { error: authError?.message ?? "Failed to create account" };
-  }
-
-  // The handle_new_user trigger fires and creates the public.users row without
-  // name/parent_id/username. Set them via service role — this UPDATE (unlike the
-  // error-swallowing trigger) surfaces a duplicate username as a 23505.
-  const { data: updated, error: updateError } = await admin
-    .from("users")
-    .update({
-      name,
-      username: normalizedUsername,
-      parent_id: profile.id,
-      role: "student",
-      ...(birth ? { birth_month: birth.birthMonth, birth_year: birth.birthYear } : {}),
-    })
-    .eq("id", authData.user.id)
-    .select("id");
-
-  if (updateError || !updated?.length) {
-    // Clean up auth user if profile update fails
-    const { error: deleteError } = await admin.auth.admin.deleteUser(authData.user.id);
-    if (deleteError) {
-      console.error("Failed to clean up dangling auth user", authData.user.id, deleteError.message);
-    }
-    if ((updateError as { code?: string } | null)?.code === "23505") {
-      return { error: "That username is taken — try another." };
-    }
-    return { error: "Failed to link child account" };
-  }
-
-  if (startingLevels) {
-    for (const [subject, level] of Object.entries(startingLevels) as [Subject, number][]) {
-      if (level <= 1) continue; // White Belt Level 1 already matches the trigger's default
-      const { error } = await upsertSubjectLevel(authData.user.id, subject, level, 0);
-      // Best-effort: never block/roll back account creation over a belt-seed
-      // failure — same posture as the equivalent educator flow.
-      if (error) console.error(`Failed to seed starting belt for ${subject}`, error);
-    }
-  }
-
-  // When this child completes a parental-consent request, close it out and link
-  // the consent record to the new child account.
-  if (consentToken) {
-    await admin
-      .from("pending_child_signup")
-      .update({ status: "completed", child_id: authData.user.id })
-      .eq("token", consentToken);
-    await admin
-      .from("parental_consent")
-      .update({ child_id: authData.user.id })
-      .eq("parent_id", profile.id)
-      .is("child_id", null);
-  }
-
-  revalidatePath("/parent/dashboard");
-  return { error: null };
+  if (!result.error) revalidatePath("/parent/dashboard");
+  return result;
 }
 
 export async function pauseChild(childId: string, paused: boolean) {

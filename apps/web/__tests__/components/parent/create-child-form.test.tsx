@@ -103,23 +103,21 @@ describe("CreateChildForm", () => {
   });
 
   describe("starting belts (Pro-gated)", () => {
-    it("does not render belt selects when hasPro is false", () => {
+    it("does not render the belt picker when hasPro is false", () => {
       render(<CreateChildForm hasPro={false} />);
       expect(screen.queryByLabelText("Math")).not.toBeInTheDocument();
     });
 
-    it("does not render belt selects by default (hasPro omitted)", () => {
+    it("does not render the belt picker by default (hasPro omitted)", () => {
       render(<CreateChildForm />);
       expect(screen.queryByLabelText("Math")).not.toBeInTheDocument();
     });
 
-    it("renders a belt select per subject, defaulting to White Belt, when hasPro is true", () => {
+    it("renders a belt picker per subject, defaulting to White Belt, when hasPro is true", () => {
       render(<CreateChildForm hasPro={true} />);
-      expect(screen.getByLabelText("Math")).toHaveValue("0");
-      expect(screen.getByLabelText("Reading")).toHaveValue("0");
-      expect(screen.getByLabelText("Science")).toHaveValue("0");
-      expect(screen.getByLabelText("Writing")).toHaveValue("0");
-      expect(screen.getByLabelText("Coding")).toHaveValue("0");
+      for (const subject of ["Math", "Reading", "Science", "Writing", "Coding"]) {
+        expect(screen.getByLabelText(subject)).toHaveValue("0");
+      }
     });
 
     it("submits White Belt (level 1) for every subject when hasPro but nothing is changed", async () => {

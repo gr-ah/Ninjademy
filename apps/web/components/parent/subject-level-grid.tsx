@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { Subject } from "@ninjademy/types";
 import { SUBJECTS, XP_PER_LEVEL, SUBJECT_CONFIG } from "@/lib/subject-config";
-import { BELTS, getBeltForLevel, getBeltIndexForLevel, getLevelWithinBelt, LEVELS_PER_BELT, readableTextOn } from "@/lib/belts";
+import { BELTS, getBeltForLevel, getBeltIndexForLevel, getBeltDifficulty, getLevelWithinBelt, LEVELS_PER_BELT, readableTextOn } from "@/lib/belts";
+import { getCurriculumTier } from "@/lib/curriculum";
 import { groupSubjectsByGrade, gradeLabel } from "@/lib/curriculum-grade-groups";
 import { PlayAsSubjectModal } from "@/components/parent/play-as-subject-modal";
 
@@ -81,12 +82,14 @@ export function SubjectLevelGrid({ levels, childId, childName }: SubjectLevelGri
                   <Icon />
                 </span>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex flex-col gap-1">
                 <span
-                  className="text-sm font-bold px-2 py-0.5 rounded-full whitespace-nowrap"
+                  className="w-full text-sm font-bold text-center px-2.5 py-1 rounded-xl leading-snug"
                   style={{ background: belt.hex, color: readableTextOn(belt.hex) }}
                 >
-                  {belt.name}
+                  {subject === "coding"
+                    ? belt.name
+                    : `${belt.name} · ${gradeLabel(getCurriculumTier(subject, getBeltDifficulty(level)).grade)}`}
                 </span>
                 <span className="text-xs text-kid-text-tertiary">Lv {levelWithinBelt}/{LEVELS_PER_BELT}</span>
               </div>

@@ -79,3 +79,10 @@ export const CURRICULUM: Record<Subject, CurriculumTier[]> = {
 export function getCurriculumTier(subject: Subject, tier: number): CurriculumTier {
   return CURRICULUM[subject][tier - 1]!;
 }
+
+// Mirrors apps/web/lib/curriculum-grade-groups.ts's gradeLabel — mobile has
+// no equivalent of that file's grade-band grouping (no parent dashboard
+// summary yet), so just the label formatter is ported here.
+export function gradeLabel(grade: string): string {
+  return grade === "K" ? "Kindergarten" : `Grade ${grade.replace("G", "")}`;
+}

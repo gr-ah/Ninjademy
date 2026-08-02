@@ -22,9 +22,15 @@ Confirmed scope decisions:
 - **Platform: web + mobile**, even though mobile today has *no* educator area
   and *no* child-creation flow at all — this is knowingly building new mobile
   surface, not just porting an existing screen.
-- **Picker interaction:** a Belts/Grades segmented toggle switches every
-  swatch's caption between belt name and grade label (both are the same
-  underlying value — the toggle only changes the caption).
+- **Picker interaction (updated):** originally a Belts/Grades segmented
+  toggle switched every swatch's caption between belt name and grade label.
+  That shipped in PR #423, then was replaced in PR #424 with **one dropdown
+  per subject** whose options combine both in a single label (e.g. "White
+  Belt · Kindergarten", "Yellow Belt · Grade 1") — no toggle, no swatch grid.
+  Coding's dropdown stays belt-name-only since it has no grade mapping. Any
+  remaining phase that ports this picker (mobile) should build the
+  **current** dropdown design, not the original toggle/grid one described in
+  the Phase A write-up below (kept for history).
 
 Because mobile has nothing to attach an educator picker to, this ships in
 three phases as separate PRs:
@@ -43,6 +49,32 @@ already stores the result, and Pro-entitlement re-checks already exist
 server-side.
 
 ## Phase A — Web: shared visual belt/grade picker
+
+**Status: shipped, then redesigned.** PR #423 shipped the toggle/swatch-grid
+design described below. PR #424 replaced it with a per-subject `<select>`
+dropdown — see "Current design" immediately after this subsection for what
+`apps/web/components/belt-picker.tsx` actually looks like today. The
+toggle/grid spec is kept only as history; don't port it to mobile.
+
+### Current design (as of PR #424)
+
+`BeltPicker` renders one native `<select id="belt-picker-{subject}">` per
+subject, `<label htmlFor>` set to `SUBJECT_CONFIG[subject].label`. Each of
+the 10 `<option value={i}>` is labeled `${belt.name} · ${gradeFor(subject,
+i)}` (e.g. "White Belt · Kindergarten"), except for `subject === "coding"`
+where the label is `belt.name` alone — same suppression rule as before, just
+applied to the option text instead of a caption. `gradeFor` reuses
+`gradeLabel` from `lib/curriculum-grade-groups.ts` (not a raw `tier.grade`
+string — that formatter didn't exist when Phase A originally shipped but
+does now, see `subject-level-grid.tsx`/`student-subject-grid.tsx`'s "Belt ·
+Grade X" pill convention). `BeltPickerGroup` just lays out one `BeltPicker`
+per subject in a `grid-cols-2` — it no longer owns any caption-mode state,
+since belt and grade are now one label instead of two views of the same
+value. No swatches, no toggle, no radiogroup/roving-tabindex keyboard
+handling — a native `<select>` gets keyboard and screen-reader support for
+free.
+
+### Original toggle/grid spec (superseded, kept for history)
 
 ### New component: `apps/web/components/belt-picker.tsx`
 
@@ -187,10 +219,18 @@ and the Pro-gated starting-belt picker.
   empty state / child-chip row (replacing the current dead-end copy) via
   `router.push`.
 - Belt picker: port `BeltPicker`/`BeltPickerGroup` to React Native as
-  `apps/mobile/components/BeltPicker.tsx` — reuse the existing
-  `apps/mobile/components/BeltIcon.tsx` for each swatch's visual (it already
-  renders a colored belt strip) instead of inventing a second belt-visual
-  style. Same toggle, same Coding-suppression rule.
+  `apps/mobile/components/BeltPicker.tsx` — matching the **current** web
+  design (per-subject combined "Belt · Grade" dropdown, see Phase A above),
+  not the original toggle/swatch-grid spec. React Native has no native
+  `<select>`; since the repo has no picker dependency yet
+  (`@react-native-picker/picker` etc. would need approval per CLAUDE.md),
+  build the option list as a `Pressable` that opens a `Modal` with one row
+  per belt (label same as web: `${belt.name} · ${gradeFor(...)}`, belt-only
+  for Coding) — no swatches or segmented toggle needed. **Note:** an earlier
+  draft of this component (`apps/mobile/components/BeltPicker.tsx`,
+  uncommitted on `feat/mobile-add-child-flow`) still implements the
+  superseded toggle/grid version and needs to be rebuilt against this
+  design before that branch ships.
 - **New required file:** `apps/mobile/lib/curriculum.ts` — mobile has
   `getBeltDifficulty` already (mirrored in `apps/mobile/lib/belts.ts`) but
   has no curriculum-tier→grade table at all. Port `CURRICULUM`/
@@ -268,13 +308,13 @@ doesn't fit. Single-add only on mobile.
 ## Verification
 
 - **Web unit tests** (`cd apps/web && npx vitest run`):
-  - New `apps/web/__tests__/components/belt-picker.test.tsx` — toggle
-    switches captions without changing selection; click sets the right belt
-    index; Coding-subject suppression in grades mode; radiogroup/radio roles
-    and `aria-checked` present.
-  - Update `create-child-form.test.tsx` / `single-add-student-form.test.tsx`
-    — replace `getByLabelText`+`selectOptions` belt queries with
-    `getByRole("radio", ...)` scoped to each subject's radiogroup.
+  - `apps/web/__tests__/components/belt-picker.test.tsx` (done, PR #424) —
+    each subject's dropdown defaults to White Belt; options combine belt +
+    grade except Coding (belt-only); `onChange` fires with the selected
+    index; one option per belt for every subject.
+  - `create-child-form.test.tsx` / `single-add-student-form.test.tsx` (done,
+    PR #424) — use `getByLabelText(subject)` + `selectOptions` against the
+    dropdown, same query shape as before Phase A ever shipped.
   - Update `subject-level-grid.test.tsx` (and add a new test file for
     `student-subject-grid.tsx`, which has none today) — assert the `· Grade
     X` suffix appears and is suppressed for Coding.
@@ -283,11 +323,13 @@ doesn't fit. Single-add only on mobile.
 - **Typecheck/lint**: `npm run typecheck && npm run lint` from repo root
   after each phase.
 - **Manual/visual (required):**
-  - Web: `npm run dev:web`, click through both forms, toggle Belts/Grades,
-    verify swatch colors/contrast and that long "Black Stripe Belt · Grade
-    G6-7" captions don't overflow the parent/educator card grid. Run the
-    `accessibility-audit` skill against the new picker specifically, since
-    this is a real-adult-user control (keyboard nav, screen reader labels).
+  - Web: `npm run dev:web`, click through both forms, verify the combined
+    "Belt · Grade" dropdown options render fully (long ones like "Black
+    Stripe Belt · Grade 6" shouldn't get clipped) and Coding's dropdown stays
+    belt-only. Run the `accessibility-audit` skill against the new picker
+    specifically, since this is a real-adult-user control (keyboard nav,
+    screen reader labels) — though a native `<select>` should need little
+    beyond a label/id check.
   - Mobile: per `docs/MOBILE_E2E.md`, boot a simulator and manually run the
     new parent add-child flow and (once Phase C ships) the educator sign-in
     → class list → add-student flow. Author new Maestro flow files for both

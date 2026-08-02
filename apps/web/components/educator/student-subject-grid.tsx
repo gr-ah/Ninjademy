@@ -75,9 +75,9 @@ export function StudentSubjectGrid({ levels }: Props) {
                   <Icon />
                 </span>
               </div>
-              <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex flex-col gap-1">
                 <span
-                  className="text-sm font-bold text-center px-2.5 py-1 rounded-xl leading-snug"
+                  className="w-full text-sm font-bold text-center px-2.5 py-1 rounded-xl leading-snug"
                   style={{ background: belt.hex, color: readableTextOn(belt.hex) }}
                 >
                   {subject === "coding"

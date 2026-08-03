@@ -34,6 +34,7 @@ import {
   createClass,
   updateClass,
   updateSchoolBranding,
+  acceptStaffInvite,
 } from "@/app/(app)/educator/actions";
 
 // A chainable mock that resolves to `result` when awaited or when a
@@ -399,6 +400,13 @@ describe("createStudentAccount", () => {
     expect(result.error).toBe("Not your class");
   });
 
+  it("returns error when the caller's school has been disabled", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...educatorProfile, schoolDisabled: true } as never);
+    const result = await createStudentAccount("class-1", "Ava Chen");
+    expect(result.error).toMatch(/disabled/i);
+    expect(verifyClassOwnership).not.toHaveBeenCalled();
+  });
+
   it("returns error when auth user creation fails", async () => {
     vi.mocked(createAdminClient).mockReturnValue(
       makeAdminClient({ createUser: { data: { user: null }, error: { message: "email taken" } } }) as never
@@ -459,6 +467,15 @@ describe("bulkCreateStudents", () => {
     expect(results.every((r) => r.status === "error" && r.error === "Not your class")).toBe(true);
   });
 
+  it("returns one error row per input row when the caller's school has been disabled", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...educatorProfile, schoolDisabled: true } as never);
+    const rows = [{ name: "Ava" }, { name: "Liam" }];
+    const results = await bulkCreateStudents("class-1", rows);
+    expect(results).toHaveLength(2);
+    expect(results.every((r) => r.status === "error" && /disabled/i.test(r.error ?? ""))).toBe(true);
+    expect(verifyClassOwnership).not.toHaveBeenCalled();
+  });
+
   it("threads per-row startingLevels to that row's account creation", async () => {
     const rows = [{ name: "Ava", startingLevels: { math: 11 } }, { name: "Liam" }];
     const results = await bulkCreateStudents("class-1", rows);
@@ -509,6 +526,67 @@ describe("pauseStudent", () => {
     vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
     await pauseStudent("student-1", true);
     expect(adminMock.from).toHaveBeenCalledWith("users");
+  });
+
+  it("does nothing when the caller's school has been disabled", async () => {
+    vi.mocked(getProfile).mockResolvedValue({ ...educatorProfile, schoolDisabled: true } as never);
+    const adminMock = makeAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    await pauseStudent("student-1", true);
+    expect(verifyStudentAccess).not.toHaveBeenCalled();
+    expect(adminMock.from).not.toHaveBeenCalledWith("users");
+  });
+});
+
+// ── acceptStaffInvite ─────────────────────────────────────────────────────────
+// Unlike every other action here, this one must NOT check the caller's own
+// profile.schoolDisabled — a first-time invitee usually has no school of
+// their own yet, so that would always resolve false. It has to check the
+// invite's *target* school instead.
+
+describe("acceptStaffInvite", () => {
+  const validInvite = {
+    id: "invite-1",
+    school_id: "school-1",
+    email: "teacher@example.com",
+    staff_role: "member",
+    status: "pending",
+    expires_at: "2099-01-01T00:00:00Z",
+    invited_by: "owner-1",
+  };
+
+  function makeInviteAdminClient({
+    invite = validInvite,
+    school = { disabled_at: null as string | null },
+  }: { invite?: unknown; school?: { disabled_at: string | null } } = {}) {
+    return {
+      from: vi.fn((table: string) => {
+        if (table === "pending_school_staff_invite") return chain({ data: invite, error: null });
+        if (table === "schools") return chain({ data: school, error: null });
+        if (table === "school_staff") return chain({ data: null, error: null }); // no existing membership
+        if (table === "users") return chain({ error: null });
+        return chain({ data: null, error: null });
+      }),
+    };
+  }
+
+  beforeEach(() => {
+    vi.mocked(getProfile).mockResolvedValue({ ...educatorProfile, role: "student" } as never);
+  });
+
+  it("rejects joining a disabled school even though the invitee's own profile.schoolDisabled is false", async () => {
+    const adminMock = makeInviteAdminClient({ school: { disabled_at: "2026-01-01T00:00:00Z" } });
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await acceptStaffInvite("token-1");
+    expect(result.error).toMatch(/disabled/i);
+    expect(adminMock.from).not.toHaveBeenCalledWith("school_staff");
+  });
+
+  it("succeeds when the target school is not disabled", async () => {
+    const adminMock = makeInviteAdminClient();
+    vi.mocked(createAdminClient).mockReturnValue(adminMock as never);
+    const result = await acceptStaffInvite("token-1");
+    expect(result.error).toBeNull();
   });
 });
 

@@ -22,6 +22,15 @@ import {
 } from "@/lib/student-account";
 
 const MFA_STEP_UP_ERROR = "Please verify your authenticator app code, then try again.";
+// schoolDisabled is resolved by getProfile() (apps/web/lib/auth.ts) and
+// already blocks every (app) page render (app/(app)/layout.tsx), but that's
+// a UI-layer redirect only — it never stopped a direct action/API call. Every
+// mutation below re-checks it explicitly so a disabled school truly can't be
+// modified through any path, not just the dashboard. Deliberately does NOT
+// check schoolPendingApproval — per getProfile()'s own contract, staff keep
+// full access to set up their school while pending; only students are gated
+// on that (see (kid)/dashboard and (kid)/play/* routes).
+const SCHOOL_DISABLED_ERROR = "Your school's access has been disabled. Contact Ninjademy support for help.";
 // Matches the schools/classes name CHECK constraints added in
 // 068_school_class_name_length.sql — enforced here too so a too-long name
 // surfaces as a friendly error instead of a raw Postgres constraint message.
@@ -102,6 +111,7 @@ export async function updateSchoolBranding(
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const role = await getStaffRole(supabase, profile.id);
   if (role !== "owner") return { error: "Only the School Admin can update branding" };
@@ -135,6 +145,7 @@ export async function uploadSchoolLogo(
 ): Promise<{ error: string | null; url?: string }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const role = await getStaffRole(supabase, profile.id);
   if (role !== "owner") return { error: "Only the School Admin can update branding" };
@@ -179,6 +190,7 @@ export async function uploadSchoolLogo(
 export async function updateEducatorName(name: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const { error } = await supabase.from("users").update({ name }).eq("id", profile.id);
   if (error) return { error: error.message };
@@ -189,6 +201,7 @@ export async function updateEducatorName(name: string): Promise<{ error: string 
 export async function updateEducatorEmail(email: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const { error } = await supabase.auth.updateUser({ email });
@@ -207,6 +220,7 @@ export async function createClass(
 ): Promise<{ error: string | null; classId?: string }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const school = await getStaffSchool(supabase, profile.id);
   if (!school) return { error: "Create a school first" };
@@ -259,6 +273,7 @@ export async function updateClass(
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const owns = await verifyClassOwnership(supabase, classId, profile.id);
   if (!owns) return { error: "Not your class" };
@@ -302,6 +317,7 @@ export async function updateClass(
 export async function setClassLeaderboardEnabled(classId: string, enabled: boolean): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const owns = await verifyClassOwnership(supabase, classId, profile.id);
   if (!owns) return { error: "Not your class" };
@@ -315,6 +331,7 @@ export async function setClassLeaderboardEnabled(classId: string, enabled: boole
 export async function deleteClass(classId: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const owns = await verifyClassOwnership(supabase, classId, profile.id);
   if (!owns) return { error: "Not your class" };
@@ -336,6 +353,7 @@ export async function createStudentAccount(
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
   if (profile.role !== "educator") return { error: "Not an educator account" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const owns = await verifyClassOwnership(supabase, classId, profile.id);
   if (!owns) return { error: "Not your class" };
@@ -355,6 +373,9 @@ export async function bulkCreateStudents(
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") {
     return rows.map((row, rowIndex) => ({ rowIndex, name: row.name, status: "error", error: "Unauthorized" }));
+  }
+  if (profile.schoolDisabled) {
+    return rows.map((row, rowIndex) => ({ rowIndex, name: row.name, status: "error", error: SCHOOL_DISABLED_ERROR }));
   }
   if (rows.length > MAX_BULK_IMPORT_ROWS) {
     return rows.map((row, rowIndex) => ({
@@ -402,6 +423,7 @@ export async function removeStudentFromClass(
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   // Matches parent/actions.ts's removeChild, which gates both its
   // soft-unlink and hard-delete branches behind the same step-up check.
@@ -423,6 +445,7 @@ export async function removeStudentFromClass(
 export async function deleteStudentAccount(studentId: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const owns = await verifyStudentAccess(supabase, studentId, profile.id);
@@ -443,6 +466,7 @@ export async function deleteStudentAccount(studentId: string): Promise<{ error: 
 export async function pauseStudent(studentId: string, paused: boolean): Promise<void> {
   const profile = await getProfile();
   if (!profile) return;
+  if (profile.schoolDisabled) return;
   const supabase = await createClient();
   const owns = await verifyStudentAccess(supabase, studentId, profile.id);
   if (!owns) return;
@@ -455,6 +479,7 @@ export async function pauseStudent(studentId: string, paused: boolean): Promise<
 export async function updateStudentLeaderboardOptOut(studentId: string, optOut: boolean): Promise<void> {
   const profile = await getProfile();
   if (!profile) return;
+  if (profile.schoolDisabled) return;
   const supabase = await createClient();
   const owns = await verifyStudentAccess(supabase, studentId, profile.id);
   if (!owns) return;
@@ -467,6 +492,7 @@ export async function updateStudentLeaderboardOptOut(studentId: string, optOut: 
 export async function updateStudentHintsDisabled(studentId: string, disabled: boolean): Promise<void> {
   const profile = await getProfile();
   if (!profile) return;
+  if (profile.schoolDisabled) return;
   const supabase = await createClient();
   const owns = await verifyStudentAccess(supabase, studentId, profile.id);
   if (!owns) return;
@@ -479,6 +505,7 @@ export async function updateStudentHintsDisabled(studentId: string, disabled: bo
 export async function updateStudentName(studentId: string, name: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const owns = await verifyStudentAccess(supabase, studentId, profile.id);
   if (!owns) return { error: "Not your student" };
@@ -495,6 +522,7 @@ export async function resetStudentPassword(
 ): Promise<{ error: string | null; temporaryPassword?: string }> {
   const profile = await getProfile();
   if (!profile) return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const owns = await verifyStudentAccess(supabase, studentId, profile.id);
   if (!owns) return { error: "Not your student" };
@@ -508,6 +536,7 @@ export async function resetStudentPassword(
 export async function resetStudentSubjectProgress(studentId: string, subject: Subject): Promise<void> {
   const profile = await getProfile();
   if (!profile) return;
+  if (profile.schoolDisabled) return;
   const supabase = await createClient();
   const owns = await verifyStudentAccess(supabase, studentId, profile.id);
   if (!owns) return;
@@ -530,6 +559,7 @@ export async function resetStudentSubjectProgress(studentId: string, subject: Su
 export async function resetStudentSessionHistory(studentId: string): Promise<void> {
   const profile = await getProfile();
   if (!profile) return;
+  if (profile.schoolDisabled) return;
   const supabase = await createClient();
   const owns = await verifyStudentAccess(supabase, studentId, profile.id);
   if (!owns) return;
@@ -548,6 +578,7 @@ export async function inviteStaffMember(
 ): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   // Gated like removeStaffMember/deleteStudentAccount: an invite can grant
   // "owner" (full school control), so it gets the same step-up check as
@@ -608,6 +639,19 @@ export async function acceptStaffInvite(token: string): Promise<{ error: string 
     return { error: "This invite was sent to a different email address" };
   }
 
+  // The invitee's own profile.schoolDisabled reflects whatever school they
+  // currently belong to (usually none, for a first-time joiner) — it says
+  // nothing about the school being joined here, so that must be checked
+  // directly against the invite's target school.
+  const { data: targetSchool } = await admin
+    .from("schools")
+    .select("disabled_at")
+    .eq("id", inviteRow.school_id)
+    .single();
+  if ((targetSchool as { disabled_at: string | null } | null)?.disabled_at) {
+    return { error: SCHOOL_DISABLED_ERROR };
+  }
+
   // school_staff.user_id is a primary key — one school per educator. Reject
   // up front with a friendly message rather than surfacing the DB's
   // duplicate-key error.
@@ -638,6 +682,7 @@ export async function acceptStaffInvite(token: string): Promise<{ error: string 
 export async function revokeStaffInvite(inviteId: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   const role = await getStaffRole(supabase, profile.id);
   if (role !== "owner") return { error: "Only the School Admin can manage invites" };
@@ -658,6 +703,7 @@ export async function revokeStaffInvite(inviteId: string): Promise<{ error: stri
 export async function removeStaffMember(userId: string): Promise<{ error: string | null }> {
   const profile = await getProfile();
   if (!profile || profile.role !== "educator") return { error: "Unauthorized" };
+  if (profile.schoolDisabled) return { error: SCHOOL_DISABLED_ERROR };
   const supabase = await createClient();
   if (await blockedByMfaStepUp(supabase)) return { error: MFA_STEP_UP_ERROR };
   const role = await getStaffRole(supabase, profile.id);

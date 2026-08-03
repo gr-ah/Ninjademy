@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { POST } from "@/app/api/educator/students/route";
 
 vi.mock("@/lib/api-auth", () => ({ authRequest: vi.fn() }));
-vi.mock("@/lib/queries/schools", () => ({ verifyClassOwnership: vi.fn() }));
+vi.mock("@/lib/queries/schools", () => ({ verifyClassOwnership: vi.fn(), getStaffSchool: vi.fn() }));
 vi.mock("@/lib/supabase-admin", () => ({ createAdminClient: vi.fn(() => ({})) }));
 vi.mock("@/lib/student-account", () => ({ createStudentAccountCore: vi.fn() }));
 
 import { authRequest } from "@/lib/api-auth";
-import { verifyClassOwnership } from "@/lib/queries/schools";
+import { verifyClassOwnership, getStaffSchool } from "@/lib/queries/schools";
 import { createStudentAccountCore } from "@/lib/student-account";
 
 // A thenable chain — every method returns itself; resolves to `result` when awaited
@@ -41,6 +41,7 @@ beforeEach(() => {
     supabase: makeSupabase({ role: "educator" }),
   } as unknown as Awaited<ReturnType<typeof authRequest>>);
   vi.mocked(verifyClassOwnership).mockResolvedValue(true);
+  vi.mocked(getStaffSchool).mockResolvedValue({ disabledAt: null } as unknown as Awaited<ReturnType<typeof getStaffSchool>>);
   vi.mocked(createStudentAccountCore).mockResolvedValue({
     error: null,
     studentId: "student-1",
@@ -62,6 +63,16 @@ describe("POST /api/educator/students", () => {
       userId: "user-1",
       supabase: makeSupabase({ role: "parent" }),
     } as unknown as Awaited<ReturnType<typeof authRequest>>);
+    const res = await POST(postReq(validBody));
+    expect(res.status).toBe(403);
+    expect(verifyClassOwnership).not.toHaveBeenCalled();
+    expect(createStudentAccountCore).not.toHaveBeenCalled();
+  });
+
+  it("returns 403 when the caller's school has been disabled", async () => {
+    vi.mocked(getStaffSchool).mockResolvedValue({
+      disabledAt: "2026-01-01T00:00:00Z",
+    } as unknown as Awaited<ReturnType<typeof getStaffSchool>>);
     const res = await POST(postReq(validBody));
     expect(res.status).toBe(403);
     expect(verifyClassOwnership).not.toHaveBeenCalled();

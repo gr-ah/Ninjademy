@@ -23,7 +23,7 @@ export default function ClassListScreen() {
     try {
       const s = await getStaffSchool(user.id);
       setSchool(s);
-      setClasses(s ? await getClassesForSchool(s.id) : []);
+      setClasses(s && !s.disabled_at ? await getClassesForSchool(s.id) : []);
     } catch {
       setError("Could not load your classes.");
     } finally {
@@ -58,6 +58,16 @@ export default function ClassListScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.emptyText}>No school found for your account.</Text>
+      </View>
+    );
+  }
+
+  if (school.disabled_at) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.errorText}>
+          Your school's access has been disabled. Contact Ninjademy support for help.
+        </Text>
       </View>
     );
   }

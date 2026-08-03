@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 export type SchoolRow = {
   id: string;
   name: string;
+  disabled_at: string | null;
 };
 
 export type ClassRow = {
@@ -22,7 +23,7 @@ export type RosterStudentRow = {
 export async function getStaffSchool(userId: string): Promise<SchoolRow | null> {
   const { data } = await supabase
     .from("school_staff")
-    .select("schools(id, name)")
+    .select("schools(id, name, disabled_at)")
     .eq("user_id", userId)
     .single();
   return (data as { schools: SchoolRow | null } | null)?.schools ?? null;

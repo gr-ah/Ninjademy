@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
 import type { ApiResponse, Subject } from "@ninjademy/types";
 import { authRequest } from "@/lib/api-auth";
-import { verifyClassOwnership } from "@/lib/queries/schools";
+import { verifyClassOwnership, getStaffSchool } from "@/lib/queries/schools";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createStudentAccountCore } from "@/lib/student-account";
+
+// Matches apps/web/app/(app)/educator/actions.ts's SCHOOL_DISABLED_ERROR —
+// this route has no shared module with actions.ts, so the string is
+// duplicated rather than exported from a "use server" file (see
+// student-account.ts's header comment for why).
+const SCHOOL_DISABLED_ERROR = "Your school's access has been disabled. Contact Ninjademy support for help.";
 
 interface CreateStudentBody {
   classId?: string;
@@ -37,6 +43,14 @@ export async function POST(req: Request) {
   if (!profile || profile.role !== "educator") {
     return NextResponse.json<ApiResponse<null>>(
       { data: null, error: "Unauthorized" },
+      { status: 403 }
+    );
+  }
+
+  const school = await getStaffSchool(supabase, userId);
+  if (school?.disabledAt) {
+    return NextResponse.json<ApiResponse<null>>(
+      { data: null, error: SCHOOL_DISABLED_ERROR },
       { status: 403 }
     );
   }

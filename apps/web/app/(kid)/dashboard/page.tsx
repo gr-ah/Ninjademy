@@ -17,18 +17,39 @@ import { signOut, updateStudentReminderOptIn } from "@/app/(kid)/actions";
 import { getEffectiveProfile } from "@/lib/delegate";
 import { isMinor } from "@/lib/age";
 
+// Signing out (rather than a plain link to "/") is required here — middleware
+// redirects any authenticated visit to "/" straight back to /dashboard, which
+// is this exact blocked screen. Matches /account-disabled's identical
+// sign-out-to-escape pattern.
+function BlockedScreenSignOut() {
+  return (
+    <form action={signOut}>
+      <button
+        type="submit"
+        className="px-4 py-2 rounded-md bg-brand-400 text-neutral-950 text-sm font-medium hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+      >
+        Sign out
+      </button>
+    </form>
+  );
+}
+
 export default async function KidDashboardPage() {
   const profile = await getProfile();
   if (!profile) redirect("/");
 
   const { effectiveProfile, delegateChildId } = await getEffectiveProfile(profile);
 
+  // A delegate parent never sees these — getEffectiveProfile hardcodes all
+  // three to false/paused-only-when-real for delegate mode, so the sign-out
+  // button below only ever ends an actual student's own session.
   if (effectiveProfile.paused) {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 p-6">
         <p style={{ fontFamily: "var(--font-kid)", fontSize: 18, fontWeight: 700, color: "var(--color-kid-text-secondary)" }}>
           Training is paused by your parent.
         </p>
+        <BlockedScreenSignOut />
       </div>
     );
   }
@@ -39,6 +60,7 @@ export default async function KidDashboardPage() {
         <p style={{ fontFamily: "var(--font-kid)", fontSize: 18, fontWeight: 700, color: "var(--color-kid-text-secondary)" }}>
           Your school&apos;s access has been disabled. Contact your school for help.
         </p>
+        <BlockedScreenSignOut />
       </div>
     );
   }
@@ -49,6 +71,7 @@ export default async function KidDashboardPage() {
         <p style={{ fontFamily: "var(--font-kid)", fontSize: 18, fontWeight: 700, color: "var(--color-kid-text-secondary)" }}>
           Your school is awaiting approval from Ninjademy. Check back soon!
         </p>
+        <BlockedScreenSignOut />
       </div>
     );
   }

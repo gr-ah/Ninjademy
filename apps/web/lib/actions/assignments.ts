@@ -138,7 +138,7 @@ export async function generateAssignment(
   const generated = await generateAssignmentQuestions(input.subject, gradeLabel, topic, questionCount);
   if (generated.length < MIN_QUESTIONS) {
     // The week's quota slot is already spent at this point — an accepted v1
-    // tradeoff (see 077_assignments.sql), not silently swallowed. Requiring
+    // tradeoff (see 079_assignments.sql), not silently swallowed. Requiring
     // the full MIN_QUESTIONS (not just >0) avoids shipping a thin assignment
     // when Claude's response was partly malformed and filtered out.
     return { assignmentId: null, error: "Question generation failed — please try again" };

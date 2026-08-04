@@ -1,4 +1,4 @@
--- get_assignment_question_detail (077_assignments.sql) checks
+-- get_assignment_question_detail (079_assignments.sql) checks
 -- t.student_id = auth.uid() — but the parent-playing-as-child delegate flow
 -- (apps/web/lib/delegate-server.ts, apps/web/lib/api-auth.ts's
 -- authGameplayRequest) calls through the service-role admin client, which

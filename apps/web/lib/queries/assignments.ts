@@ -226,7 +226,7 @@ export async function listApprovedAssignmentsForStudent(
 }
 
 // Safe-column question read for the student play view — never selects
-// answer/explanation (not grantable to authenticated at all; see 077's
+// answer/explanation (not grantable to authenticated at all; see 079's
 // column grant). Caller must have already verified the student is a target
 // of an approved assignment.
 export async function getAssignmentQuestionsForStudent(

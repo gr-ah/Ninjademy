@@ -71,7 +71,10 @@ export async function generateAssignmentQuestions(
   try {
     message = await getAnthropicClient().messages.create({
       model: AI_MODEL,
-      max_tokens: 1500,
+      // Scales with count so a 20-question request (the form's upper
+      // option) doesn't get truncated mid-JSON — ~200 tokens/question
+      // covers prompt + 4 options + answer + explanation comfortably.
+      max_tokens: Math.max(1500, count * 200),
       system: SYSTEM_PROMPT,
       messages: [
         {

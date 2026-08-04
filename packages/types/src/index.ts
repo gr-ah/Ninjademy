@@ -237,6 +237,8 @@ export interface BulkImportResultRow {
 // one child, or all of a parent's children), each tracked independently.
 export type AssignmentStatus = "draft" | "approved" | "archived";
 
+export type AssignmentTargetType = "student" | "students" | "class" | "child" | "allChildren";
+
 export type AssignmentTargetInput =
   | { type: "student"; studentId: string }
   | { type: "students"; studentIds: string[] }
@@ -251,6 +253,9 @@ export interface Assignment {
   topic: string;
   gradeLabel: string;
   status: AssignmentStatus;
+  // Null for assignments created before this was tracked — review UI falls
+  // back to a count-based label ("Approve for N students") in that case.
+  targetType: AssignmentTargetType | null;
   questionCount: number;
   targetCount: number;
   answeredCount: number;

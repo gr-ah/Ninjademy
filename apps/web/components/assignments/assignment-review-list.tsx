@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type { AssignmentTargetType } from "@ninjademy/types";
 import type { AssignmentReviewQuestion } from "@/lib/queries/assignments";
 import { updateAssignmentQuestion, discardAssignmentQuestion, discardAssignment, approveAssignment } from "@/lib/actions/assignments";
 
@@ -9,13 +10,23 @@ interface AssignmentReviewListProps {
   assignmentId: string;
   questions: AssignmentReviewQuestion[];
   targetCount: number;
+  targetType: AssignmentTargetType | null;
   listHref: string;
 }
 
 const textInputClass =
   "w-full px-3 py-2 rounded-lg bg-kid-surface-sunken border-none text-sm text-kid-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50";
 
-export function AssignmentReviewList({ assignmentId, questions, targetCount, listHref }: AssignmentReviewListProps) {
+// A whole-class (or all-children) assignment reads oddly as "Approve for 1
+// student" when the class/family happens to be small — name the group
+// instead of counting its members in those two cases.
+function approveLabel(targetType: AssignmentTargetType | null, targetCount: number): string {
+  if (targetType === "class") return "Approve for Class";
+  if (targetType === "allChildren") return "Approve for All Children";
+  return `Approve for ${targetCount} student${targetCount === 1 ? "" : "s"}`;
+}
+
+export function AssignmentReviewList({ assignmentId, questions, targetCount, targetType, listHref }: AssignmentReviewListProps) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -60,7 +71,7 @@ export function AssignmentReviewList({ assignmentId, questions, targetCount, lis
           disabled={isPending || questions.length === 0}
           className="px-5 py-2.5 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
         >
-          Approve for {targetCount} student{targetCount === 1 ? "" : "s"}
+          {approveLabel(targetType, targetCount)}
         </button>
         <button
           type="button"

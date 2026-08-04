@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { ClientQuestion } from "@/lib/questions";
 import { QuestionCard } from "@/components/game/question-card";
 import { KidButton } from "@/components/kid/kid-button";
@@ -71,6 +72,20 @@ export function AssignmentPlayer({ assignmentId, questions, totalQuestionCount, 
 
   return (
     <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px" }}>
+      <Link
+        href="/dashboard"
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+        style={{
+          display: "inline-block",
+          fontSize: 12,
+          fontWeight: 700,
+          color: "var(--color-brand-400)",
+          textDecoration: "none",
+          marginBottom: 12,
+        }}
+      >
+        ‹ Dashboard
+      </Link>
       <p style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)", marginBottom: 12 }}>
         Question {answeredBefore + index + 1} of {totalQuestionCount}
       </p>

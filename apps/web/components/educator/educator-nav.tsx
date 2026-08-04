@@ -16,6 +16,11 @@ const TABS = [
     isActive: (p: string) => p.startsWith("/educator/roster"),
   },
   {
+    href: "/educator/assignments",
+    label: "Assignments",
+    isActive: (p: string) => p.startsWith("/educator/assignments"),
+  },
+  {
     href: "/educator/staff",
     label: "Staff",
     isActive: (p: string) => p.startsWith("/educator/staff"),

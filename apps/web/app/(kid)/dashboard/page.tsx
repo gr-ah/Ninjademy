@@ -4,9 +4,10 @@ import { createClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { SUBJECTS, XP_PER_LEVEL } from "@/lib/subject-config";
+import { SUBJECTS, SUBJECT_CONFIG, XP_PER_LEVEL } from "@/lib/subject-config";
 import { getAllSubjectLevels } from "@/lib/queries/subject-levels";
 import { getOpenSessions, hasPlayedToday } from "@/lib/queries/sessions";
+import { listApprovedAssignmentsForStudent } from "@/lib/queries/assignments";
 import { getBeltForLevel, getLevelWithinBelt, LEVELS_PER_BELT } from "@/lib/belts";
 import { SubjectProgressCard } from "@/components/kid/subject-progress-card";
 import { StatChip } from "@/components/kid/stat-chip";
@@ -77,11 +78,13 @@ export default async function KidDashboardPage() {
   }
 
   const supabase = await createClient();
-  const [levels, openSessions, playedToday] = await Promise.all([
+  const [levels, openSessions, playedToday, assignments] = await Promise.all([
     getAllSubjectLevels(supabase, effectiveProfile.id),
     getOpenSessions(supabase, effectiveProfile.id),
     hasPlayedToday(supabase, effectiveProfile.id),
+    listApprovedAssignmentsForStudent(supabase, effectiveProfile.id),
   ]);
+  const incompleteAssignment = assignments.find((a) => a.answeredCount < a.questionCount);
 
   const levelMap = Object.fromEntries(levels.map((l) => [l.subject, l]));
   const totalXp = levels.reduce((sum, l) => sum + (l.xp ?? 0), 0);
@@ -172,6 +175,37 @@ export default async function KidDashboardPage() {
           🥋 Hall of Fame
         </Link>
       </div>
+
+      {/* Assignment banner — an assignment from a teacher/parent, sits above
+          the daily reminder / resume banners since it's a direct ask from an
+          adult rather than a routine nudge. */}
+      {incompleteAssignment && (
+        <Link
+          href={`/assignments/${incompleteAssignment.id}`}
+          className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-[var(--kid-radius-card)]"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "14px 16px",
+            background: "var(--color-kid-surface)",
+            border: "1px solid var(--kid-border-strong)",
+            borderRadius: "var(--kid-radius-card)",
+            textDecoration: "none",
+            marginBottom: 20,
+          }}
+        >
+          <div>
+            <p style={{ fontWeight: 800, fontSize: 14, color: "var(--color-kid-text)", marginBottom: 2 }}>
+              You have an assignment!
+            </p>
+            <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
+              {SUBJECT_CONFIG[incompleteAssignment.subject].label} — {incompleteAssignment.gradeLabel}
+            </p>
+          </div>
+          <span style={{ fontSize: 20, color: "var(--color-brand-400)" }}>›</span>
+        </Link>
+      )}
 
       {/* Daily reminder banner — only when nothing's been played yet today and
           the student hasn't opted out. Sits above the resume banner so the

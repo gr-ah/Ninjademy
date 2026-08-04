@@ -230,3 +230,61 @@ export interface BulkImportResultRow {
   username?: string;
   temporaryPassword?: string;
 }
+
+// Assignments — AI-generated question sets an educator/parent reviews and
+// approves for one or more students. One assignment is one shared question
+// set; it can target many students at once (a class, hand-picked students,
+// one child, or all of a parent's children), each tracked independently.
+export type AssignmentStatus = "draft" | "approved" | "archived";
+
+export type AssignmentTargetType = "student" | "students" | "class" | "child" | "allChildren";
+
+export type AssignmentTargetInput =
+  | { type: "student"; studentId: string }
+  | { type: "students"; studentIds: string[] }
+  | { type: "class"; classId: string }
+  | { type: "child"; childId: string }
+  | { type: "allChildren" };
+
+export interface Assignment {
+  id: string;
+  createdBy: string;
+  subject: Subject;
+  topic: string;
+  gradeLabel: string;
+  status: AssignmentStatus;
+  // Null for assignments created before this was tracked — review UI falls
+  // back to a count-based label ("Approve for N students") in that case.
+  targetType: AssignmentTargetType | null;
+  questionCount: number;
+  targetCount: number;
+  answeredCount: number;
+  correctCount: number;
+  createdAt: string;
+  approvedAt: string | null;
+}
+
+export interface AssignmentTargetSummary {
+  studentId: string;
+  studentName: string;
+  answeredCount: number;
+  correctCount: number;
+}
+
+// Display-safe shape for review/progress views — never carries
+// answer/explanation; those are only ever released via
+// get_assignment_review_questions (creator-only) or
+// get_assignment_question_detail (server-side grading only).
+export interface AssignmentQuestionSummary {
+  id: string;
+  position: number;
+  type: QuestionType;
+  prompt: string;
+  options: string[] | null;
+}
+
+export interface AssignmentGenerationQuota {
+  used: number;
+  max: number;
+  weekStart: string;
+}

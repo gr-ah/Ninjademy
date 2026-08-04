@@ -19,6 +19,26 @@ const FAQS = [
     q: "How do I invite a co-teacher?",
     a: "From Staff in the nav above — this sends an email invite link. It's separate from student accounts, which don't use invite links.",
   },
+  {
+    q: "How do I create an assignment?",
+    a: "Use \"Generate new assignment\" on the Assignments page. Pick a subject, grade level, and question count, then target a whole class or specific students. Claude generates a set of questions as a draft for you to review.",
+  },
+  {
+    q: "Do students see an assignment as soon as I generate it?",
+    a: "No — generated assignments start as a draft. Review the questions on the assignment's page (edit or discard any of them), then click Approve. Students only see it once it's approved.",
+  },
+  {
+    q: "How many assignments can I generate?",
+    a: "One new assignment per week.",
+  },
+  {
+    q: "How do I see how students are doing on an assignment?",
+    a: "Open the assignment from the Assignments page — each targeted student's answered and correct counts are shown there.",
+  },
+  {
+    q: "What happens if a student quits an assignment partway through?",
+    a: "Nothing is lost. Reopening the assignment resumes at their next unanswered question — already-answered ones aren't replayed.",
+  },
 ] as const;
 
 export default function EducatorHelpPage() {

@@ -5,10 +5,16 @@ vi.mock("@/lib/queries/schools", () => ({
   getStaffSchool: vi.fn(),
   isStudentSchoolDisabled: vi.fn(),
   isStudentSchoolPendingApproval: vi.fn(),
+  hasClassMembership: vi.fn(),
 }));
 
 import { createClient } from "@/lib/supabase";
-import { getStaffSchool, isStudentSchoolDisabled, isStudentSchoolPendingApproval } from "@/lib/queries/schools";
+import {
+  getStaffSchool,
+  isStudentSchoolDisabled,
+  isStudentSchoolPendingApproval,
+  hasClassMembership,
+} from "@/lib/queries/schools";
 import { getUser, getProfile } from "@/lib/auth";
 
 function makeProfileSupabase(role: string) {
@@ -170,5 +176,32 @@ describe("getProfile schoolPendingApproval resolution", () => {
     const adminProfile = await getProfile();
     expect(adminProfile?.schoolPendingApproval).toBe(false);
     expect(isStudentSchoolPendingApproval).not.toHaveBeenCalled();
+  });
+});
+
+describe("getProfile isSchoolManagedStudent resolution", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("is true for a student rostered to any class", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeProfileSupabase("student"));
+    vi.mocked(hasClassMembership).mockResolvedValue(true);
+    const profile = await getProfile();
+    expect(profile?.isSchoolManagedStudent).toBe(true);
+  });
+
+  it("is false for a self-signup student with no class_students row", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeProfileSupabase("student"));
+    vi.mocked(hasClassMembership).mockResolvedValue(false);
+    const profile = await getProfile();
+    expect(profile?.isSchoolManagedStudent).toBe(false);
+  });
+
+  it("skips the query entirely for non-student roles", async () => {
+    vi.mocked(createClient).mockResolvedValue(makeProfileSupabase("parent"));
+    const profile = await getProfile();
+    expect(profile?.isSchoolManagedStudent).toBe(false);
+    expect(hasClassMembership).not.toHaveBeenCalled();
   });
 });

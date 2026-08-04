@@ -32,6 +32,9 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
     [classes, rosterByClass]
   );
 
+  const selectedClass = classes.find((c) => c.id === classId);
+  const classHasNoStudents = mode === "class" && (selectedClass?.studentCount ?? 0) === 0;
+
   function toggleStudent(id: string) {
     setStudentIds((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]));
   }
@@ -41,6 +44,10 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
     setError(null);
     if (mode === "class" && !classId) {
       setError("Select a class");
+      return;
+    }
+    if (classHasNoStudents) {
+      setError("That class has no students yet");
       return;
     }
     if (mode === "students" && studentIds.length === 0) {
@@ -169,7 +176,7 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
       {error && <p className="text-xs text-error">{error}</p>}
       <button
         type="submit"
-        disabled={isPending}
+        disabled={isPending || classHasNoStudents}
         className="self-start px-5 py-2.5 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
       >
         {isPending ? "Generating…" : "Generate assignment"}

@@ -58,7 +58,7 @@ export function AssignmentPlayer({ assignmentId, questions }: AssignmentPlayerPr
         <p style={{ fontFamily: "var(--font-kid)", fontSize: 18, fontWeight: 700, color: "var(--color-kid-text)" }}>
           {questions.length === 0 ? "This assignment has no questions." : `You got ${correctCount} / ${questions.length} correct!`}
         </p>
-        <KidButton onClick={() => router.push("/assignments")}>Back to assignments</KidButton>
+        <KidButton onClick={() => router.push("/dashboard")}>Back to dashboard</KidButton>
       </div>
     );
   }

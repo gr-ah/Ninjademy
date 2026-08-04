@@ -19,6 +19,11 @@ const TABS = [
     isActive: (pathname: string) => pathname === "/parent/children/new",
   },
   {
+    href: "/parent/assignments",
+    label: "Assignments",
+    isActive: (pathname: string) => pathname.startsWith("/parent/assignments"),
+  },
+  {
     href: "/parent/settings",
     label: "Settings",
     isActive: (pathname: string) => pathname.startsWith("/parent/settings"),

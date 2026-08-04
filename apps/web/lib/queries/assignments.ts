@@ -42,6 +42,7 @@ export type StudentAssignmentSummary = {
   gradeLabel: string;
   questionCount: number;
   answeredCount: number;
+  createdAt: string;
 };
 
 async function getAssignmentStats(
@@ -223,6 +224,7 @@ export async function listApprovedAssignmentsForStudent(
       gradeLabel: r.grade_label,
       questionCount: questionIds.length,
       answeredCount: questionIds.filter((id) => answeredByQuestion.has(id)).length,
+      createdAt: r.created_at,
     };
   });
 }

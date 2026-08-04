@@ -7,21 +7,24 @@ import { createClient } from "@/lib/supabase";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { verifyClassOwnership, verifyStudentAccess, getRosterForClass } from "@/lib/queries/schools";
 import { verifyChildOwnership, getChildren, getEntitlement } from "@/lib/queries/users";
-import { getSubjectLevel } from "@/lib/queries/subject-levels";
-import { getBeltDifficulty } from "@/lib/belts";
+import { getBeltDifficulty, TOTAL_LEVELS } from "@/lib/belts";
 import { hasProAccess } from "@/lib/entitlements";
 import { generateAssignmentQuestions } from "@/lib/ai-assignments";
 import { getAssignmentById } from "@/lib/queries/assignments";
 import { SUBJECTS } from "@/lib/subject-config";
 
 const SCHOOL_DISABLED_ERROR = "Your school's access has been disabled. Contact Ninjademy support for help.";
-const MAX_TOPIC_LENGTH = 200;
+// Every generated assignment covers general grade-level practice for the
+// picked subject — there's no adult-authored topic anymore (replaced by the
+// belt/grade-level picker in the generate form), so this is a fixed label
+// rather than free text.
+const DEFAULT_TOPIC = "General practice";
 const MIN_QUESTIONS = 5;
 const MAX_QUESTIONS = 10;
 
 interface GenerateAssignmentInput {
   subject: Subject;
-  topic: string;
+  level: number;
   questionCount?: number;
   target: AssignmentTargetInput;
 }
@@ -83,29 +86,6 @@ async function resolveTargetStudentIds(
   }
 }
 
-// Class's own grade (set by the teacher, e.g. "3") when targeting a whole
-// class — matches how a teacher already thinks about their class. For every
-// other target shape (individual students, possibly spanning grades),
-// falls back to the average of the targeted students' current levels in
-// this subject.
-async function resolveGradeLabel(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  subject: Subject,
-  target: AssignmentTargetInput,
-  studentIds: string[]
-): Promise<string> {
-  if (target.type === "class") {
-    const { data } = await supabase.from("classes").select("grade").eq("id", target.classId).single();
-    const grade = (data as { grade: string | null } | null)?.grade;
-    if (grade) return grade;
-  }
-
-  const levels = await Promise.all(studentIds.map((id) => getSubjectLevel(supabase, id, subject)));
-  const levelValues = levels.map((l) => l?.level ?? 1);
-  const avgLevel = Math.round(levelValues.reduce((sum, l) => sum + l, 0) / levelValues.length);
-  return beltDifficultyToGradeLabel(getBeltDifficulty(avgLevel));
-}
-
 export async function generateAssignment(
   input: GenerateAssignmentInput
 ): Promise<{ assignmentId: string | null; error: string | null }> {
@@ -119,9 +99,9 @@ export async function generateAssignment(
   }
 
   if (!SUBJECTS.includes(input.subject)) return { assignmentId: null, error: "Invalid subject" };
-  const topic = input.topic.trim();
-  if (!topic) return { assignmentId: null, error: "Enter a topic" };
-  if (topic.length > MAX_TOPIC_LENGTH) return { assignmentId: null, error: `Topic must be ${MAX_TOPIC_LENGTH} characters or fewer` };
+  if (!Number.isInteger(input.level) || input.level < 1 || input.level > TOTAL_LEVELS) {
+    return { assignmentId: null, error: "Invalid grade level" };
+  }
   const questionCount = Math.min(MAX_QUESTIONS, Math.max(MIN_QUESTIONS, input.questionCount ?? 7));
 
   const supabase = await createClient();
@@ -134,8 +114,8 @@ export async function generateAssignment(
   };
   if (!allowed) return { assignmentId: null, error: "Weekly generation limit reached" };
 
-  const gradeLabel = await resolveGradeLabel(supabase, input.subject, input.target, studentIds);
-  const generated = await generateAssignmentQuestions(input.subject, gradeLabel, topic, questionCount);
+  const gradeLabel = beltDifficultyToGradeLabel(getBeltDifficulty(input.level));
+  const generated = await generateAssignmentQuestions(input.subject, gradeLabel, DEFAULT_TOPIC, questionCount);
   if (generated.length < MIN_QUESTIONS) {
     // The week's quota slot is already spent at this point — an accepted v1
     // tradeoff (see 079_assignments.sql), not silently swallowed. Requiring
@@ -147,7 +127,7 @@ export async function generateAssignment(
   const admin = createAdminClient();
   const { data: assignment, error: insertError } = await admin
     .from("assignments")
-    .insert({ created_by: profile.id, subject: input.subject, topic, grade_label: gradeLabel })
+    .insert({ created_by: profile.id, subject: input.subject, topic: DEFAULT_TOPIC, grade_label: gradeLabel })
     .select("id")
     .single();
   if (insertError || !assignment) return { assignmentId: null, error: "Failed to create assignment" };

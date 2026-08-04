@@ -48,10 +48,10 @@ export default async function ParentAssignmentsPage() {
           >
             <div>
               <p className="text-sm font-semibold text-kid-text">
-                {SUBJECT_CONFIG[a.subject].label} — {a.topic}
+                {SUBJECT_CONFIG[a.subject].label} — {a.gradeLabel}
               </p>
               <p className="text-xs text-kid-text-tertiary">
-                {a.gradeLabel} · {a.status === "draft" ? "Draft — needs review" : `${a.answeredCount} / ${a.questionCount * a.targetCount} answered`}
+                {a.status === "draft" ? "Draft — needs review" : `${a.answeredCount} / ${a.questionCount * a.targetCount} answered`}
               </p>
             </div>
             <span className="text-xs text-kid-text-tertiary">{a.targetCount} child{a.targetCount === 1 ? "" : "ren"}</span>

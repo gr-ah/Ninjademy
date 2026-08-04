@@ -48,9 +48,8 @@ export default async function ParentAssignmentDetailPage({
           ← Back to assignments
         </Link>
         <h1 className="text-base font-semibold text-kid-text mt-1">
-          {SUBJECT_CONFIG[assignment.subject].label} — {assignment.topic}
+          {SUBJECT_CONFIG[assignment.subject].label} — {assignment.grade_label}
         </h1>
-        <p className="text-xs text-kid-text-tertiary">{assignment.grade_label}</p>
       </div>
 
       {isDraft ? (

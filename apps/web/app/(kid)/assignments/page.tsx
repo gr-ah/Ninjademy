@@ -40,7 +40,7 @@ export default async function KidAssignmentsPage() {
             >
               <div>
                 <p style={{ fontWeight: 800, fontSize: 14, color: "var(--color-kid-text)", marginBottom: 2 }}>
-                  {SUBJECT_CONFIG[a.subject].label} — {a.topic}
+                  {SUBJECT_CONFIG[a.subject].label} — {a.gradeLabel}
                 </p>
                 <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
                   {done ? "Completed" : `${a.answeredCount} / ${a.questionCount} answered`}

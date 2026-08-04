@@ -108,11 +108,20 @@ export async function generateAssignment(
   const { studentIds, error: targetError } = await resolveTargetStudentIds(supabase, profile.id, profile.role, input.target);
   if (targetError) return { assignmentId: null, error: targetError };
 
-  const max = profile.role === "educator" ? 1 : hasProAccess(await getEntitlement(supabase, profile.id)) ? 3 : 1;
-  const { data: allowed } = (await supabase.rpc("try_consume_assignment_generation", { p_max: max })) as {
-    data: boolean | null;
-  };
-  if (!allowed) return { assignmentId: null, error: "Weekly generation limit reached" };
+  // Temporary escape hatch for troubleshooting assignment generation in dev
+  // — unset (or anything other than "false") keeps the quota enforced, so a
+  // misconfigured env var fails closed rather than silently disabling the
+  // cap everywhere, including prod. Set ASSIGNMENT_GENERATION_QUOTA_ENABLED
+  // to "false" only in the dev environment's own env vars, then remove this
+  // check once troubleshooting is done.
+  const quotaEnabled = process.env["ASSIGNMENT_GENERATION_QUOTA_ENABLED"] !== "false";
+  if (quotaEnabled) {
+    const max = profile.role === "educator" ? 1 : hasProAccess(await getEntitlement(supabase, profile.id)) ? 3 : 1;
+    const { data: allowed } = (await supabase.rpc("try_consume_assignment_generation", { p_max: max })) as {
+      data: boolean | null;
+    };
+    if (!allowed) return { assignmentId: null, error: "Weekly generation limit reached" };
+  }
 
   const gradeLabel = beltDifficultyToGradeLabel(getBeltDifficulty(input.level));
   const generated = await generateAssignmentQuestions(input.subject, gradeLabel, DEFAULT_TOPIC, questionCount);

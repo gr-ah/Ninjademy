@@ -61,17 +61,29 @@ export async function generateAssignmentQuestions(
   topic: string,
   count: number = 7
 ): Promise<RawAssignmentQuestion[]> {
-  const message = await getAnthropicClient().messages.create({
-    model: AI_MODEL,
-    max_tokens: 1500,
-    system: SYSTEM_PROMPT,
-    messages: [
-      {
-        role: "user",
-        content: `Generate ${count} ${subject} questions for a ${gradeLabel} student on the topic: "${topic}".`,
-      },
-    ],
-  });
+  // Any failure here (missing/invalid ANTHROPIC_API_KEY, rate limit, network
+  // error) previously threw uncaught out of this function — the caller has
+  // no try/catch either, so it crashed the whole generateAssignment server
+  // action instead of surfacing a clean error. Catch and log it here so it
+  // falls through to the same "zero valid questions" path the JSON-parse
+  // failure below already handles.
+  let message;
+  try {
+    message = await getAnthropicClient().messages.create({
+      model: AI_MODEL,
+      max_tokens: 1500,
+      system: SYSTEM_PROMPT,
+      messages: [
+        {
+          role: "user",
+          content: `Generate ${count} ${subject} questions for a ${gradeLabel} student on the topic: "${topic}".`,
+        },
+      ],
+    });
+  } catch (err) {
+    console.error("generateAssignmentQuestions: Claude call failed", err);
+    return [];
+  }
 
   const raw = message.content[0]?.type === "text" ? message.content[0].text.trim() : "[]";
   const cleaned = raw.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { getStaffSchool, getClassesForSchool, getRosterForClass } from "@/lib/queries/schools";
 import { listAssignmentsForCreator } from "@/lib/queries/assignments";
 import { GenerateAssignmentForm } from "@/components/educator/generate-assignment-form";
+import { ProductTour } from "@/components/product-tour";
+import { getEducatorAssignmentsTourSteps } from "@/lib/tours/educator-assignments";
 import { SUBJECT_CONFIG } from "@/lib/subject-config";
 
 function formatCreatedAt(iso: string): string {
@@ -32,21 +34,32 @@ export default async function EducatorAssignmentsPage() {
     border: "1px solid var(--kid-border)",
     borderRadius: 20,
   } as const;
+  const hasClasses = classes.length > 0;
+  const tourAutoStart = !profile.completed_tours.includes("educator-assignments");
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-base font-semibold text-kid-text">Assignments</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-base font-semibold text-kid-text">Assignments</h1>
+        <ProductTour
+          tourId="educator-assignments"
+          steps={getEducatorAssignmentsTourSteps({ hasClasses })}
+          autoStart={tourAutoStart}
+        />
+      </div>
 
       <section className="p-6" style={card}>
         <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary mb-3">Generate new assignment</h2>
         {classes.length === 0 ? (
-          <p className="text-sm text-kid-text-tertiary">Create a class first before generating an assignment.</p>
+          <p data-tour="assignment-no-classes" className="text-sm text-kid-text-tertiary">
+            Create a class first before generating an assignment.
+          </p>
         ) : (
           <GenerateAssignmentForm classes={classes} rosterByClass={rosterByClass} />
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section data-tour="assignment-list" className="flex flex-col gap-3">
         <h2 className="text-xs uppercase tracking-widest text-kid-text-tertiary">Your assignments</h2>
         {assignments.length === 0 && <p className="text-sm text-kid-text-tertiary">No assignments yet.</p>}
         {assignments.map((a) => (

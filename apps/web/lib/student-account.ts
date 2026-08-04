@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { upsertSubjectLevel } from "@/lib/queries/subject-levels";
 import { isValidUsername, usernameToEmail, generateUsernameCandidate } from "@/lib/username";
@@ -19,10 +19,37 @@ export interface CreateStudentResult {
 // stay at the trigger's default (White Belt Level 1).
 export type StartingLevels = Partial<Record<Subject, number>>;
 
-// Server-generated only, never typed by a human — length/charset just needs
-// to satisfy whatever the login form accepts, not be memorable.
+const PASSWORD_LENGTH = 16;
+const LOWER = "abcdefghijklmnopqrstuvwxyz";
+const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const DIGITS = "0123456789";
+// A subset of Supabase's accepted symbol set (supabase/config.toml's
+// password_requirements) — avoids characters that are awkward to read or
+// type in a temporary password (backtick, backslash, quotes).
+const SYMBOLS = "!@#$%^&*()-_=+";
+const ALL_CHARS = LOWER + UPPER + DIGITS + SYMBOLS;
+
+function randomChar(charset: string): string {
+  return charset[randomInt(charset.length)]!;
+}
+
+// Server-generated only, never typed by a human — length just needs to
+// satisfy whatever the login form accepts, not be memorable. Supabase Auth's
+// password_requirements = "lower_upper_letters_digits_symbols" rejects
+// anything missing one of the four character classes; plain random
+// alphanumeric-ish output (e.g. base64url) can easily land without a symbol
+// at all, so each class is seeded explicitly before filling and shuffling
+// the rest.
 export function generateTemporaryPassword(): string {
-  return randomBytes(12).toString("base64url").slice(0, 16);
+  const chars = [randomChar(LOWER), randomChar(UPPER), randomChar(DIGITS), randomChar(SYMBOLS)];
+  while (chars.length < PASSWORD_LENGTH) chars.push(randomChar(ALL_CHARS));
+  // Fisher-Yates shuffle so the four guaranteed classes aren't always in the
+  // same leading positions.
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j]!, chars[i]!];
+  }
+  return chars.join("");
 }
 
 // Shared by the web server actions (createStudentAccount/bulkCreateStudents

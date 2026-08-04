@@ -174,6 +174,12 @@ export default async function KidDashboardPage() {
         >
           🥋 Hall of Fame
         </Link>
+        <Link
+          href="/assignments"
+          style={{ fontSize: 12, fontWeight: 700, color: "var(--color-brand-400)", textDecoration: "none" }}
+        >
+          📋 Assignments
+        </Link>
       </div>
 
       {/* Assignment banner — an assignment from a teacher/parent, sits above

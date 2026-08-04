@@ -73,24 +73,20 @@ function StaffTable({ staff }: { staff: SchoolWithRoster["staff"] }) {
   if (staff.length === 0) return <p className="text-sm text-kid-text-tertiary">No staff yet.</p>;
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm table-fixed">
+      <table className="w-full text-sm">
         <thead>
           <tr className="text-xs text-kid-text-tertiary border-b border-[color:var(--kid-border)]">
-            <th className="w-[35%] text-left pb-2 font-normal">Name</th>
-            <th className="w-[45%] text-left pb-2 font-normal">Email</th>
-            <th className="w-[20%] text-left pb-2 font-normal">Role</th>
+            <th className="text-left pb-2 font-normal">Name</th>
+            <th className="text-left pb-2 font-normal">Email</th>
+            <th className="text-left pb-2 font-normal">Role</th>
           </tr>
         </thead>
         <tbody>
           {staff.map((member) => (
             <tr key={member.userId} className="border-b border-[color:var(--kid-border)] last:border-0">
-              <td className="py-3 pr-3 text-kid-text-secondary truncate" title={member.name}>
-                {member.name}
-              </td>
-              <td className="py-3 pr-3 text-kid-text-tertiary truncate" title={member.email}>
-                {member.email}
-              </td>
-              <td className="py-3 pr-3 text-kid-text-tertiary truncate">{STAFF_ROLE_LABELS[member.staffRole]}</td>
+              <td className="py-3 pr-3 text-kid-text-secondary break-words">{member.name}</td>
+              <td className="py-3 pr-3 text-kid-text-tertiary break-all">{member.email}</td>
+              <td className="py-3 pr-3 text-kid-text-tertiary whitespace-nowrap">{STAFF_ROLE_LABELS[member.staffRole]}</td>
             </tr>
           ))}
         </tbody>

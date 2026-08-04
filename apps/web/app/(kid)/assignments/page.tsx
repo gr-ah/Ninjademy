@@ -42,6 +42,20 @@ export default async function KidAssignmentsPage() {
 
   return (
     <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px" }}>
+      <Link
+        href="/dashboard"
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+        style={{
+          display: "inline-block",
+          fontSize: 12,
+          fontWeight: 700,
+          color: "var(--color-brand-400)",
+          textDecoration: "none",
+          marginBottom: 12,
+        }}
+      >
+        ‹ Dashboard
+      </Link>
       <p style={{ fontFamily: "var(--font-kid)", fontSize: 19, fontWeight: 800, marginBottom: 16 }}>Assignments</p>
 
       {assignments.length === 0 && (

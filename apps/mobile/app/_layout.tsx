@@ -109,17 +109,31 @@ export default function RootLayout() {
               .eq("id", sessionUserId)
               .single()
               .then(
-                ({ data }) => {
+                async ({ data }) => {
                   if (
                     data?.role &&
                     useAuthStore.getState().session?.user.id === sessionUserId
                   ) {
+                    // Only students can be school-managed, and the RLS policy
+                    // that allows this read (class_students: student can read
+                    // own row) only ever returns this user's own row anyway —
+                    // skip the extra round trip entirely for other roles.
+                    const isSchoolManagedStudent =
+                      data.role === "student"
+                        ? await supabase
+                            .from("class_students")
+                            .select("class_id")
+                            .eq("student_id", sessionUserId)
+                            .limit(1)
+                            .then((res) => !!res.data?.length, () => false)
+                        : false;
                     applyProfile({
                       role: data.role as User["role"],
                       parentId: (data.parent_id as string | null) ?? null,
                       birthMonth: (data.birth_month as number | null) ?? null,
                       birthYear: (data.birth_year as number | null) ?? null,
                       username: (data.username as string | null) ?? null,
+                      isSchoolManagedStudent,
                     });
                   }
                   if (data?.theme) {

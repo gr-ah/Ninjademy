@@ -83,6 +83,7 @@ export default function OnboardingScreen() {
       birthMonth: m,
       birthYear: y,
       username: user.username ?? null,
+      isSchoolManagedStudent: false,
     });
     router.replace(intent === "parent" ? "/(parent)/dashboard" : "/(app)/");
   };

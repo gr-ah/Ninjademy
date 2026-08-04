@@ -8,6 +8,11 @@ interface ProfileFields {
   birthMonth: number | null;
   birthYear: number | null;
   username: string | null;
+  // True when a student was rostered by a teacher/school admin rather than
+  // self-signing up — such students never collect a birth date and already
+  // have role "student" set directly, so without this they'd look identical
+  // to a genuine pre-onboarding self-signup. Always false for non-students.
+  isSchoolManagedStudent: boolean;
 }
 
 interface AuthState {
@@ -44,11 +49,14 @@ export const useAuthStore = create<AuthState>((set) => ({
           }
         : null,
     }),
-  applyProfile: ({ role, parentId, birthMonth, birthYear, username }) =>
+  applyProfile: ({ role, parentId, birthMonth, birthYear, username, isSchoolManagedStudent }) =>
     set((state) => ({
       user: state.user ? { ...state.user, role, birthMonth, birthYear, username } : null,
       roleResolved: true,
       needsOnboarding:
-        role === "student" && !parentId && (birthMonth == null || birthYear == null),
+        role === "student" &&
+        !parentId &&
+        !isSchoolManagedStudent &&
+        (birthMonth == null || birthYear == null),
     })),
 }));

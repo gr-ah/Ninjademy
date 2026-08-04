@@ -41,7 +41,7 @@ export async function getEffectiveProfile(profile: UserProfile): Promise<Effecti
       .eq("parent_id", profile.id)
       .single()) as {
       data:
-        | (Omit<UserProfile, "paused" | "parent_id" | "schoolDisabled" | "schoolPendingApproval"> & {
+        | (Omit<UserProfile, "paused" | "parent_id" | "schoolDisabled" | "schoolPendingApproval" | "isSchoolManagedStudent"> & {
             paused: boolean | null;
             parent_id: string | null;
           })
@@ -59,6 +59,7 @@ export async function getEffectiveProfile(profile: UserProfile): Promise<Effecti
         // hardcode rather than pay for a query that can't apply here.
         schoolDisabled: false,
         schoolPendingApproval: false,
+        isSchoolManagedStudent: false,
       },
       delegateChildId,
     };

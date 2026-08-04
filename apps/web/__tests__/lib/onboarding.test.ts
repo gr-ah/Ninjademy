@@ -20,6 +20,7 @@ const base: UserProfile = {
   completed_tours: [],
   schoolDisabled: false,
   schoolPendingApproval: false,
+  isSchoolManagedStudent: false,
 };
 
 describe("needsOnboarding", () => {
@@ -47,5 +48,9 @@ describe("needsOnboarding", () => {
   it("exempts existing parents and admins", () => {
     expect(needsOnboarding({ ...base, role: "parent" })).toBe(false);
     expect(needsOnboarding({ ...base, role: "admin" })).toBe(false);
+  });
+
+  it("exempts school-managed students even with no birth data set", () => {
+    expect(needsOnboarding({ ...base, isSchoolManagedStudent: true })).toBe(false);
   });
 });

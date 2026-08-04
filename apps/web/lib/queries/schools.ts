@@ -241,6 +241,20 @@ export async function isStudentSchoolPendingApproval(supabase: DBClient, student
   );
 }
 
+// True when a student has been rostered to any class at all — distinguishes
+// a school-managed student (created by a teacher, never asked for a birth
+// date) from a genuine self-signup student who hasn't completed onboarding
+// yet. Both otherwise look identical: role "student", parent_id null,
+// birth_month/birth_year null.
+export async function hasClassMembership(supabase: DBClient, studentId: string): Promise<boolean> {
+  const { data } = await supabase
+    .from("class_students")
+    .select("class_id")
+    .eq("student_id", studentId)
+    .limit(1);
+  return !!data?.length;
+}
+
 export interface SchoolWithRoster {
   school: School;
   staff: SchoolStaffMember[];

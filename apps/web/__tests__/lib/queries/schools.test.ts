@@ -9,6 +9,7 @@ import {
   getAllSchoolsWithRosters,
   isStudentSchoolDisabled,
   isStudentSchoolPendingApproval,
+  hasClassMembership,
 } from "@/lib/queries/schools";
 
 // Chainable mock resolving to `result` from whichever terminal method
@@ -206,6 +207,18 @@ describe("isStudentSchoolPendingApproval", () => {
       },
     });
     expect(await isStudentSchoolPendingApproval(supabase, "student-1")).toBe(true);
+  });
+});
+
+describe("hasClassMembership", () => {
+  it("returns false when the student has no class_students row", async () => {
+    const supabase = makeSupabase({ class_students: { data: [] } });
+    expect(await hasClassMembership(supabase, "student-1")).toBe(false);
+  });
+
+  it("returns true when the student is rostered to at least one class", async () => {
+    const supabase = makeSupabase({ class_students: { data: [{ class_id: "class-1" }] } });
+    expect(await hasClassMembership(supabase, "student-1")).toBe(true);
   });
 });
 

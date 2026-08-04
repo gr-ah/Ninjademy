@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Assignment, AssignmentStatus, AssignmentTargetSummary, QuestionType, Subject } from "@ninjademy/types";
+import type { Assignment, AssignmentStatus, AssignmentTargetSummary, AssignmentTargetType, QuestionType, Subject } from "@ninjademy/types";
 import type { ClientQuestion } from "@/lib/questions";
 
 // Without generated Supabase DB types, any is required to accept all client variants
@@ -13,11 +13,12 @@ type AssignmentRow = {
   topic: string;
   grade_label: string;
   status: AssignmentStatus;
+  target_type: AssignmentTargetType | null;
   created_at: string;
   approved_at: string | null;
 };
 
-const ASSIGNMENT_COLUMNS = "id, created_by, subject, topic, grade_label, status, created_at, approved_at";
+const ASSIGNMENT_COLUMNS = "id, created_by, subject, topic, grade_label, status, target_type, created_at, approved_at";
 
 // Full-detail row (including answer/explanation) — only ever returned by
 // get_assignment_review_questions, which is itself gated to the creator.
@@ -84,6 +85,7 @@ function toAssignment(
     topic: row.topic,
     gradeLabel: row.grade_label,
     status: row.status,
+    targetType: row.target_type,
     questionCount: stats.questionCount,
     targetCount: stats.targetCount,
     answeredCount: stats.answeredCount,

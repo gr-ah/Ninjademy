@@ -139,7 +139,13 @@ export async function generateAssignment(
   const admin = createAdminClient();
   const { data: assignment, error: insertError } = await admin
     .from("assignments")
-    .insert({ created_by: profile.id, subject: input.subject, topic: DEFAULT_TOPIC, grade_label: gradeLabel })
+    .insert({
+      created_by: profile.id,
+      subject: input.subject,
+      topic: DEFAULT_TOPIC,
+      grade_label: gradeLabel,
+      target_type: input.target.type,
+    })
     .select("id")
     .single();
   if (insertError || !assignment) return { assignmentId: null, error: "Failed to create assignment" };

@@ -59,6 +59,7 @@ export default async function EducatorAssignmentDetailPage({
             assignmentId={assignmentId}
             questions={questions}
             targetCount={targets.length}
+            targetType={assignment.target_type}
             listHref="/educator/assignments"
           />
         </section>

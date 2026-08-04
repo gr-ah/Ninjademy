@@ -8,6 +8,8 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { verifyClassOwnership, verifyStudentAccess, getRosterForClass } from "@/lib/queries/schools";
 import { verifyChildOwnership, getChildren, getEntitlement } from "@/lib/queries/users";
 import { getBeltDifficulty, TOTAL_LEVELS } from "@/lib/belts";
+import { getCurriculumTier } from "@/lib/curriculum";
+import { gradeLabel as curriculumGradeLabel } from "@/lib/curriculum-grade-groups";
 import { hasProAccess } from "@/lib/entitlements";
 import { generateAssignmentQuestions } from "@/lib/ai-assignments";
 import { getAssignmentById } from "@/lib/queries/assignments";
@@ -20,18 +22,16 @@ const SCHOOL_DISABLED_ERROR = "Your school's access has been disabled. Contact N
 // rather than free text.
 const DEFAULT_TOPIC = "General practice";
 const MIN_QUESTIONS = 5;
-const MAX_QUESTIONS = 10;
+// UI only ever offers 10 or 20 (see generate-assignment-form.tsx in both
+// educator/parent dashboards) — this is the server-side ceiling regardless
+// of what a caller sends.
+const MAX_QUESTIONS = 20;
 
 interface GenerateAssignmentInput {
   subject: Subject;
   level: number;
   questionCount?: number;
   target: AssignmentTargetInput;
-}
-
-function beltDifficultyToGradeLabel(beltDifficulty: number): string {
-  // Mirrors generateRemedialQuestions's (lib/ai-questions.ts) gradeLabel logic.
-  return beltDifficulty === 1 ? "Kindergarten" : `Grade ${beltDifficulty - 1}`;
 }
 
 async function resolveTargetStudentIds(
@@ -123,7 +123,10 @@ export async function generateAssignment(
     if (!allowed) return { assignmentId: null, error: "Weekly generation limit reached" };
   }
 
-  const gradeLabel = beltDifficultyToGradeLabel(getBeltDifficulty(input.level));
+  // Same computation the belt/grade-level picker uses to label its options
+  // (components/belt-picker.tsx) — must match exactly, or the generated
+  // assignment's stored grade_label disagrees with what the adult picked.
+  const gradeLabel = curriculumGradeLabel(getCurriculumTier(input.subject, getBeltDifficulty(input.level)).grade);
   const generated = await generateAssignmentQuestions(input.subject, gradeLabel, DEFAULT_TOPIC, questionCount);
   if (generated.length < MIN_QUESTIONS) {
     // The week's quota slot is already spent at this point — an accepted v1

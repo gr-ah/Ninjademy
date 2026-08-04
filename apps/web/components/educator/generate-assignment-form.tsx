@@ -20,6 +20,7 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
   const router = useRouter();
   const [subject, setSubject] = useState<Subject>("math");
   const [beltIndex, setBeltIndex] = useState(0);
+  const [questionCount, setQuestionCount] = useState(10);
   const [mode, setMode] = useState<"class" | "students">("class");
   const [classId, setClassId] = useState(classes[0]?.id ?? "");
   const [studentIds, setStudentIds] = useState<string[]>([]);
@@ -51,6 +52,7 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
       const { assignmentId, error: genError } = await generateAssignment({
         subject,
         level: levelForBeltIndex(beltIndex),
+        questionCount,
         target: mode === "class" ? { type: "class", classId } : { type: "students", studentIds },
       });
       if (genError || !assignmentId) {
@@ -89,6 +91,22 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
         onChange={setBeltIndex}
         disabled={isPending}
       />
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="assignment-question-count" className="text-xs text-kid-text-tertiary">
+          Number of questions
+        </label>
+        <select
+          id="assignment-question-count"
+          value={questionCount}
+          onChange={(e) => setQuestionCount(Number(e.target.value))}
+          disabled={isPending}
+          className={inputClass}
+        >
+          <option value={10}>10</option>
+          <option value={20}>20</option>
+        </select>
+      </div>
 
       <div className="flex flex-col gap-1">
         <span className="text-xs text-kid-text-tertiary">Assign to</span>

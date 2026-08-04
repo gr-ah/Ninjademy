@@ -227,18 +227,46 @@ export async function listApprovedAssignmentsForStudent(
   });
 }
 
+export type StudentAssignmentQuestions = {
+  // Unanswered only, in position order — mirrors getUnansweredSessionQuestions
+  // so re-entering an assignment resumes instead of replaying answered ones.
+  questions: ClientQuestion[];
+  totalQuestionCount: number;
+  priorCorrectCount: number;
+};
+
 // Safe-column question read for the student play view — never selects
 // answer/explanation (not grantable to authenticated at all; see 079's
 // column grant). Caller must have already verified the student is a target
 // of an approved assignment.
 export async function getAssignmentQuestionsForStudent(
   supabase: DBClient,
-  assignmentId: string
-): Promise<ClientQuestion[]> {
+  assignmentId: string,
+  studentId: string
+): Promise<StudentAssignmentQuestions> {
   const { data } = await supabase
     .from("assignment_questions")
     .select("id, type, prompt, options")
     .eq("assignment_id", assignmentId)
     .order("position", { ascending: true });
-  return (data ?? []) as ClientQuestion[];
+  const allQuestions = (data ?? []) as ClientQuestion[];
+  if (!allQuestions.length) {
+    return { questions: [], totalQuestionCount: 0, priorCorrectCount: 0 };
+  }
+
+  const questionIds = allQuestions.map((q) => q.id);
+  const { data: answerRows } = await supabase
+    .from("assignment_answers")
+    .select("assignment_question_id, is_correct")
+    .eq("student_id", studentId)
+    .in("assignment_question_id", questionIds)
+    .not("answered_at", "is", null);
+  const answers = (answerRows ?? []) as { assignment_question_id: string; is_correct: boolean | null }[];
+  const answeredIds = new Set(answers.map((a) => a.assignment_question_id));
+
+  return {
+    questions: allQuestions.filter((q) => !answeredIds.has(q.id)),
+    totalQuestionCount: allQuestions.length,
+    priorCorrectCount: answers.filter((a) => a.is_correct).length,
+  };
 }

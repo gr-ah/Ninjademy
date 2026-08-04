@@ -24,7 +24,18 @@ export default async function KidAssignmentPlayPage({
     .single();
   if (!targetRow) notFound();
 
-  const questions = await getAssignmentQuestionsForStudent(supabase, assignmentId);
+  const { questions, totalQuestionCount, priorCorrectCount } = await getAssignmentQuestionsForStudent(
+    supabase,
+    assignmentId,
+    userId
+  );
 
-  return <AssignmentPlayer assignmentId={assignmentId} questions={questions} />;
+  return (
+    <AssignmentPlayer
+      assignmentId={assignmentId}
+      questions={questions}
+      totalQuestionCount={totalQuestionCount}
+      initialCorrectCount={priorCorrectCount}
+    />
+  );
 }

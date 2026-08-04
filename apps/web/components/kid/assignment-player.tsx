@@ -8,24 +8,30 @@ import { KidButton } from "@/components/kid/kid-button";
 
 interface AssignmentPlayerProps {
   assignmentId: string;
+  // Unanswered-only, in position order — questions the student already
+  // answered (e.g. before quitting back to the dashboard) are excluded so
+  // re-entering resumes instead of replaying them.
   questions: ClientQuestion[];
+  totalQuestionCount: number;
+  initialCorrectCount: number;
 }
 
 // Deliberately not SessionPlayer (components/game/session-player.tsx) —
 // that component is tightly coupled to XP/streaks/level-up/session-store,
 // none of which apply to a fixed, curated assignment with no mastery
 // leveling. Reuses the presentational QuestionCard only.
-export function AssignmentPlayer({ assignmentId, questions }: AssignmentPlayerProps) {
+export function AssignmentPlayer({ assignmentId, questions, totalQuestionCount, initialCorrectCount }: AssignmentPlayerProps) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const [result, setResult] = useState<{ correct: boolean; explanation: string | null } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [correctCount, setCorrectCount] = useState(0);
+  const [correctCount, setCorrectCount] = useState(initialCorrectCount);
 
   const question = questions[index];
   const isLast = index === questions.length - 1;
   const done = index >= questions.length;
+  const answeredBefore = totalQuestionCount - questions.length;
 
   async function handleSubmit() {
     if (!question || selected === null || submitting) return;
@@ -56,7 +62,7 @@ export function AssignmentPlayer({ assignmentId, questions }: AssignmentPlayerPr
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4 p-6 text-center">
         <p style={{ fontFamily: "var(--font-kid)", fontSize: 18, fontWeight: 700, color: "var(--color-kid-text)" }}>
-          {questions.length === 0 ? "This assignment has no questions." : `You got ${correctCount} / ${questions.length} correct!`}
+          {totalQuestionCount === 0 ? "This assignment has no questions." : `You got ${correctCount} / ${totalQuestionCount} correct!`}
         </p>
         <KidButton onClick={() => router.push("/dashboard")}>Back to dashboard</KidButton>
       </div>
@@ -66,7 +72,7 @@ export function AssignmentPlayer({ assignmentId, questions }: AssignmentPlayerPr
   return (
     <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px" }}>
       <p style={{ fontSize: 12, color: "var(--color-kid-text-tertiary)", marginBottom: 12 }}>
-        Question {index + 1} of {questions.length}
+        Question {answeredBefore + index + 1} of {totalQuestionCount}
       </p>
       <p style={{ fontFamily: "var(--font-kid)", fontSize: 17, fontWeight: 700, color: "var(--color-kid-text)", marginBottom: 16 }}>
         {question.prompt}

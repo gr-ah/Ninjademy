@@ -20,7 +20,10 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
   const [subject, setSubject] = useState<Subject>("math");
   const [beltIndex, setBeltIndex] = useState(0);
   const [questionCount, setQuestionCount] = useState(10);
-  const [mode, setMode] = useState<"child" | "allChildren">("child");
+  // "All children" is the default when there's more than one to assign to —
+  // falls back to "child" for a single-child account, since "All children"
+  // is disabled (and shouldn't start as the selected-but-unusable option) there.
+  const [mode, setMode] = useState<"child" | "allChildren">(children.length >= 2 ? "allChildren" : "child");
   const [childId, setChildId] = useState(children[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -50,7 +53,7 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-sm">
-      <div className="flex flex-col gap-1">
+      <div data-tour="assignment-subject" className="flex flex-col gap-1">
         <label htmlFor="assignment-subject" className="text-xs text-kid-text-tertiary">
           Subject
         </label>
@@ -69,15 +72,17 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
         </select>
       </div>
 
-      <BeltPicker
-        subject={subject}
-        label="Grade level"
-        value={beltIndex}
-        onChange={setBeltIndex}
-        disabled={isPending}
-      />
+      <div data-tour="assignment-grade-level">
+        <BeltPicker
+          subject={subject}
+          label="Grade level"
+          value={beltIndex}
+          onChange={setBeltIndex}
+          disabled={isPending}
+        />
+      </div>
 
-      <div className="flex flex-col gap-1">
+      <div data-tour="assignment-question-count" className="flex flex-col gap-1">
         <label htmlFor="assignment-question-count" className="text-xs text-kid-text-tertiary">
           Number of questions
         </label>
@@ -93,20 +98,9 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
         </select>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div data-tour="assignment-target" className="flex flex-col gap-1">
         <span className="text-xs text-kid-text-tertiary">Assign to</span>
         <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setMode("child")}
-            disabled={isPending}
-            aria-pressed={mode === "child"}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
-              mode === "child" ? "bg-brand-400 text-neutral-950" : "bg-kid-surface-sunken text-kid-text-secondary"
-            }`}
-          >
-            One child
-          </button>
           <button
             type="button"
             onClick={() => setMode("allChildren")}
@@ -117,6 +111,17 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
             }`}
           >
             All children
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("child")}
+            disabled={isPending}
+            aria-pressed={mode === "child"}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
+              mode === "child" ? "bg-brand-400 text-neutral-950" : "bg-kid-surface-sunken text-kid-text-secondary"
+            }`}
+          >
+            One child
           </button>
         </div>
       </div>
@@ -139,6 +144,7 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
       {error && <p className="text-xs text-error">{error}</p>}
       <button
         type="submit"
+        data-tour="assignment-generate-button"
         disabled={isPending}
         className="self-start px-5 py-2.5 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
       >

@@ -72,7 +72,7 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-sm">
-      <div className="flex flex-col gap-1">
+      <div data-tour="assignment-subject" className="flex flex-col gap-1">
         <label htmlFor="assignment-subject" className="text-xs text-kid-text-tertiary">
           Subject
         </label>
@@ -91,15 +91,17 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
         </select>
       </div>
 
-      <BeltPicker
-        subject={subject}
-        label="Grade level"
-        value={beltIndex}
-        onChange={setBeltIndex}
-        disabled={isPending}
-      />
+      <div data-tour="assignment-grade-level">
+        <BeltPicker
+          subject={subject}
+          label="Grade level"
+          value={beltIndex}
+          onChange={setBeltIndex}
+          disabled={isPending}
+        />
+      </div>
 
-      <div className="flex flex-col gap-1">
+      <div data-tour="assignment-question-count" className="flex flex-col gap-1">
         <label htmlFor="assignment-question-count" className="text-xs text-kid-text-tertiary">
           Number of questions
         </label>
@@ -115,7 +117,7 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
         </select>
       </div>
 
-      <div className="flex flex-col gap-1">
+      <div data-tour="assignment-target" className="flex flex-col gap-1">
         <span className="text-xs text-kid-text-tertiary">Assign to</span>
         <div className="flex gap-2">
           <button
@@ -176,6 +178,7 @@ export function GenerateAssignmentForm({ classes, rosterByClass }: GenerateAssig
       {error && <p className="text-xs text-error">{error}</p>}
       <button
         type="submit"
+        data-tour="assignment-generate-button"
         disabled={isPending || classHasNoStudents}
         className="self-start px-5 py-2.5 rounded-full bg-brand-400 text-neutral-950 text-sm font-bold hover:bg-brand-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 disabled:opacity-50"
       >

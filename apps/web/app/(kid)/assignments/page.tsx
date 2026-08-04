@@ -4,6 +4,10 @@ import { resolveGameplayUser } from "@/lib/delegate-server";
 import { listApprovedAssignmentsForStudent, type StudentAssignmentSummary } from "@/lib/queries/assignments";
 import { SUBJECT_CONFIG } from "@/lib/subject-config";
 
+function formatCreatedAt(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
 function AssignmentRow({ assignment, statusLabel }: { assignment: StudentAssignmentSummary; statusLabel: string }) {
   return (
     <Link
@@ -24,7 +28,9 @@ function AssignmentRow({ assignment, statusLabel }: { assignment: StudentAssignm
         <p style={{ fontWeight: 800, fontSize: 14, color: "var(--color-kid-text)", marginBottom: 2 }}>
           {SUBJECT_CONFIG[assignment.subject].label} — {assignment.gradeLabel}
         </p>
-        <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>{statusLabel}</p>
+        <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
+          {statusLabel} · Created {formatCreatedAt(assignment.createdAt)}
+        </p>
       </div>
       <span style={{ fontSize: 20, color: "var(--color-brand-400)" }}>›</span>
     </Link>
@@ -42,6 +48,20 @@ export default async function KidAssignmentsPage() {
 
   return (
     <div style={{ maxWidth: 480, margin: "0 auto", padding: "20px 16px 32px" }}>
+      <Link
+        href="/dashboard"
+        className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 rounded-sm"
+        style={{
+          display: "inline-block",
+          fontSize: 12,
+          fontWeight: 700,
+          color: "var(--color-brand-400)",
+          textDecoration: "none",
+          marginBottom: 12,
+        }}
+      >
+        ‹ Dashboard
+      </Link>
       <p style={{ fontFamily: "var(--font-kid)", fontSize: 19, fontWeight: 800, marginBottom: 16 }}>Assignments</p>
 
       {assignments.length === 0 && (

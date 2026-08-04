@@ -16,6 +16,26 @@ const FAQS = [
     a: "Use \"+ Add child\" on the dashboard, or go to Add child in the nav above.",
   },
   {
+    q: "How do I create an assignment for my child?",
+    a: "Use \"Generate new assignment\" on the Assignments page. Pick a subject, grade level, and question count, then target one child or all your children. Claude generates a set of questions as a draft for you to review.",
+  },
+  {
+    q: "Does my child see an assignment as soon as I generate it?",
+    a: "No — generated assignments start as a draft. Review the questions on the assignment's page (edit or discard any of them), then click Approve. Your child only sees it once it's approved.",
+  },
+  {
+    q: "How many assignments can I generate?",
+    a: "Free accounts can generate one per week; Pro accounts get three per week.",
+  },
+  {
+    q: "Where does my child find their assignments?",
+    a: "On their dashboard — a banner appears for anything unfinished — and under Assignments, which lists what's still to do and what's completed.",
+  },
+  {
+    q: "What happens if my child quits an assignment partway through?",
+    a: "Nothing is lost. Reopening the assignment resumes at their next unanswered question — already-answered ones aren't replayed.",
+  },
+  {
     q: "I forgot my child's password — how do I reset it?",
     a: "Open your child from the dashboard (the \"Edit\" link), then use the \"New password\" section to set a new one.",
   },

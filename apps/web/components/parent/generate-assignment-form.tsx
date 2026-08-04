@@ -20,7 +20,10 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
   const [subject, setSubject] = useState<Subject>("math");
   const [beltIndex, setBeltIndex] = useState(0);
   const [questionCount, setQuestionCount] = useState(10);
-  const [mode, setMode] = useState<"child" | "allChildren">("child");
+  // "All children" is the default when there's more than one to assign to —
+  // falls back to "child" for a single-child account, since "All children"
+  // is disabled (and shouldn't start as the selected-but-unusable option) there.
+  const [mode, setMode] = useState<"child" | "allChildren">(children.length >= 2 ? "allChildren" : "child");
   const [childId, setChildId] = useState(children[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -98,17 +101,6 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setMode("child")}
-            disabled={isPending}
-            aria-pressed={mode === "child"}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
-              mode === "child" ? "bg-brand-400 text-neutral-950" : "bg-kid-surface-sunken text-kid-text-secondary"
-            }`}
-          >
-            One child
-          </button>
-          <button
-            type="button"
             onClick={() => setMode("allChildren")}
             disabled={isPending || children.length < 2}
             aria-pressed={mode === "allChildren"}
@@ -117,6 +109,17 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
             }`}
           >
             All children
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("child")}
+            disabled={isPending}
+            aria-pressed={mode === "child"}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
+              mode === "child" ? "bg-brand-400 text-neutral-950" : "bg-kid-surface-sunken text-kid-text-secondary"
+            }`}
+          >
+            One child
           </button>
         </div>
       </div>

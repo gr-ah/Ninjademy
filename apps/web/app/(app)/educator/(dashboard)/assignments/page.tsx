@@ -7,6 +7,10 @@ import { listAssignmentsForCreator } from "@/lib/queries/assignments";
 import { GenerateAssignmentForm } from "@/components/educator/generate-assignment-form";
 import { SUBJECT_CONFIG } from "@/lib/subject-config";
 
+function formatCreatedAt(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
 export default async function EducatorAssignmentsPage() {
   const profile = await getProfile();
   if (!profile) redirect("/");
@@ -58,6 +62,7 @@ export default async function EducatorAssignmentsPage() {
               </p>
               <p className="text-xs text-kid-text-tertiary">
                 {a.status === "draft" ? "Draft — needs review" : `${a.answeredCount} / ${a.questionCount * a.targetCount} answered`}
+                {" · "}Created {formatCreatedAt(a.createdAt)}
               </p>
             </div>
             <span className="text-xs text-kid-text-tertiary">{a.targetCount} student{a.targetCount === 1 ? "" : "s"}</span>

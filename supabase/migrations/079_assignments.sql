@@ -212,8 +212,12 @@ GRANT EXECUTE ON FUNCTION public.try_consume_assignment_generation(INT) TO authe
 -- review/edit UI only, gated on ownership. Mirrors get_question_detail
 -- (049_lock_down_questions_answer_columns.sql).
 CREATE OR REPLACE FUNCTION public.get_assignment_review_questions(p_assignment_id UUID)
+-- "position" must be quoted here — Postgres's RETURNS TABLE grammar treats
+-- the bare keyword specially (it's also the POSITION(x IN y) function), so
+-- an unquoted "position INT" is a syntax error even though the same word
+-- works fine as a plain CREATE TABLE column name above.
 RETURNS TABLE(
-  id UUID, position INT, type question_type, prompt TEXT, options TEXT[],
+  id UUID, "position" INT, type question_type, prompt TEXT, options TEXT[],
   answer TEXT, explanation TEXT
 )
 LANGUAGE sql SECURITY DEFINER

@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import type { Subject } from "@ninjademy/types";
 import { generateAssignment } from "@/lib/actions/assignments";
 import { SUBJECTS, SUBJECT_CONFIG } from "@/lib/subject-config";
+import { BeltPicker } from "@/components/belt-picker";
+import { levelForBeltIndex } from "@/lib/belts";
 
 interface GenerateAssignmentFormProps {
   children: { id: string; name: string | null }[];
@@ -16,7 +18,7 @@ const inputClass =
 export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps) {
   const router = useRouter();
   const [subject, setSubject] = useState<Subject>("math");
-  const [topic, setTopic] = useState("");
+  const [beltIndex, setBeltIndex] = useState(0);
   const [mode, setMode] = useState<"child" | "allChildren">("child");
   const [childId, setChildId] = useState(children[0]?.id ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -25,11 +27,6 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    const trimmedTopic = topic.trim();
-    if (!trimmedTopic) {
-      setError("Enter a topic");
-      return;
-    }
     if (mode === "child" && !childId) {
       setError("Select a child");
       return;
@@ -38,7 +35,7 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
     startTransition(async () => {
       const { assignmentId, error: genError } = await generateAssignment({
         subject,
-        topic: trimmedTopic,
+        level: levelForBeltIndex(beltIndex),
         target: mode === "child" ? { type: "child", childId } : { type: "allChildren" },
       });
       if (genError || !assignmentId) {
@@ -70,20 +67,13 @@ export function GenerateAssignmentForm({ children }: GenerateAssignmentFormProps
         </select>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="assignment-topic" className="text-xs text-kid-text-tertiary">
-          Topic
-        </label>
-        <input
-          id="assignment-topic"
-          required
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-          disabled={isPending}
-          placeholder="Sight words for early readers"
-          className={inputClass}
-        />
-      </div>
+      <BeltPicker
+        subject={subject}
+        label="Grade level"
+        value={beltIndex}
+        onChange={setBeltIndex}
+        disabled={isPending}
+      />
 
       <div className="flex flex-col gap-1">
         <span className="text-xs text-kid-text-tertiary">Assign to</span>

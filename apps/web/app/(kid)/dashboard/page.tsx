@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { SUBJECTS, XP_PER_LEVEL } from "@/lib/subject-config";
+import { SUBJECTS, SUBJECT_CONFIG, XP_PER_LEVEL } from "@/lib/subject-config";
 import { getAllSubjectLevels } from "@/lib/queries/subject-levels";
 import { getOpenSessions, hasPlayedToday } from "@/lib/queries/sessions";
 import { listApprovedAssignmentsForStudent } from "@/lib/queries/assignments";
@@ -200,7 +200,7 @@ export default async function KidDashboardPage() {
               You have an assignment!
             </p>
             <p style={{ fontSize: 12, color: "var(--color-kid-text-secondary)" }}>
-              {incompleteAssignment.topic}
+              {SUBJECT_CONFIG[incompleteAssignment.subject].label} — {incompleteAssignment.gradeLabel}
             </p>
           </div>
           <span style={{ fontSize: 20, color: "var(--color-brand-400)" }}>›</span>

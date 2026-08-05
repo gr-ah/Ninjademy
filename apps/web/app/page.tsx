@@ -643,12 +643,17 @@ export default function LandingPage() {
 
       {/* ── CTA — inline auth form ── */}
       <section
+        id="sign-in"
         style={{
           position: "relative",
           zIndex: 1,
           padding: "96px 40px",
           textAlign: "center",
           overflow: "hidden",
+          // Anchor links (#sign-in in NavBar) jump straight to this section's
+          // top — without this, the sticky nav (~72px) covers the heading
+          // right below it.
+          scrollMarginTop: 80,
         }}
       >
         {/* glow behind CTA */}
@@ -687,7 +692,6 @@ export default function LandingPage() {
 
         {/* Inline auth form */}
         <div
-          id="sign-in"
           style={{
             maxWidth: 380,
             margin: "0 auto",

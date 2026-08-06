@@ -590,7 +590,7 @@ export default function LandingPage() {
           borderTop: "1px solid var(--kid-border)",
         }}
       >
-        <div style={{ maxWidth: 700, margin: "0 auto", padding: "96px 40px" }}>
+        <div style={{ maxWidth: 700, margin: "0 auto", padding: "96px 40px 48px" }}>
           <h2
             style={{
               fontSize: "clamp(32px, 5vw, 56px)",
@@ -647,13 +647,20 @@ export default function LandingPage() {
         style={{
           position: "relative",
           zIndex: 1,
-          padding: "96px 40px",
+          padding: "64px 40px 96px",
           textAlign: "center",
           overflow: "hidden",
           // Anchor links (#sign-in in NavBar) jump straight to this section's
-          // top — without this, the sticky nav (~72px) covers the heading
-          // right below it.
-          scrollMarginTop: 80,
+          // top — without this, the sticky nav covers the heading right below
+          // it. --nav-height is published by NavBar (ResizeObserver) since
+          // the nav's real height varies — it wraps to multiple rows on a
+          // narrow viewport instead of staying a single ~72px line. The
+          // fallback (80px) only matters for the instant before that effect
+          // runs. Top padding is trimmed (vs. the 96px used elsewhere) so the
+          // whole section — heading through the "No account…" line — fits
+          // inside a typical viewport once anchored, instead of the bottom
+          // running past the fold.
+          scrollMarginTop: "var(--nav-height, 80px)",
         }}
       >
         {/* glow behind CTA */}

@@ -20,3 +20,10 @@ supabase/.temp
 .claude/skills
 .vercel
 .env*
+
+# Signing keys / credentials — never commit these
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision

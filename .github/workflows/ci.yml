@@ -86,7 +86,13 @@ jobs:
       # Requires the SUPABASE_*_DEV secrets to be available to the `ci` environment.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # TEMP pin: v2.112.0 (released 2026-08-07) broke `supabase link`
+          # with a schema-validation error parsing the project API keys
+          # response ("... at [2]["inserted_at"]"). Tried 2.113.0-beta.4 —
+          # still broken, identical error. Pinned to 2.111.0, the last known-
+          # good stable release (2026-07-31), until a fixed stable version
+          # ships — revert to `latest` then.
+          version: 2.111.0
       - name: Apply migrations to dev
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN_DEV }}

@@ -78,7 +78,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # TEMP pin: v2.112.0 (released 2026-08-07) broke `supabase link`
+          # with a schema-validation error parsing the project API keys
+          # response. Pinned to the latest beta while a stable fix ships —
+          # revert to `latest` once Supabase releases a fixed stable version.
+          version: 2.113.0-beta.4
       - name: Push migrations to prod
         run: |
           supabase link --project-ref $SUPABASE_PROJECT_ID --password $SUPABASE_DB_PASSWORD
@@ -98,7 +102,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # TEMP pin: v2.112.0 (released 2026-08-07) broke `supabase link`
+          # with a schema-validation error parsing the project API keys
+          # response. Pinned to the latest beta while a stable fix ships —
+          # revert to `latest` once Supabase releases a fixed stable version.
+          version: 2.113.0-beta.4
       - name: Deploy edge functions to prod
         run: supabase functions deploy --project-ref $SUPABASE_PROJECT_ID
 

@@ -78,7 +78,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # TEMP pin: v2.112.0 (released 2026-08-07) broke `supabase link`
+          # with a schema-validation error parsing the project API keys
+          # response ("... at [2]["inserted_at"]"). Tried 2.113.0-beta.4 —
+          # still broken, identical error. Pinned to 2.111.0, the last known-
+          # good stable release (2026-07-31), until a fixed stable version
+          # ships — revert to `latest` then.
+          version: 2.111.0
       - name: Push migrations to prod
         run: |
           supabase link --project-ref $SUPABASE_PROJECT_ID --password $SUPABASE_DB_PASSWORD
@@ -98,7 +104,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # TEMP pin: v2.112.0 (released 2026-08-07) broke `supabase link`
+          # with a schema-validation error parsing the project API keys
+          # response ("... at [2]["inserted_at"]"). Tried 2.113.0-beta.4 —
+          # still broken, identical error. Pinned to 2.111.0, the last known-
+          # good stable release (2026-07-31), until a fixed stable version
+          # ships — revert to `latest` then.
+          version: 2.111.0
       - name: Deploy edge functions to prod
         run: supabase functions deploy --project-ref $SUPABASE_PROJECT_ID
 
@@ -130,9 +142,6 @@ jobs:
   # iOS excluded until Apple Developer Program enrollment + eas credentials.
   eas-build-prod:
     name: EAS production build
-    # TEMP: disabled to conserve expo.dev build minutes.
-    # Re-enable by deleting the `if: false` line below.
-    if: false
     runs-on: ubuntu-latest
     needs: quality-gate              # runs in parallel with migrate-prod
     environment: "Production – ninjademy-prod"
@@ -158,8 +167,10 @@ jobs:
     name: Create GitHub Release
     runs-on: ubuntu-latest
     needs: [deploy-web-prod, deploy-functions-prod, eas-build-prod]
-    # Still release when eas-build-prod is skipped (temporarily disabled), but
-    # remain blocked by any genuine upstream failure/cancellation.
+    # !failure() (not the default success()) so this still runs if any needed
+    # job is skipped rather than actually failed — relevant if eas-build-prod
+    # is ever gated off again. A genuine failure in any needed job still
+    # blocks this.
     if: ${{ !cancelled() && !failure() }}
     permissions:
       contents: write
@@ -187,9 +198,9 @@ jobs:
     name: Recreate dev branch if deleted
     runs-on: ubuntu-latest
     needs: github-release
-    # Run even when an upstream job (e.g. the temporarily-disabled
-    # eas-build-prod) is skipped — otherwise the default success() gate skips
-    # this recovery job and dev stays deleted after a release.
+    # Run even when an upstream job is skipped (not just on success) —
+    # otherwise the default success() gate skips this recovery job and dev
+    # stays deleted after a release.
     if: ${{ !cancelled() && !failure() }}
     permissions:
       contents: write

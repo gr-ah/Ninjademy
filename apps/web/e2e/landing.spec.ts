@@ -94,4 +94,22 @@ test.describe("Landing page", () => {
     await expect(page.getByText("Continue with Apple").last()).toBeVisible();
   });
 
+  test("Sign in nav link scrolls to the CTA heading without clipping it top or bottom", async ({ page }) => {
+    await page.getByRole("link", { name: "Sign in" }).click();
+    const heading = page.getByText("Your child's first belt is waiting.");
+    await expect(heading).toBeInViewport();
+    // Regression guard for the sticky-nav overlap bug: the heading must clear
+    // the nav (not just be "in viewport", which Playwright counts even at 1px).
+    const nav = page.locator("nav[aria-label='Main']");
+    const navBox = await nav.boundingBox();
+    const headingBox = await heading.boundingBox();
+    expect(headingBox!.y).toBeGreaterThanOrEqual(navBox!.height);
+    // The form's primary action (email + Send link) must also stay inside
+    // the viewport — guards against the section being taller than the
+    // anchored viewport and pushing the form below the fold. OAuth buttons
+    // and fine print further down are allowed to need a small scroll, same
+    // as any normal page — this only asserts the primary control is reachable.
+    await expect(page.getByPlaceholder("you@example.com").last()).toBeInViewport();
+  });
+
 });

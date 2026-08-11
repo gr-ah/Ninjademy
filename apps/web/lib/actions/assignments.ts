@@ -26,6 +26,9 @@ const MIN_QUESTIONS = 5;
 // educator/parent dashboards) — this is the server-side ceiling regardless
 // of what a caller sends.
 const MAX_QUESTIONS = 20;
+const EDUCATOR_WEEKLY_ASSIGNMENT_LIMIT = 5;
+const PARENT_FREE_WEEKLY_ASSIGNMENT_LIMIT = 3;
+const PARENT_PRO_WEEKLY_ASSIGNMENT_LIMIT = 10;
 
 interface GenerateAssignmentInput {
   subject: Subject;
@@ -116,7 +119,12 @@ export async function generateAssignment(
   // check once troubleshooting is done.
   const quotaEnabled = process.env["ASSIGNMENT_GENERATION_QUOTA_ENABLED"] !== "false";
   if (quotaEnabled) {
-    const max = profile.role === "educator" ? 1 : hasProAccess(await getEntitlement(supabase, profile.id)) ? 3 : 1;
+    const max =
+      profile.role === "educator"
+        ? EDUCATOR_WEEKLY_ASSIGNMENT_LIMIT
+        : hasProAccess(await getEntitlement(supabase, profile.id))
+          ? PARENT_PRO_WEEKLY_ASSIGNMENT_LIMIT
+          : PARENT_FREE_WEEKLY_ASSIGNMENT_LIMIT;
     const { data: allowed } = (await supabase.rpc("try_consume_assignment_generation", { p_max: max })) as {
       data: boolean | null;
     };

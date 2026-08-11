@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: "How many assignments can I generate?",
-    a: "One new assignment per week.",
+    a: "Five new assignments per week.",
   },
   {
     q: "How do I see how students are doing on an assignment?",

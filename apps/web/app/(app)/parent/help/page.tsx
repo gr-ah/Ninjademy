@@ -25,7 +25,7 @@ const FAQS = [
   },
   {
     q: "How many assignments can I generate?",
-    a: "Free accounts can generate one per week; Pro accounts get three per week.",
+    a: "Free accounts can generate three per week; Pro accounts get ten per week.",
   },
   {
     q: "Where does my child find their assignments?",

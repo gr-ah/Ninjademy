@@ -126,9 +126,11 @@ async function signInAndSave(
   // the auth.users row survives — the trigger only fires on INSERT, not update.
   // Always set role explicitly so role-based redirects see the correct value.
   // birth_month/birth_year set to an adult so the onboarding age gate doesn't
-  // redirect test users away from the routes under test.
+  // redirect test users away from the routes under test. paused is reset too:
+  // the shared dev account otherwise stays stuck on /account-disabled once
+  // anything (e.g. a manual parent pause) sets it.
   const { error: userError } = await admin.from("users").upsert(
-    { id: userId, email, name: email.split("@")[0], role, birth_month: 1, birth_year: 1990 },
+    { id: userId, email, name: email.split("@")[0], role, birth_month: 1, birth_year: 1990, paused: false },
     { onConflict: "id" }
   );
   // Checked, unlike before: this upsert writes `email`, which isn't in the

@@ -1,8 +1,10 @@
 name: Release → Production
 
+# Disabled: production is being decommissioned. Tag trigger removed and every
+# entry job gated off. Restore `push: tags: ["v*.*.*"]` and drop the
+# `if: false` lines to re-enable.
 on:
-  push:
-    tags: ["v*.*.*"]
+  workflow_dispatch:
 
 env:
   TURBO_TELEMETRY_DISABLED: 1
@@ -11,6 +13,7 @@ jobs:
   # ── 0. Dev deploy gate ─────────────────────────────────────────────────────
   check-dev-deploy:
     name: Verify dev deploy succeeded
+    if: false
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -171,7 +174,7 @@ jobs:
     # job is skipped rather than actually failed — relevant if eas-build-prod
     # is ever gated off again. A genuine failure in any needed job still
     # blocks this.
-    if: ${{ !cancelled() && !failure() }}
+    if: false
     permissions:
       contents: write
     steps:
@@ -201,7 +204,7 @@ jobs:
     # Run even when an upstream job is skipped (not just on success) —
     # otherwise the default success() gate skips this recovery job and dev
     # stays deleted after a release.
-    if: ${{ !cancelled() && !failure() }}
+    if: false
     permissions:
       contents: write
     steps:
